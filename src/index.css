@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --neon-cyan: #00f5ff;
+  --neon-green: #00ff88;
+  --neon-purple: #bf5af2;
+  --neon-pink: #ff2d78;
+  --dark-bg: #020408;
+  --dark-card: rgba(10, 22, 40, 0.8);
+  --grid-color: rgba(0, 245, 255, 0.05);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  background: 
+    linear-gradient(rgba(2, 4, 8, 0.88), rgba(2, 4, 8, 0.2)),
+    url("/fondo3.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+
+  color: #e0e8f0;
+  font-family: 'Rajdhani', sans-serif;
+  cursor: none;
+  overflow-x: hidden;
+}
+
+/* Glow radial */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(0,245,255,0.08), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Cursor */
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--neon-cyan);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.cursor-ring {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(0, 245, 255, 0.5);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* Grid */
+.grid-bg {
+  background-image: 
+    linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+/* Neon */
+.neon-text-cyan {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 7px var(--neon-cyan), 0 0 20px var(--neon-cyan);
+}
+
+/* Glass */
+.glass-card {
+  background: rgba(10, 22, 40, 0.7);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 245, 255, 0.15);
+}
+
+/* 🔥 FIX AQUÍ (IMPORTANTE) */
+.scanlines::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.05) 2px,
+    rgba(0, 0, 0, 0.05) 4px
+  );
+  pointer-events: none;
+  z-index: 0; /* 🔥 antes 9997 → rompía clicks */
+}
+
+/* Animaciones */
+@keyframes glitch-anim {
+  0%, 100% { clip-path: inset(0 0 100% 0); }
+  50% { clip-path: inset(40% 0 20% 0); }
+}
+
+.glitch-text {
+  position: relative;
+}
+
+/* Botones */
+.btn-cyber {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 🔥 EXTRA FIX MOBILE */
+@media (max-width: 768px) {
+  body {
+    cursor: auto;
+  }
+
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+
+  /* 🔥 evita bloqueo en móvil */
+  .scanlines::after {
+    display: none;
+  }
+}
