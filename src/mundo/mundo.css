@@ -265,3 +265,12 @@ kbd {
 .mw-puz-ref { display: none; }
 .mw-puz-ref.big { display: grid; }
 @media (max-width: 640px) { .mw-puz-side { grid-template-columns: 1fr 1fr; } .mw-puz-pics { grid-column: 1 / -1; } .mw-puz-pics button { max-width: 70px; } }
+
+/* Celulares: sin desenfoque de fondo sobre el canvas animado (se recalculaba en cada cuadro y trababa) */
+@media (pointer: coarse), (max-width: 899px) {
+  .mw-skip, .mw-dock, .mw-joy, .mw-pv { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .mw-skip { background: rgba(20, 20, 22, 0.9); }
+  .mw-dock { background: rgba(16, 16, 18, 0.92); }
+  .mw-joy { background: rgba(20, 20, 22, 0.78); }
+  .mw-pv { background: rgba(12, 8, 18, 0.95); }
+}

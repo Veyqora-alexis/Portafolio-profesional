@@ -1324,6 +1324,18 @@ export function createWorld(canvas, opts = {}) {
   const ctx = canvas.getContext('2d')
   const touch = window.matchMedia('(pointer: coarse)').matches
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Calidad adaptativa: en celulares y equipos modestos se dibuja con menos píxeles y sin sombras
+  // difusas (shadowBlur es lo más caro del canvas en iPhone/Android). Si aun así va lento, baja más.
+  const lite = touch || window.innerWidth < 900 || (navigator.hardwareConcurrency || 8) <= 4
+  let maxDpr = lite ? 1.5 : 2
+  let shadows = true
+  function noShadows() {
+    if (!shadows) return
+    shadows = false
+    ctx.shadowBlur = 0
+    Object.defineProperty(ctx, 'shadowBlur', { get: () => 0, set() {}, configurable: true })
+  }
+  if (lite) noShadows()
   const ch = { x: saved?.x ?? 6.5, y: saved?.y ?? 7.2, front: true, flip: false, phase: 0, moving: false }
   let path = []
   let pending = null
@@ -1364,7 +1376,7 @@ export function createWorld(canvas, opts = {}) {
     const r = canvas.getBoundingClientRect()
     W = r.width
     Hh = r.height
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
     canvas.width = Math.round(W * dpr)
     canvas.height = Math.round(Hh * dpr)
     const top = H * ZS + 80
@@ -1602,21 +1614,42 @@ export function createWorld(canvas, opts = {}) {
   }
 
   /* dibujo */
-  function render(t) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    // fondo: universo con nebulosas y estrellas
-    const sky = ctx.createLinearGradient(0, 0, 0, Hh)
+  // El cielo con nebulosas se pinta una sola vez en un canvas aparte y luego solo se copia:
+  // cinco degradados a pantalla completa por cuadro eran lo que más pesaba en móvil.
+  const bgCv = document.createElement('canvas')
+  const bgCtx = bgCv.getContext('2d')
+  let bgKey = ''
+  function paintSky() {
+    bgCv.width = canvas.width
+    bgCv.height = canvas.height
+    const c = bgCtx
+    c.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const sky = c.createLinearGradient(0, 0, 0, Hh)
     sky.addColorStop(0, T.bg[0])
     sky.addColorStop(1, T.bg[1])
-    ctx.fillStyle = sky
-    ctx.fillRect(0, 0, W, Hh)
-    ctx.save()
-    ctx.globalCompositeOperation = 'lighter'
+    c.fillStyle = sky
+    c.fillRect(0, 0, W, Hh)
+    c.globalCompositeOperation = 'lighter'
     const neb = [[0.18, 0.28, 0.55, 0], [0.82, 0.22, 0.5, 1], [0.7, 0.85, 0.6, 2], [0.25, 0.8, 0.45, 1], [0.5, 0.5, 0.7, 0]]
     neb.forEach(([fx, fy, fr, ci], i) => {
       const r = Math.max(W, Hh) * fr
-      glow(ctx, fx * W + Math.sin(t * 0.07 + i) * 30, fy * Hh + Math.cos(t * 0.05 + i) * 20, r, T.neb[ci], i === 4 ? 0.12 : 0.2)
+      glow(c, fx * W + Math.sin(i) * 30, fy * Hh + Math.cos(i) * 20, r, T.neb[ci], i === 4 ? 0.12 : 0.2)
     })
+    c.globalCompositeOperation = 'source-over'
+  }
+
+  function render(t) {
+    const key = `${canvas.width}x${canvas.height}|${T.bg}|${T.neb}`
+    if (key !== bgKey) {
+      bgKey = key
+      paintSky()
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.drawImage(bgCv, 0, 0)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    // estrellas que titilan y estrellas fugaces
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
     for (const st of stars) {
       const a = 0.35 + 0.65 * Math.abs(Math.sin(t * st.sp + st.ph))
       ctx.fillStyle = `rgba(255,255,255,${a})`
@@ -1951,9 +1984,24 @@ export function createWorld(canvas, opts = {}) {
 
   let raf = 0
   let last = performance.now()
+  // Vigila los cuadros: si van lentos un rato seguido, primero quita sombras y luego baja la resolución
+  let slow = 0
+  function watch(raw) {
+    if (document.hidden || raw > 0.25) return
+    slow = raw > 0.024 ? slow + 1 : Math.max(0, slow - 1)
+    if (slow < 50) return
+    slow = 0
+    if (shadows) noShadows()
+    else if (maxDpr > 1) {
+      maxDpr = maxDpr > 1.5 ? 1.5 : 1
+      resize()
+    }
+  }
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000)
+    const raw = (now - last) / 1000
+    const dt = Math.min(0.05, raw)
     last = now
+    watch(raw)
     update(dt, now / 1000)
     render(now / 1000)
     raf = requestAnimationFrame(frame)

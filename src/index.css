@@ -1028,3 +1028,8 @@ a:hover > .roll > span + span, a:focus-visible > .roll > span + span { transform
 .wk--nav .wk__names, .wk--nav .wk__side { animation: txt-in .5s var(--ease-out) both; }
 @keyframes txt-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .wk--nav .wk__names, .wk--nav .wk__side { animation: none; } }
+
+/* Celulares y tablets: el manifiesto anima solo posición y opacidad (el desenfoque por palabra al hacer scroll trababa) */
+@media (pointer: coarse), (max-width: 899px) {
+  .mf__w { filter: none; will-change: transform, opacity; }
+}
