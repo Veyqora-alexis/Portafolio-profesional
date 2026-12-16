@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import { motion } from 'framer-motion'
-import { certifications } from '../data'
-import { ArrowUR } from './icons'
-import Reveal from './Reveal'
+import { certifications } from '../../data'
+import { ArrowUR } from '../ui/icons'
+import Reveal from '../ui/Reveal'
 
 const ease = [0.19, 1, 0.22, 1]
 

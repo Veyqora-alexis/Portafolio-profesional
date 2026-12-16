@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { profile } from '../data'
-import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, FaPhone, ArrowUR, Spark } from './icons'
+import { profile } from '../../data'
+import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, FaPhone, ArrowUR, Spark } from '../ui/icons'
 
-import Reveal from './Reveal'
+import Reveal from '../ui/Reveal'
 
 const ease = [0.19, 1, 0.22, 1]
 const Plane = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>

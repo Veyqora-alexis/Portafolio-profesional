@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
-import { crafts, stack } from '../data'
-import { SKILL_ICONS, SKILL_COLORS } from './icons'
-import { usePinned, useMedia } from '../hooks/useScroll'
-import ViewSwitch from './ViewSwitch'
-import Reveal from './Reveal'
-import Tilt from './Tilt'
+import { crafts, stack } from '../../data'
+import { SKILL_ICONS, SKILL_COLORS } from '../ui/icons'
+import { usePinned, useMedia } from '../../hooks/useScroll'
+import ViewSwitch from '../ui/ViewSwitch'
+import Reveal from '../ui/Reveal'
+import Tilt from '../ui/Tilt'
 
 // Posición "desordenada" determinista para cada elemento: salen dispersos y se ordenan
 const ease = [0.19, 1, 0.22, 1]

@@ -1,9 +1,9 @@
 import { useRef } from 'react'
-import { nav, profile } from '../data'
-import { Spark, ArrowUR } from './icons'
+import { nav, profile } from '../../data'
+import { Spark, ArrowUR } from '../ui/icons'
 import { go } from './Header'
-import useClock from '../hooks/useClock'
-import Reveal from './Reveal'
+import useClock from '../../hooks/useClock'
+import Reveal from '../ui/Reveal'
 
 export default function Footer() {
   const time = useClock()

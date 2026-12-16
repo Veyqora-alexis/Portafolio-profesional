@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { nav, profile } from '../data'
-import { Spark } from './icons'
-import Seal from './Seal'
-import useClock from '../hooks/useClock'
+import { nav, profile } from '../../data'
+import { Spark } from '../ui/icons'
+import Seal from '../ui/Seal'
+import useClock from '../../hooks/useClock'
 
 export const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { projects, categories } from '../data'
-import { PROJECT_ICONS, FaGithub, techColor, ArrowUR } from './icons'
-import { useMedia } from '../hooks/useScroll'
-import ViewSwitch from './ViewSwitch'
-import Reveal from './Reveal'
-import Tilt from './Tilt'
+import { projects, categories } from '../../data'
+import { PROJECT_ICONS, FaGithub, techColor, ArrowUR } from '../ui/icons'
+import { useMedia } from '../../hooks/useScroll'
+import ViewSwitch from '../ui/ViewSwitch'
+import Reveal from '../ui/Reveal'
+import Tilt from '../ui/Tilt'
 
 const ease = [0.19, 1, 0.22, 1]
 const pad = (n) => String(n).padStart(2, '0')

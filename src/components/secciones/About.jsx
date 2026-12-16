@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { profile, timeline, practice } from '../data'
-import Reveal from './Reveal'
-import Tilt from './Tilt'
-import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, ArrowUR } from './icons'
+import { profile, timeline, practice } from '../../data'
+import Reveal from '../ui/Reveal'
+import Tilt from '../ui/Tilt'
+import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, ArrowUR } from '../ui/icons'
 
 const ease = [0.19, 1, 0.22, 1]
 

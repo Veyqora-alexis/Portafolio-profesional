@@ -1,11 +1,11 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { heat, manifestoTags } from '../data'
-import { useReveal, useMedia } from '../hooks/useScroll'
-import { Spark } from './icons'
+import { heat, manifestoTags } from '../../data'
+import { useReveal, useMedia } from '../../hooks/useScroll'
+import { Spark } from '../ui/icons'
 
 // El núcleo 3D se carga aparte (three.js) para no frenar la primera carga
-const Orb = lazy(() => import('./Orb'))
+const Orb = lazy(() => import('../ui/Orb'))
 const ping = (v) => dispatchEvent(new CustomEvent('core:ping', { detail: v }))
 const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } })()
 

@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
-import './vuesax/index.js'
+import './lib/vuesax/index.js'
 
 // Al recargar, siempre empezar desde el inicio (sin recordar el scroll ni el #ancla)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'

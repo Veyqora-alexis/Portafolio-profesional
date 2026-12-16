@@ -1,5 +1,5 @@
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion'
-import { useMedia } from '../hooks/useScroll'
+import { useMedia } from '../../hooks/useScroll'
 
 // Inclinación 3D con resorte + brillo que sigue al puntero. Solo con mouse; en táctil
 // o con "reducir movimiento" se queda plano.

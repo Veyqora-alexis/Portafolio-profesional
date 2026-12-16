@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { profile } from '../data'
-import { Spark } from './icons'
+import { profile } from '../../data'
+import { Spark } from '../ui/icons'
 import { go } from './Header'
 
 const MQ = [
