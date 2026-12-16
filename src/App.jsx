@@ -1,58 +1,66 @@
-import { useState, useEffect } from 'react'
-import { AnimatePresence } from 'framer-motion'
-import Loader from './components/Loader'
-import Navbar from './components/Navbar'
+import { useCallback, useEffect, useState } from 'react'
+import { MotionConfig } from 'framer-motion'
+import Mundo from './mundo/Mundo'
+import { Header, Bar } from './components/Header'
 import Hero from './components/Hero'
-import About from './components/About'
+import { Manifesto, Heat } from './components/Manifesto'
 import Projects from './components/Projects'
+import Certs from './components/Certs'
+import { Origin, Cycle } from './components/About'
 import Skills from './components/Skills'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
-import { useCursor } from './hooks/useCursor'
 
-function App() {
-  const [loading, setLoading] = useState(true)
-  const { dotRef, ringRef } = useCursor()
+export default function App() {
+  // Portada: el mini mundo. Cada objeto del cuarto lleva a su sección del portafolio.
+  const [world, setWorld] = useState(true)
+  const [leaving, setLeaving] = useState(false)
+  const [entered, setEntered] = useState(false)
+
+  const enter = useCallback((id) => {
+    setLeaving(true)
+    setEntered(true)
+    // Se ubica la sección por debajo del mundo mientras este se desvanece
+    document.body.style.overflow = ''
+    const el = document.getElementById(id)
+    if (id === 'inicio' || !el) window.scrollTo({ top: 0, behavior: 'instant' })
+    else el.scrollIntoView({ behavior: 'instant', block: 'start' })
+    setTimeout(() => { setWorld(false); setLeaving(false) }, 750)
+  }, [])
+  const backToWorld = useCallback(() => setWorld(true), [])
 
   useEffect(() => {
-    if (loading) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => { document.body.style.overflow = '' }
-  }, [loading])
+    document.body.style.overflow = world && !leaving ? 'hidden' : ''
+  }, [world, leaving])
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-open', entered)
+  }, [entered])
 
   return (
-    <>
-      {/* Custom cursor */}
-      <div ref={dotRef} className="cursor-dot" />
-      <div ref={ringRef} className="cursor-ring" />
-
-      {/* ⚠️ FIX: no bloquear clicks */}
-      <div className="scanlines pointer-events-none" />
-
-      {/* Loader */}
-      <AnimatePresence>
-        {loading && <Loader onComplete={() => setLoading(false)} />}
-      </AnimatePresence>
-
-      {/* Main content */}
-      {!loading && (
-        <div className="min-h-screen">
-          <Navbar />
-          <main>
-            <Hero />
-            <About />
-            <Projects />
-            <Skills />
-            <Contact />
-          </main>
-          <Footer />
-        </div>
-      )}
-    </>
+    <MotionConfig reducedMotion="user">
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <defs>
+          <filter id="hblur" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="26 0" /></filter>
+          <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FEDA75" /><stop offset="30%" stopColor="#FA7E1E" /><stop offset="55%" stopColor="#D62976" /><stop offset="80%" stopColor="#962FBF" /><stop offset="100%" stopColor="#4F5BD5" />
+          </linearGradient>
+        </defs>
+      </svg>
+      {world && <Mundo onEnter={enter} leaving={leaving} />}
+      <Header onWorld={backToWorld} />
+      <main>
+        <Hero />
+        <Manifesto />
+        <Heat />
+        <Projects />
+        <Origin />
+        <Skills />
+        <Certs />
+        <Cycle />
+        <Contact />
+      </main>
+      <Footer />
+      <Bar />
+    </MotionConfig>
   )
 }
-
-export default App

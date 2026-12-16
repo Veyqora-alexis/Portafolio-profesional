@@ -1,258 +1,195 @@
-import { motion } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { motion, AnimatePresence, useInView } from 'framer-motion'
+import { crafts, stack } from '../data'
+import { SKILL_ICONS, SKILL_COLORS } from './icons'
+import { usePinned, useMedia } from '../hooks/useScroll'
+import ViewSwitch from './ViewSwitch'
+import Reveal from './Reveal'
+import Tilt from './Tilt'
 
-// ICONOS
-import { 
-  FaHtml5, FaCss3Alt, FaReact, FaNodeJs, FaGitAlt, FaJava, FaAngular, FaPython, FaVuejs,
-  FaDatabase, FaCode 
-} from "react-icons/fa";
+// Posición "desordenada" determinista para cada elemento: salen dispersos y se ordenan
+const ease = [0.19, 1, 0.22, 1]
 
-import { 
-  SiJavascript, SiMongodb, SiMysql, SiTypescript, SiPostman, SiVite, SiSwagger, SiJupyter 
-} from "react-icons/si";
+const scatter = (i, k = 1) => {
+  const a = (i * 137.5 * Math.PI) / 180
+  return { x: Math.cos(a) * (90 + (i % 3) * 50) * k, y: Math.sin(a) * (60 + (i % 4) * 30) * k, r: ((i * 47) % 50) - 25 }
+}
 
-import { DiDotnet } from "react-icons/di";
-
-
-// 🔥 BARRAS PRINCIPALES (TOP)
-const skillCategories = [
-  {
-    title: 'FRONTEND',
-    color: '#00f5ff',
-    icon: '🎨',
-    skills: [
-      { name: 'React / Next.js', level: 90, years: '3 años' },
-      { name: 'JavaScript ES6+', level: 88, years: '4 años' },
-      { name: 'HTML5 & CSS3', level: 95, years: '4 años' },
-      { name: 'TailwindCSS', level: 92, years: '2 años' },
-      { name: 'Framer Motion', level: 80, years: '1 año' },
-      { name: 'TypeScript', level: 80, years: '1 año' },
-    ]
-  },
-  {
-    title: 'BACKEND',
-    color: '#00ff88',
-    icon: '⚙️',
-    skills: [
-      { name: 'Node.js', level: 85, years: '2 años' },
-      { name: 'Express.js', level: 80, years: '2 años' },
-      { name: 'Java / Spring', level: 90, years: '2 años' },
-      { name: 'Python', level: 75, years: '1 año' },
-      { name: 'REST APIs', level: 90, years: '3 años' },
-    ]
-  },
-  {
-    title: 'TOOLS & DevOps',
-    color: '#bf5af2',
-    icon: '🛠️',
-    skills: [
-      { name: 'Git & GitHub', level: 95, years: '4 años' },
-      { name: 'Docker', level: 70, years: '1 año' },
-      { name: 'Vite / Webpack', level: 85, years: '2 años' },
-      { name: 'Figma', level: 80, years: '2 años' },
-      { name: 'VS Code', level: 98, years: '4 años' },
-    ]
-  },
-]
-
-// 🔥 GRID COMPLETO (ABAJO)
-const categories = [
-  {
-    title: "Frontend",
-    color: '#00f5ff',
-    skills: [
-      { name:"HTML", level:90, icon:<FaHtml5 className="text-orange-500"/> },
-      { name:"CSS", level:85, icon:<FaCss3Alt className="text-blue-500"/> },
-      { name:"JavaScript", level:88, icon:<SiJavascript className="text-yellow-400"/> },
-      { name:"React", level:85, icon:<FaReact className="text-cyan-400"/> },
-      { name:"Angular", level:70, icon:<FaAngular className="text-red-600"/> },
-      { name:"Vue", level:65, icon:<FaVuejs className="text-green-500"/> },
-      { name:"TypeScript", level:80, icon:<SiTypescript className="text-blue-500"/> },
-    ]
-  },
-  {
-    title: "Backend",
-    color: '#00ff88',
-    skills: [
-      { name:"Node.js", level:85, icon:<FaNodeJs className="text-green-500"/> },
-      { name:"Java", level:90, icon:<FaJava className="text-red-500"/> },
-      { name:"C#", level:75, icon:<DiDotnet className="text-purple-500"/> },
-      { name:"Python", level:75, icon:<FaPython className="text-yellow-500"/> },
-    ]
-  },
-  {
-    title: "Bases de Datos",
-    color: '#f59e0b',
-    skills: [
-      { name:"MongoDB", level:80, icon:<SiMongodb className="text-green-600"/> },
-      { name:"MySQL", level:85, icon:<SiMysql className="text-blue-400"/> },
-      { name:"SQL Server", level:75, icon:<FaDatabase className="text-red-500"/> },
-    ]
-  },
-  {
-    title: "Herramientas",
-    color: '#bf5af2',
-    skills: [
-      { name:"Git", level:95, icon:<FaGitAlt className="text-orange-600"/> },
-      { name:"Postman", level:85, icon:<SiPostman className="text-orange-500"/> },
-      { name:"Vite", level:80, icon:<SiVite className="text-purple-500"/> },
-      { name:"Swagger", level:75, icon:<SiSwagger className="text-green-500"/> },
-      { name:"Jupyter", level:70, icon:<SiJupyter className="text-orange-500"/> },
-      { name:"VS Code", level:98, icon:<FaCode className="text-blue-500"/> },
-    ]
-  },
-  {
-    title: "Ofimática",
-    color: '#ff2d78',
-    skills: [
-      { name:"Excel", level:85, icon:<FaCode className="text-green-500"/> },
-      { name:"Word", level:90, icon:<FaCode className="text-blue-500"/> },
-      { name:"PowerPoint", level:88, icon:<FaCode className="text-red-500"/> },
-    ]
-  }
-]
-
-// 🔥 BARRA ANIMADA con shimmer
-const SkillBar = ({ skill, color, inView, index }) => (
-  <div>
-    <div className="flex justify-between text-sm mb-1">
-      <span>{skill.name}</span>
-      <span style={{ color }}>{skill.level}%</span>
-    </div>
-
-    <div className="h-[3px] bg-gray-700 rounded overflow-hidden">
-      <motion.div
-        className="h-full rounded relative overflow-hidden"
-        style={{ background: color }}
-        initial={{ width: 0 }}
-        animate={inView ? { width: `${skill.level}%` } : {}}
-        transition={{ duration: 1.2, delay: index * 0.1, ease: 'easeOut' }}
-      >
-        {/* Shimmer sweep */}
-        <motion.div
-          className="absolute inset-0"
-          style={{
-            background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%)',
-            width: '60%',
-          }}
-          animate={{ x: ['-100%', '250%'] }}
-          transition={{
-            duration: 1,
-            delay: index * 0.1 + 1.2,
-            repeat: Infinity,
-            repeatDelay: 2.5,
-            ease: 'easeInOut',
-          }}
-        />
-      </motion.div>
-    </div>
-  </div>
-)
-
-const Skills = () => {
-  const [ref, inView] = useInView({ triggerOnce: true })
-  const [activeTab, setActiveTab] = useState(0)
-
+// Tabla de dominio: los mismos ítems que los íconos (nombre · barra · %)
+function SkillTable({ groups }) {
+  const items = groups.flatMap((g) => stack[g].skills)
   return (
-    <section id="skills" className="py-24">
-      <div ref={ref} className="max-w-7xl mx-auto px-6">
-
-        {/* HEADER */}
-        <h2 className="text-4xl font-bold mb-10">
-          MY <span className="text-cyan-400">SKILLS</span>
-        </h2>
-
-        {/* TABS */}
-        <div className="flex gap-3 mb-8">
-          {skillCategories.map((cat, i) => (
-            <button
-              key={i}
-              onClick={() => setActiveTab(i)}
-              className="px-4 py-2 rounded"
-              style={{
-                background: activeTab === i ? cat.color : '#111'
-              }}
-            >
-              {cat.title}
-            </button>
-          ))}
-        </div>
-
-        {/* BARRAS */}
-        <div className="space-y-4 mb-20">
-          {skillCategories[activeTab].skills.map((skill, i) => (
-            <SkillBar
-              key={i}
-              skill={skill}
-              color={skillCategories[activeTab].color}
-              inView={inView}
-              index={i}
-            />
-          ))}
-        </div>
-
-        {/* GRID COMPLETO */}
-        <div className="space-y-12">
-          {categories.map((cat, i) => (
-            <div key={i}>
-              <h3 className="text-xl mb-6">{cat.title}</h3>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                {cat.skills.map((skill, j) => (
-                  <motion.div
-                    key={j}
-                    whileHover={{ scale: 1.08 }}
-                    className="p-4 rounded-xl"
-                    style={{
-                      background: 'rgba(15, 15, 25, 0.7)',
-                      border: `1px solid rgba(255,255,255,0.08)`,
-                      backdropFilter: 'blur(10px)',
-                    }}
-                  >
-                    <div className="flex items-center gap-3 mb-2">
-                      {skill.icon}
-                      <span>{skill.name}</span>
-                    </div>
-
-                    <div className="h-2 bg-gray-800 rounded overflow-hidden">
-                      <motion.div
-                        className="h-full rounded relative overflow-hidden"
-                        style={{ background: cat.color }}
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${skill.level}%` }}
-                        transition={{ duration: 1.2, delay: j * 0.08, ease: 'easeOut' }}
-                      >
-                        {/* Shimmer sweep */}
-                        <motion.div
-                          className="absolute inset-0"
-                          style={{
-                            background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%)',
-                            width: '60%',
-                          }}
-                          animate={{ x: ['-100%', '250%'] }}
-                          transition={{
-                            duration: 1,
-                            delay: j * 0.08 + 1.2,
-                            repeat: Infinity,
-                            repeatDelay: 2.5,
-                            ease: 'easeInOut',
-                          }}
-                        />
-                      </motion.div>
-                    </div>
-
-                    <span className="text-xs" style={{ color: cat.color }}>{skill.level}%</span>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-      </div>
-    </section>
+    <ul className="tbl">
+      {items.map((s, j) => (
+        <li key={s.name} style={{ '--j': j, '--lv': s.level / 100, '--brand': SKILL_COLORS[s.icon] }}>
+          <span className="tbl__n"><i className="tbl__dot" />{s.name}</span>
+          <span className="tbl__bar"><i /></span>
+          <span className="tbl__v">{s.level}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
-export default Skills
+// Iconos de marca de un oficio, en sus colores reales
+function Glyphs({ groups, on }) {
+  const items = groups.flatMap((g) => stack[g].skills)
+  return (
+    <div className={`glyphs${on ? ' is-on' : ''}`}>
+      {items.map((s, i) => {
+        const Ic = SKILL_ICONS[s.icon]
+        const sc = scatter(i, 1.4)
+        return (
+          <span key={s.name} className="glyph" style={{ '--brand': SKILL_COLORS[s.icon], '--i': i, '--dx': `${sc.x}px`, '--dy': `${sc.y}px`, '--dr': `${sc.r}deg` }} title={s.name}>
+            <Ic /><small>{s.name}</small>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+const VIEWS = [{ id: 'tabs', label: 'Pestañas' }, { id: 'cards', label: 'Tarjetas' }]
+
+function TopRow({ view, onView }) {
+  return (
+    <div className="cr__row">
+      <p className="kick">(Oficios) — 04</p>
+      <ViewSwitch id="skills" views={VIEWS} view={view} onChange={onView} label="Cambiar vista de skills" />
+    </div>
+  )
+}
+
+// Fila de pestañas: el subrayado naranja muestra el avance de cada oficio
+function Tabs({ a, fill, onPick }) {
+  return (
+    <div className="cr__tabs" role="tablist">
+      {crafts.map((c, i) => (
+        <button key={c.word} type="button" role="tab" aria-selected={i === a} className="cr__tab" data-on={i === a ? '1' : '0'} onClick={() => onPick(i)}>
+          <span className="cr__tn">0{i + 1}</span>
+          <span className="cr__tw">{c.word}</span>
+          <i className="cr__tl"><b style={{ '--f': fill ? fill(i) : i === a ? 1 : 0 }} /></i>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Cuerpo: iconos a la izquierda, texto y barras a la derecha
+function Body({ a }) {
+  return (
+    <div className="cr__body">
+      <div className="cr__icons">
+        {crafts.map((c, i) => <Glyphs key={c.word} groups={c.stack} on={i === a} />)}
+      </div>
+      <div className="cr__info">
+        {crafts.map((c, i) => (
+          <div key={c.word} className="cr__panel" data-on={i === a ? '1' : '0'} aria-hidden={i !== a}>
+            <h3 className="sr">{c.word}</h3>
+            <p className="cr__line">{c.line}</p>
+            <SkillTable groups={c.stack} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Pinned({ view, onView }) {
+  const ref = useRef(null)
+  const p = usePinned(ref, 300)
+  const a = Math.min(crafts.length - 1, Math.floor(p * crafts.length * 0.999))
+  const pick = (i) => {
+    const el = ref.current
+    if (!el) return
+    const span = el.offsetHeight - innerHeight
+    const top = el.getBoundingClientRect().top + scrollY
+    scrollTo({ top: top + span * ((i + 0.12) / crafts.length), behavior: 'smooth' })
+  }
+  return (
+    <div className="cr" ref={ref}>
+      <div className="cr__stage">
+        <div className="cr__top">
+          <TopRow view={view} onView={onView} />
+          <Tabs a={a} onPick={pick} fill={(i) => Math.min(1, Math.max(0, p * crafts.length - i))} />
+        </div>
+        <Body a={a} />
+      </div>
+    </div>
+  )
+}
+
+function Stacked({ view, onView }) {
+  const [a, setA] = useState(0)
+  const ref = useRef(null)
+  const seen = useInView(ref, { once: false, amount: 0.3 })
+  return (
+    <div className="crm" ref={ref}>
+      <TopRow view={view} onView={onView} />
+      <Tabs a={a} onPick={setA} />
+      <Body a={seen ? a : -1} />
+    </div>
+  )
+}
+
+// Vista de tarjetas: los mismos datos, agrupados y con color de marca
+function Cards({ view, onView }) {
+  return (
+    <div className="stk">
+      <div className="stk__head">
+        <TopRow view={view} onView={onView} />
+        <Reveal className="stk__t">Cada herramienta, <em>en su color.</em></Reveal>
+        <p className="stk__body">Los colores de marca se respetan: así reconoces cada tecnología de un vistazo. Pasa el cursor para avivarla.</p>
+      </div>
+      {stack.map((g) => (
+        <motion.div className="stk__row" key={g.title} initial="off" whileInView="on" viewport={{ once: false, amount: 0.2 }}>
+          <motion.h3 className="stk__g" variants={{ off: { opacity: 0, x: -30 }, on: { opacity: 1, x: 0, transition: { duration: 0.8, ease } } }}>
+            {g.title}<small>{String(g.skills.length).padStart(2, '0')}</small>
+          </motion.h3>
+          <motion.div className="stk__cards" variants={{ off: {}, on: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } } }}>
+            {g.skills.map((s, i) => {
+              const Ic = SKILL_ICONS[s.icon]
+              const sc = scatter(i)
+              return (
+                <Tilt key={s.name} className="scard__tilt" max={12}><motion.div className="scard" style={{ '--brand': SKILL_COLORS[s.icon], '--lv': s.level / 100 }}
+                  variants={{
+                    off: { opacity: 0, x: sc.x, y: sc.y, rotate: sc.r, scale: 0.7, filter: 'blur(6px)' },
+                    on: { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1, filter: 'blur(0px)', transition: { type: 'spring', stiffness: 120, damping: 16, mass: 0.9 } },
+                  }}>
+                  <motion.span className="scard__ic" variants={{ off: { rotate: -90, scale: 0.4 }, on: { rotate: 0, scale: 1, transition: { delay: 0.25, type: 'spring', stiffness: 200, damping: 12 } } }}><Ic /></motion.span>
+                  <span className="scard__n">{s.name}</span>
+                  <span className="scard__v">{s.level}%</span>
+                  <span className="scard__bar"><motion.i variants={{ off: { scaleX: 0 }, on: { scaleX: 1, transition: { delay: 0.45, duration: 1.1, ease } } }} /></span>
+                </motion.div></Tilt>
+              )
+            })}
+          </motion.div>
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
+export default function Skills() {
+  const desk = useMedia('(min-width: 960px)')
+  const [view, setView] = useState('tabs')
+  const sec = useRef(null)
+  const change = (v) => { if (v !== view) setView(v) }
+  // Tras salir la vista anterior, vuelve al inicio de la sección para que la nueva entre completa
+  const toTop = () => {
+    const el = sec.current
+    if (!el) return
+    const top = el.getBoundingClientRect().top + scrollY
+    if (Math.abs(scrollY - top) > 2) scrollTo({ top, behavior: 'instant' })
+  }
+  const Tabbed = desk ? Pinned : Stacked
+  return (
+    <section id="skills" data-tone="dark" ref={sec}>
+      <AnimatePresence mode="wait" initial={false} onExitComplete={toTop}>
+        <motion.div key={view} initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease }, transitionEnd: { filter: 'none', transform: 'none' } }} exit={{ opacity: 0, y: -12, filter: 'blur(6px)', transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] } }}>
+          {view === 'tabs' ? <Tabbed view={view} onView={change} /> : <Cards view={view} onView={change} />}
+        </motion.div>
+      </AnimatePresence>
+    </section>
+  )
+}

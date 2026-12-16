@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Copias de respaldo locales (no se suben)
+src_respaldo_*/
+respaldo_*/
+zixbAPrQ
+.claude/
+PRODUCT.md

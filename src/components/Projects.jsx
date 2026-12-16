@@ -1,569 +1,342 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-import { FaWallet, FaChartBar, FaFileInvoice, FaBriefcase, FaBook, FaCog, FaPaw, FaHeadset, FaUniversity, FaStickyNote, FaCode } from 'react-icons/fa'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { projects, categories } from '../data'
+import { PROJECT_ICONS, FaGithub, techColor, ArrowUR } from './icons'
+import { useMedia } from '../hooks/useScroll'
+import ViewSwitch from './ViewSwitch'
+import Reveal from './Reveal'
+import Tilt from './Tilt'
 
-/* ─── DATA ─────────────────────────────────────────────────── */
-const projects = [
-  {
-    id: 1,
-    title: 'GESTOR DE FINANZAS PERSONALES',
-    category: 'BACKEND-API',
-    tech: ['Java', 'Spring Boot', 'MySQL', 'REST API'],
-    description:
-      'API backend para gestionar eficientemente las finanzas personales. Registra, organiza y analiza ingresos, gastos y presupuestos con una visión clara del estado financiero del usuario.',
-    color: '#00f5ff',
-    gradient: 'from-cyan-500/20 to-blue-600/10',
-    status: 'ACTIVO',
-    year: '2026',
-    icon: <FaWallet />,
-    github: 'https://github.com/alexis20010211/Gestor-de-Finanzas-Personales.git',
-    featured: true,
-  },
-  {
-    id: 2,
-    title: 'ANÁLISIS DE DATOS - ONLINE RETAIL',
-    category: 'DATA SCIENCE',
-    tech: ['Python', 'Pandas', 'NumPy', 'Matplotlib', 'Jupyter'],
-    description:
-      'Análisis exploratorio (EDA) del dataset Online Retail. Identifica patrones de compra, países con mayores ventas y comportamiento de clientes mediante visualizaciones interactivas.',
-    color: '#00ff88',
-    gradient: 'from-green-500/20 to-emerald-600/10',
-    status: 'COMPLETADO',
-    year: '2026',
-    icon: <FaChartBar />,
-    github: 'https://github.com/alexis20010211/Analisis-de-Datos.git',
-    featured: true,
-  },
-  {
-    id: 3,
-    title: 'GENERADOR DE BOLETAS',
-    category: 'FRONTEND',
-    tech: ['HTML', 'CSS', 'JavaScript'],
-    description:
-      'Herramienta web para generar boletas de pago de forma rápida y estructurada, lista para impresión o exportación.',
-    color: '#f59e0b',
-    gradient: 'from-yellow-500/20 to-orange-500/10',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: <FaFileInvoice />,
-    github: 'https://github.com/alexis20010211/generador-de-boletas',
-  },
-  {
-    id: 4,
-    title: 'PORTAFOLIO',
-    category: 'FRONTEND',
-    tech: ['JavaScript', 'React', 'CSS'],
-    description:
-      'Sitio web personal que muestra proyectos, habilidades y experiencia profesional con diseño moderno y animaciones.',
-    color: '#f472b6',
-    gradient: 'from-pink-500/20 to-rose-500/10',
-    status: 'ACTIVO',
-    year: '2025',
-    icon: <FaBriefcase />,
-    github: 'https://github.com/alexis20010211/Portafolio',
-  },
-  {
-    id: 5,
-    title: 'BIBLIOTECA API',
-    category: 'BACKEND-API',
-    tech: ['Java', 'Spring Boot', 'REST API'],
-    description:
-      'API RESTful para la gestión de una biblioteca digital: catálogo de libros, préstamos, usuarios y notificaciones.',
-    color: '#818cf8',
-    gradient: 'from-indigo-500/20 to-purple-500/10',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: <FaBook />,
-    github: 'https://github.com/alexis20010211/BibliotecaApi',
-  },
-  {
-    id: 6,
-    title: 'GESTION APP - PYMES',
-    category: 'BACKEND-API',
-    tech: ['Java', 'Adapter', 'Proxy', 'Observer', 'Strategy'],
-    description:
-      'Aplicación para PYMES implementando patrones de diseño GoF: Adapter, Proxy, Observer, Strategy, Command, Memento e Iterator.',
-    color: '#34d399',
-    gradient: 'from-emerald-500/20 to-teal-500/10',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: <FaCog />,
-    github: 'https://github.com/alexis20010211/gestion-app-',
-  },
-  {
-    id: 7,
-    title: 'VETERINARIA PATITAS FELICES',
-    category: 'FULL STACK',
-    tech: ['TypeScript', 'React', 'Node.js'],
-    description:
-      'Sistema de gestión veterinaria: registro de mascotas, citas, historial médico e inventario de productos.',
-    color: '#fb923c',
-    gradient: 'from-orange-500/20 to-red-500/10',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: <FaPaw />,
-    github: 'https://github.com/alexis20010211/Veterinaria-patitas-felices',
-  },
-  {
-    id: 8,
-    title: 'GESTIÓN DE SOPORTE TÉCNICO',
-    category: 'BACKEND-API',
-    tech: ['Java', 'Spring Boot', 'REST API'],
-    description:
-      'API para gestionar tickets de soporte técnico: creación, asignación, seguimiento y resolución de incidencias.',
-    color: '#38bdf8',
-    gradient: 'from-sky-500/20 to-blue-500/10',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: <FaHeadset />,
-    github: 'https://github.com/alexis20010211/Gestion-de-soporte-tecnico',
-  },
-  {
-    id: 9,
-    title: 'SISTEMA FINANCIERO SERF',
-    category: 'BACKEND-API',
-    tech: ['Java', 'Spring Boot', 'MySQL'],
-    description:
-      'Sistema financiero institucional SERF-FINANCORP para manejo de cuentas, transacciones y reportes bancarios.',
-    color: '#a78bfa',
-    gradient: 'from-violet-500/20 to-purple-600/10',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: <FaUniversity />,
-    github: 'https://github.com/alexis20010211/Sistema-financiero-SERF-FINANCORP-',
-  },
-  {
-    id: 10,
-    title: 'MAIN-NOTAS',
-    category: 'BACKEND-API',
-    tech: ['Java', 'Spring Boot'],
-    description:
-      'API de gestión de notas personales con operaciones CRUD, organización por etiquetas y búsqueda por contenido.',
-    color: '#fdba74',
-    gradient: 'from-orange-400/20 to-yellow-500/10',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: <FaStickyNote />,
-    github: 'https://github.com/alexis20010211/main-notas',
-  },
-]
+const ease = [0.19, 1, 0.22, 1]
+const pad = (n) => String(n).padStart(2, '0')
+const SELECTED = [1, 2, 7, 9, 3].map((id) => projects.find((p) => p.id === id))
+const st = (p) => (p.status === 'ACTIVO' ? 'Activo' : 'Completado')
+const cat = (c) => (c === 'TODOS' ? 'Todos' : c.charAt(0) + c.slice(1).toLowerCase())
+const VIEWS = [{ id: 'reel', label: 'Destacados' }, { id: 'list', label: 'Lista' }]
+const byCat = (c) => (c === 'TODOS' ? projects : projects.filter((p) => p.category === c))
 
-/* ─── STATUS CONFIG ─────────────────────────────────────────── */
-const STATUS_CFG = {
-  ACTIVO: { color: '#00ff88', label: 'ACTIVO' },
-  COMPLETADO: { color: '#00f5ff', label: 'COMPLETADO' },
-  'EN DESARROLLO': { color: '#ff6b35', label: 'EN DESARROLLO' },
-}
-
-/* ─── FEATURED CARD ─────────────────────────────────────────── */
-const FeaturedCard = ({ project, index }) => {
-  const [hovered, setHovered] = useState(false)
-  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true })
-  const st = STATUS_CFG[project.status] || STATUS_CFG.COMPLETADO
-
+// Filtros por categoría (compartidos por las dos vistas)
+function Filters({ filter, onFilter }) {
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 50 }}
-      animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.7, delay: index * 0.15 }}
-      onHoverStart={() => setHovered(true)}
-      onHoverEnd={() => setHovered(false)}
-      className="relative"
-    >
-      {/* Glow behind */}
-      <motion.div
-        className="absolute inset-0 rounded-2xl blur-2xl"
-        animate={{ opacity: hovered ? 0.3 : 0 }}
-        transition={{ duration: 0.4 }}
-        style={{ background: `radial-gradient(ellipse, ${project.color}, transparent 70%)` }}
-      />
-
-      <motion.div
-        className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${project.gradient} h-full`}
-        style={{
-          border: `1px solid ${hovered ? project.color + '50' : 'rgba(255,255,255,0.08)'}`,
-          transition: 'border-color 0.3s',
-        }}
-        whileHover={{ y: -6 }}
-        transition={{ duration: 0.3 }}
-      >
-        {/* FEATURED badge */}
-        <div
-          className="absolute top-4 right-4 font-mono text-[9px] tracking-[0.2em] px-2 py-1 rounded"
-          style={{ background: `${project.color}20`, color: project.color, border: `1px solid ${project.color}40` }}
-        >
-          ★ DESTACADO
-        </div>
-
-        {/* Big number */}
-        <div
-          className="absolute -bottom-4 -right-4 font-black text-[8rem] leading-none select-none pointer-events-none"
-          style={{ color: `${project.color}06` }}
-        >
-          {String(index + 1).padStart(2, '0')}
-        </div>
-
-        <div className="p-7">
-          {/* Top */}
-          <div className="flex items-start gap-4 mb-5">
-            <div
-              className="flex items-center justify-center w-12 h-12 rounded-xl text-xl flex-shrink-0"
-              style={{ background: `${project.color}15`, color: project.color }}
-            >
-              {project.icon}
-            </div>
-            <div>
-              <div className="font-mono text-[10px] tracking-widest mb-1" style={{ color: project.color }}>
-                {project.category} · {project.year}
-              </div>
-              <h3 className="font-black text-white text-lg leading-tight">{project.title}</h3>
-            </div>
-          </div>
-
-          <p className="text-gray-400 text-sm leading-relaxed mb-6">{project.description}</p>
-
-          {/* Tech */}
-          <div className="flex flex-wrap gap-2 mb-6">
-            {project.tech.map(t => (
-              <span
-                key={t}
-                className="font-mono text-[10px] px-2.5 py-1 rounded-md"
-                style={{ background: `${project.color}12`, border: `1px solid ${project.color}25`, color: project.color }}
-              >
-                {t}
-              </span>
-            ))}
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <motion.div
-                className="w-2 h-2 rounded-full"
-                style={{ background: st.color, boxShadow: `0 0 8px ${st.color}` }}
-                animate={{ opacity: [1, 0.3, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              />
-              <span className="font-mono text-[10px] tracking-widest" style={{ color: st.color }}>
-                {st.label}
-              </span>
-            </div>
-            <a
-              href={project.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-xs px-4 py-2 rounded-lg transition-all duration-300"
-              style={{
-                border: `1px solid ${project.color}50`,
-                color: project.color,
-                background: hovered ? `${project.color}15` : 'transparent',
-              }}
-            >
-              VER CÓDIGO ↗
-            </a>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
+    <div className="filters" role="group" aria-label="Filtrar proyectos">
+      {categories.map((c) => (
+        <button key={c} type="button" aria-pressed={filter === c} onClick={() => onFilter(c)}>
+          {cat(c)}<b>{byCat(c).length}</b>
+        </button>
+      ))}
+    </div>
   )
 }
 
-/* ─── REGULAR CARD ──────────────────────────────────────────── */
-const ProjectCard = ({ project, index }) => {
-  const [hovered, setHovered] = useState(false)
-  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true })
-  const st = STATUS_CFG[project.status] || STATUS_CFG.COMPLETADO
-
+// Barra superior: título de sección + vista (arriba) y filtros (abajo, separados)
+function PjBar({ view, onView, filter, onFilter }) {
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 30 }}
-      animate={inView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.5, delay: index * 0.08 }}
-      onHoverStart={() => setHovered(true)}
-      onHoverEnd={() => setHovered(false)}
-      className="relative group"
-    >
-      <motion.div
-        className={`relative rounded-xl overflow-hidden bg-gradient-to-br ${project.gradient} h-full flex flex-col`}
-        style={{
-          border: `1px solid ${hovered ? project.color + '45' : 'rgba(255,255,255,0.07)'}`,
-          transition: 'border-color 0.3s, box-shadow 0.3s',
-          boxShadow: hovered ? `0 12px 40px ${project.color}15` : 'none',
-        }}
-        whileHover={{ y: -5, scale: 1.01 }}
-        transition={{ duration: 0.25 }}
-      >
-        {/* Corner number */}
-        <div
-          className="absolute top-3 right-3 font-mono text-[10px] font-black opacity-30"
-          style={{ color: project.color }}
-        >
-          #{String(project.id).padStart(2, '0')}
-        </div>
-
-        {/* Corner gradient */}
-        <div
-          className="absolute top-0 right-0 w-20 h-20 opacity-10"
-          style={{ background: `linear-gradient(225deg, ${project.color}, transparent)` }}
-        />
-
-        <div className="p-5 flex flex-col flex-1">
-          {/* Icon + category */}
-          <div className="flex items-center gap-3 mb-4">
-            <div
-              className="flex items-center justify-center w-9 h-9 rounded-lg text-sm flex-shrink-0"
-              style={{ background: `${project.color}15`, color: project.color }}
-            >
-              {project.icon}
-            </div>
-            <div>
-              <div className="font-mono text-[9px] tracking-widest" style={{ color: project.color }}>
-                {project.category}
-              </div>
-              <div className="font-mono text-[9px] text-gray-600">{project.year}</div>
-            </div>
-          </div>
-
-          <h3
-            className="font-black text-base mb-2 transition-colors duration-300 leading-tight"
-            style={{ color: hovered ? project.color : 'white' }}
-          >
-            {project.title}
-          </h3>
-
-          <p className="text-gray-500 text-xs leading-relaxed mb-4 flex-1">{project.description}</p>
-
-          {/* Tech */}
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {project.tech.slice(0, 3).map(t => (
-              <span
-                key={t}
-                className="font-mono text-[9px] px-2 py-0.5 rounded"
-                style={{ background: `${project.color}10`, border: `1px solid ${project.color}25`, color: project.color }}
-              >
-                {t}
-              </span>
-            ))}
-            {project.tech.length > 3 && (
-              <span className="font-mono text-[9px] px-2 py-0.5 rounded text-gray-600 border border-white/5">
-                +{project.tech.length - 3}
-              </span>
-            )}
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-between pt-3 border-t border-white/5">
-            <div className="flex items-center gap-1.5">
-              <motion.div
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ background: st.color }}
-                animate={{ opacity: [1, 0.3, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              />
-              <span className="font-mono text-[9px]" style={{ color: st.color }}>
-                {st.label}
-              </span>
-            </div>
-            <a
-              href={project.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-[10px] transition-colors duration-200"
-              style={{ color: hovered ? project.color : '#4b5563' }}
-            >
-              CÓDIGO ↗
-            </a>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
-  )
-}
-
-/* ─── MAIN SECTION ──────────────────────────────────────────── */
-const CATEGORIES = ['ALL', 'BACKEND-API', 'DATA SCIENCE', 'FRONTEND', 'FULL STACK']
-
-const Projects = () => {
-  const [ref, inView] = useInView({ threshold: 0.05, triggerOnce: true })
-  const [filter, setFilter] = useState('ALL')
-
-  const featured = projects.filter(p => p.featured)
-  const regular = projects.filter(p => !p.featured)
-
-  const filteredFeatured = filter === 'ALL' ? featured : featured.filter(p => p.category === filter)
-  const filteredRegular = filter === 'ALL' ? regular : regular.filter(p => p.category === filter)
-
-  const countFor = cat =>
-    cat === 'ALL' ? projects.length : projects.filter(p => p.category === cat).length
-
-  return (
-    <section id="projects" className="relative py-24 md:py-32 overflow-hidden">
-      {/* Background */}
-      <div className="absolute inset-0 grid-bg opacity-20" />
-      <div
-        className="absolute bottom-0 left-0 w-[700px] h-[700px] rounded-full opacity-5"
-        style={{ background: 'radial-gradient(circle, #00ff88, transparent)' }}
-      />
-      <div
-        className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full opacity-5"
-        style={{ background: 'radial-gradient(circle, #00f5ff, transparent)' }}
-      />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-6" ref={ref}>
-
-        {/* ── Header ── */}
-        <motion.div
-          initial={{ opacity: 0, x: -30 }}
-          animate={inView ? { opacity: 1, x: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="mb-14"
-        >
-          <div className="font-mono text-xs text-neon-cyan tracking-widest mb-3">// 03. PROYECTOS</div>
-          <h2 className="font-display text-4xl md:text-6xl font-black text-white leading-none">
-            MY <span className="neon-text-green">WORK</span>
-          </h2>
-          <div className="section-line max-w-xs mt-3" />
-          <p className="font-body text-gray-400 mt-5 max-w-xl">
-            {projects.length} proyectos construidos · APIs REST, análisis de datos, sistemas web y más.
-          </p>
-        </motion.div>
-
-        {/* ── Filters ── */}
-        <motion.div
-          className="flex flex-wrap gap-2 mb-12"
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.2 }}
-        >
-          {CATEGORIES.map(cat => {
-            const active = filter === cat
-            return (
-              <button
-                key={cat}
-                onClick={() => setFilter(cat)}
-                className="relative font-mono text-xs px-4 py-2 rounded-full transition-all duration-300 flex items-center gap-2"
-                style={
-                  active
-                    ? {
-                        background: '#00f5ff',
-                        color: '#0a0a0f',
-                        fontWeight: 700,
-                        boxShadow: '0 0 20px rgba(0,245,255,0.4)',
-                      }
-                    : {
-                        background: 'rgba(255,255,255,0.04)',
-                        color: '#6b7280',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }
-                }
-              >
-                {cat}
-                <span
-                  className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                  style={
-                    active
-                      ? { background: 'rgba(0,0,0,0.2)' }
-                      : { background: 'rgba(255,255,255,0.06)', color: '#9ca3af' }
-                  }
-                >
-                  {countFor(cat)}
-                </span>
-              </button>
-            )
-          })}
-        </motion.div>
-
-        {/* ── Featured Projects ── */}
-        <AnimatePresence mode="popLayout">
-          {filteredFeatured.length > 0 && (
-            <motion.div
-              key="featured-block"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="mb-6"
-            >
-              <div className="font-mono text-[10px] text-gray-600 tracking-widest mb-4 flex items-center gap-3">
-                <span>★ PROYECTOS DESTACADOS</span>
-                <div className="flex-1 h-px bg-white/5" />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {filteredFeatured.map((p, i) => (
-                  <FeaturedCard key={p.id} project={p} index={i} />
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* ── Regular Grid ── */}
-        <AnimatePresence mode="popLayout">
-          {filteredRegular.length > 0 && (
-            <motion.div
-              key="regular-block"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              {filteredFeatured.length > 0 && (
-                <div className="font-mono text-[10px] text-gray-600 tracking-widest mb-4 flex items-center gap-3 mt-8">
-                  <span>// OTROS PROYECTOS</span>
-                  <div className="flex-1 h-px bg-white/5" />
-                </div>
-              )}
-              <motion.div
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-                layout
-              >
-                <AnimatePresence mode="popLayout">
-                  {filteredRegular.map((p, i) => (
-                    <ProjectCard key={p.id} project={p} index={i} />
-                  ))}
-                </AnimatePresence>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Empty state */}
-        <AnimatePresence>
-          {filteredFeatured.length === 0 && filteredRegular.length === 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="text-center py-16 text-gray-600 font-mono text-sm"
-            >
-              Sin proyectos en esta categoría aún.
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* ── GitHub CTA ── */}
-        <motion.div
-          className="text-center mt-16"
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.9 }}
-        >
-          <a
-            href="https://github.com/alexis20010211"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-3 font-mono text-sm px-8 py-4 rounded-xl hover:border-neon-cyan/50 transition-all group"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}
-          >
-            <FaCode className="text-gray-500 group-hover:text-white transition-colors" />
-            <span className="text-gray-400 group-hover:text-white transition-colors">Ver más en</span>
-            <span className="neon-text-cyan font-bold">GitHub ↗</span>
-          </a>
-        </motion.div>
+    <div className="pj__bar">
+      <div className="pj__top">
+        <span className="kick">(Proyectos) — 02</span>
+        <ViewSwitch id="projects" views={VIEWS} view={view} onChange={onView} label="Cambiar vista de proyectos" />
       </div>
+      <div className="pj__ctl">
+        <span className="pj__fl" aria-hidden="true">Filtrar</span>
+        <Filters filter={filter} onFilter={onFilter} />
+      </div>
+    </div>
+  )
+}
+
+// Cartel de proyecto: la pantalla del sistema (interfaz o vista de API) + su stack
+export const shot = (p) => p.image || `proyectos/p${p.id}.jpg`
+export function ProjectPoster({ p, small }) {
+  return (
+    <div className={`pp pp--shot${small ? ' pp--s' : ''}`} style={{ '--brand': techColor(p.tech[0]) }}>
+      <div className="pp__bar" aria-hidden="true"><i /><i /><i /><span>{(p.short || p.title).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')}.app</span></div>
+      <img className="pp__shot" src={shot(p)} alt={`Pantalla de ${p.title}`} loading="lazy" decoding="async" draggable="false" />
+      <div className="pp__chips">
+        {p.tech.slice(0, small ? 3 : 4).map((t) => <span key={t} style={{ '--c': techColor(t) }}><i />{t}</span>)}
+      </div>
+    </div>
+  )
+}
+
+// Destacados: mazo 3D que se recorre con las flechas ‹ › (botones, teclado o deslizando)
+function Reel({ items, onOpen, bar }) {
+  const ref = useRef(null)
+  const SELECTED = items
+  const n = SELECTED.length
+  const [a, setA] = useState(0)
+  const [dir, setDir] = useState('down')
+  // Al cambiar el filtro: vuelve al primero sin "rebobinar" el mazo y hace un fundido suave
+  const ids = SELECTED.map((x) => x.id).join(',')
+  const [swap, setSwap] = useState(0)
+  const [still, setStill] = useState(false)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    setStill(true); setA(0); setDir('down'); setSwap((k) => k + 1)
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => setStill(false)))
+    return () => cancelAnimationFrame(r)
+  }, [ids])
+  const go = (step) => {
+    setDir(step > 0 ? 'down' : 'up')
+    setA((v) => (v + step + n) % n)
+  }
+  const goRef = useRef(go); goRef.current = go
+
+  // Teclado: ← → solo cuando la sección está a la vista y no hay un caso abierto
+  useEffect(() => {
+    const el = ref.current
+    let seen = false
+    const io = new IntersectionObserver(([e]) => { seen = e.intersectionRatio > 0.45 }, { threshold: [0, 0.45, 1] })
+    io.observe(el)
+    const key = (e) => {
+      if (!seen || document.querySelector('.detail')) return
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
+      if (e.key === 'ArrowRight') { e.preventDefault(); goRef.current(1) }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goRef.current(-1) }
+    }
+    addEventListener('keydown', key)
+    return () => { io.disconnect(); removeEventListener('keydown', key) }
+  }, [])
+
+  // Deslizar con el dedo (o arrastrar con el mouse) sobre el mazo
+  const sw = useRef(null)
+  const down = (e) => { sw.current = { x: e.clientX, y: e.clientY } }
+  const up = (e) => {
+    const s0 = sw.current; sw.current = null
+    if (!s0) return
+    const dx = e.clientX - s0.x, dy = e.clientY - s0.y
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { swiped.current = true; go(dx < 0 ? 1 : -1) }
+  }
+  const swiped = useRef(false)
+  const open = () => { if (swiped.current) { swiped.current = false; return } onOpen(SELECTED[a]) }
+
+  const s = (i) => (i === a ? '1' : i < a ? 'out' : '0')
+  return (
+    <div className={`wk wk--nav${still ? ' is-still' : ''}`} ref={ref} style={{ '--n': n, '--f': a }} data-dir={dir} data-swap={swap % 2}>
+      <div className="wk__stage">
+        <div className="wk__bgs" aria-hidden="true">
+          {SELECTED.map((x, i) => <span key={x.id} className="wk__bg" data-on={i === a ? '1' : '0'} style={{ '--brand': techColor(x.tech[0]) }} />)}
+        </div>
+        <div className="wk__head">{bar}</div>
+
+        <div key={`n${ids}`} className="wk__names" aria-live="polite">
+          {SELECTED.map((x, i) => (
+            <h3 key={x.id} className="wk__name" data-on={s(i)}>
+              <button type="button" onClick={() => onOpen(x)} tabIndex={i === a ? 0 : -1}>{x.title}</button>
+            </h3>
+          ))}
+        </div>
+
+        <div className="wk__center">
+          <Tilt className="wk__tilt" max={7}>
+          <button key={ids} type="button" className="wk__deck" onClick={open} onPointerDown={down} onPointerUp={up} onPointerCancel={() => { sw.current = null }} aria-label={`Ver caso: ${SELECTED[a].title}`}>
+            {SELECTED.map((x, i) => (
+              <div key={x.id} className="wk__card" data-on={i === a ? '1' : '0'} style={{ '--i': i }}><ProjectPoster p={x} /></div>
+            ))}
+            <span className="wk__open">Ver caso <ArrowUR size={12} /></span>
+          </button>
+          </Tilt>
+          {n > 1 && <>
+            <button type="button" className="wk__arw wk__arw--prev" onClick={() => go(-1)} aria-label="Proyecto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+            <button type="button" className="wk__arw wk__arw--next" onClick={() => go(1)} aria-label="Proyecto siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+
+          </>}
+        </div>
+
+        <div key={`s${ids}`} className="wk__side">
+          {SELECTED.map((x, i) => (
+            <div key={x.id} className="wk__desc" data-on={s(i)}>
+              <span className="wk__kind">{cat(x.category)} — {x.year}</span>
+              <p className="wk__line">{x.description}</p>
+              <span className={`status${x.status === 'ACTIVO' ? ' on' : ''}`}><i />{st(x)}</span>
+            </div>
+          ))}
+          <div className="wk__ring" style={{ '--sub': (a + 1) / n }}>
+            <svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="29" pathLength="1" /><circle className="wk__arc" cx="31" cy="31" r="29" pathLength="1" /></svg>
+            <span className="wk__roll" style={{ '--i': a }}>{SELECTED.map((x, i) => <span key={i}>{pad(i + 1)}</span>)}</span>
+          </div>
+          {n > 1 && <div className="wk__dots" role="tablist" aria-label="Elegir proyecto">
+              {SELECTED.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === a} aria-label={x.title} onClick={() => { if (i !== a) { setDir(i > a ? 'down' : 'up'); setA(i) } }} />)}
+            </div>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Archivo completo: filas con filtros y vista previa que sigue al puntero
+function Archive({ list, onOpen, bar }) {
+  const [hover, setHover] = useState(null)
+  const media = useRef(null)
+  const zone = useRef(null)
+
+  useEffect(() => {
+    const z = zone.current
+    let x = 0, y = 0, tx = 0, ty = 0, raf
+    const move = (e) => { const r = z.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top }
+    const loop = () => {
+      x += (tx - x) * 0.14; y += (ty - y) * 0.14
+      if (media.current) media.current.style.translate = `${x + 30}px ${y - 110}px`
+      raf = requestAnimationFrame(loop)
+    }
+    z.addEventListener('pointermove', move); raf = requestAnimationFrame(loop)
+    return () => { z.removeEventListener('pointermove', move); cancelAnimationFrame(raf) }
+  }, [])
+
+  return (
+    <div className="nt">
+      {bar}
+      <Reveal className="nt__t">Trabajo real, <em>de punta a punta.</em></Reveal>
+      <div className="nt__zone" ref={zone} onPointerLeave={() => setHover(null)}>
+        <ul className="nt__list">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {list.map((p, i) => {
+              const Ic = PROJECT_ICONS[p.icon]
+              return (
+                <motion.li key={p.id} layout style={{ transformPerspective: 900, originY: 0 }} initial={{ opacity: 0, rotateX: -65, y: 18 }} whileInView={{ opacity: 1, rotateX: 0, y: 0 }} viewport={{ once: false, amount: 0.3 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.7, ease, delay: Math.min(i, 8) * 0.04 }}>
+                  <button type="button" className="nt__row" onClick={() => onOpen(p, list)} onPointerEnter={() => setHover(p)} onFocus={() => setHover(null)}>
+                    <span className="nt__date">N.º {pad(p.id)} · {p.year}</span>
+                    <span className="nt__title"><span className="nt__mi" style={{ '--brand': techColor(p.tech[0]) }}><Ic /></span>{p.title}</span>
+                    <span className="nt__tech">{p.tech.slice(0, 3).map((t) => <span key={t} style={{ '--c': techColor(t) }}><i />{t}</span>)}</span>
+                    <span className="nt__tag">{cat(p.category)}</span>
+                    <span className="nt__arr"><ArrowUR /></span>
+                  </button>
+                </motion.li>
+              )
+            })}
+          </AnimatePresence>
+        </ul>
+        <div className="nt__media" ref={media} data-on={hover ? '1' : '0'} aria-hidden="true">
+          {hover && <ProjectPoster p={hover} small />}
+        </div>
+      </div>
+
+      <div className="more">
+        <a className="btn-o" href="https://github.com/alexis20010211" target="_blank" rel="noopener noreferrer"><FaGithub /> Ver más en GitHub <ArrowUR /></a>
+      </div>
+    </div>
+  )
+}
+
+// En celular, los destacados se deslizan de lado
+function Strip({ items, onOpen, bar }) {
+  const row = useRef(null)
+  const nudge = (k) => { const r = row.current; if (r) r.scrollBy({ left: k * r.clientWidth * 0.8, behavior: 'smooth' }) }
+  return (
+    <div className="pjm">
+      {bar}
+      <Reveal className="nt__t">Trabajo <em>destacado.</em></Reveal>
+      <div className="pjm__row" ref={row}>
+        {items.map((p, i) => (
+          <motion.button key={p.id} type="button" className="pjm__card" onClick={() => onOpen(p)}
+            initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: false }} transition={{ duration: 0.7, ease, delay: i * 0.06 }}>
+            <ProjectPoster p={p} small />
+            <span className="pjm__n">N.º {pad(p.id)} · {cat(p.category)}</span>
+            <span className="pjm__t">{p.title}</span>
+          </motion.button>
+        ))}
+      </div>
+      <div className="pjm__nav">
+        <button type="button" className="wk__arw" onClick={() => nudge(-1)} aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <p className="pjm__hint">Desliza o usa las flechas</p>
+        <button type="button" className="wk__arw" onClick={() => nudge(1)} aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+      </div>
+    </div>
+  )
+}
+
+// Precarga las pantallas para que al filtrar no aparezcan en blanco
+let preloaded = false
+const preload = () => {
+  if (preloaded || typeof window === 'undefined') return
+  preloaded = true
+  projects.forEach((p) => { const im = new Image(); im.decoding = 'async'; im.src = shot(p) })
+}
+
+export default function Projects() {
+  useEffect(() => {
+    const id = 'requestIdleCallback' in window ? requestIdleCallback(preload) : setTimeout(preload, 800)
+    return () => ('cancelIdleCallback' in window ? cancelIdleCallback(id) : clearTimeout(id))
+  }, [])
+  const desk = useMedia('(min-width: 960px)')
+  const [open, setOpen] = useState(null)
+  const [view, setView] = useState('reel')
+  const [filter, setFilter] = useState('TODOS')
+  const sec = useRef(null)
+  const list = useMemo(() => byCat(filter), [filter])
+  // Destacados: con "Todos" muestra la selección; con un filtro, todos los de esa categoría
+  const featured = filter === 'TODOS' ? SELECTED : list
+  const show = (p, l = projects) => setOpen({ p, list: l })
+  const toTop = () => {
+    const el = sec.current
+    if (!el) return
+    const top = el.getBoundingClientRect().top + scrollY
+    if (Math.abs(scrollY - top) > 2) scrollTo({ top, behavior: 'instant' })
+  }
+  const pickFilter = (c) => { if (c === filter) return; setFilter(c); if (view === 'reel' && desk) requestAnimationFrame(toTop) }
+  const bar = <PjBar view={view} onView={(v) => v !== view && setView(v)} filter={filter} onFilter={pickFilter} />
+  const Featured = desk ? Reel : Strip
+  return (
+    <section id="proyectos" data-tone="dark" ref={sec}>
+      <AnimatePresence mode="wait" initial={false} onExitComplete={toTop}>
+        <motion.div key={view}
+          initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease }, transitionEnd: { filter: 'none', transform: 'none' } }}
+          exit={{ opacity: 0, y: -12, filter: 'blur(6px)', transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] } }}>
+          {view === 'reel'
+            ? <Featured items={featured} onOpen={(p) => show(p, featured)} bar={bar} />
+            : <Archive list={list} onOpen={show} bar={bar} />}
+        </motion.div>
+      </AnimatePresence>
+      <AnimatePresence>
+        {open && <Detail project={open.p} list={open.list} onPick={(p) => setOpen((o) => ({ ...o, p }))} onClose={() => setOpen(null)} />}
+      </AnimatePresence>
     </section>
   )
 }
 
-export default Projects
+function Detail({ project: p, list, onPick, onClose }) {
+  const idx = list.findIndex((x) => x.id === p.id)
+  const closeBtn = useRef(null)
+  useEffect(() => {
+    const from = document.activeElement
+    closeBtn.current?.focus({ preventScroll: true })
+    return () => { if (from && from.isConnected) from.focus({ preventScroll: true }) }
+  }, [])
+  useEffect(() => {
+    const k = (e) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowRight') onPick(list[(idx + 1) % list.length])
+      if (e.key === 'ArrowLeft') onPick(list[(idx - 1 + list.length) % list.length])
+    }
+    addEventListener('keydown', k); document.body.style.overflow = 'hidden'
+    return () => { removeEventListener('keydown', k); document.body.style.overflow = '' }
+  }, [idx, list, onClose, onPick])
+
+  return (
+    <motion.div className="detail" role="dialog" aria-modal="true" aria-label={p.title} onClick={(e) => e.target === e.currentTarget && onClose()}
+      initial={{ clipPath: 'inset(100% 0 0 0)' }} animate={{ clipPath: 'inset(0% 0 0 0)' }} exit={{ clipPath: 'inset(0 0 100% 0)', transition: { duration: 0.5, ease: [0.76, 0, 0.24, 1] } }} transition={{ duration: 0.8, ease: [0.76, 0, 0.24, 1] }}>
+      <button type="button" className="detail__x" ref={closeBtn} onClick={onClose} aria-label="Cerrar">Cerrar <i>+</i></button>
+      <motion.div key={p.id} className="detail__box" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease, delay: 0.2 }}>
+        <Tilt className="detail__tilt" max={8}><ProjectPoster p={p} /></Tilt>
+        <div className="detail__info">
+          <span className="kick">N.º {pad(p.id)} — {cat(p.category)}</span>
+          <Reveal key={p.id} className="detail__t" step={14}>{p.title}</Reveal>
+          <p className="detail__lead">{p.description}</p>
+          <dl className="detail__dl">
+            <div><dt>Año</dt><dd>{p.year}</dd></div>
+            <div><dt>Estado</dt><dd><span className={`status${p.status === 'ACTIVO' ? ' on' : ''}`}><i />{st(p)}</span></dd></div>
+            <div className="full"><dt>Stack</dt><dd className="chips">{p.tech.map((t) => <span key={t} style={{ '--c': techColor(t) }}><i />{t}</span>)}</dd></div>
+          </dl>
+          <div className="detail__cta">
+            <a className="btn-e" href={p.github} target="_blank" rel="noopener noreferrer"><span><FaGithub /> Ver código <ArrowUR /></span></a>
+            <button type="button" className="btn-o" onClick={() => onPick(list[(idx + 1) % list.length])}>Siguiente →</button>
+          </div>
+          <div className="detail__strip">
+            {list.map((x) => <button type="button" key={x.id} aria-current={x.id === p.id} onClick={() => onPick(x)} aria-label={x.title}>{pad(x.id)}</button>)}
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+}
