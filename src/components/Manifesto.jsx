@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { heat, manifestoTags } from '../data'
 import { useReveal, useMedia } from '../hooks/useScroll'
@@ -28,6 +28,23 @@ export function Manifesto() {
   const ref = useRef(null)
   useReveal(ref, 0.15)
   const lite = useMedia('(max-width: 959px), (pointer: coarse)')
+  // El núcleo 3D (three.js + WebGL) solo se carga cuando ya se salió del mini mundo y la sección
+  // está cerca: así no compite con el mundo en la primera carga (en iPhone trababa al abrir el link).
+  const [orbOn, setOrbOn] = useState(false)
+  useEffect(() => {
+    if (!hasGL) return
+    const html = document.documentElement
+    let io = null
+    const arm = () => {
+      if (io || !html.classList.contains('is-open')) return
+      io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOrbOn(true); io.disconnect() } }, { rootMargin: '400px 0px' })
+      io.observe(ref.current)
+    }
+    const mo = new MutationObserver(arm)
+    mo.observe(html, { attributes: true, attributeFilter: ['class'] })
+    arm()
+    return () => { mo.disconnect(); io?.disconnect() }
+  }, [])
   return (
     <section id="manifiesto" className="mf" ref={ref} data-tone="dark">
       <p className="kick">(Manifiesto) — 00</p>
@@ -38,7 +55,7 @@ export function Manifesto() {
       </h2>
       <div className="mf__foot">
         <div className="mf__orb" aria-hidden="true">
-          {hasGL ? <Suspense fallback={null}><Orb host={ref} lite={lite} /></Suspense> : <span className="mf__orb-fb" />}
+          {hasGL ? (orbOn && <Suspense fallback={null}><Orb host={ref} lite={lite} /></Suspense>) : <span className="mf__orb-fb" />}
         </div>
         <p className="mf__body" onPointerEnter={() => ping(0.55)}>Soy Bryan Ramos, <span className="mf__alias">Alexis en GitHub</span>, desarrollador full stack en Lima. Trabajo con React en el frontend y APIs en Java con Spring Boot y Node.js sobre MySQL, escribiendo código que otro desarrollador pueda entender y mantener. Tengo más de 10 proyectos publicados y la certificación Cisco DevNet Associate. Busco un equipo donde aportar desde el primer sprint.</p>
         <ul className="mf__tags">

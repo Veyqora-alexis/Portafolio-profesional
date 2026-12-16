@@ -35,6 +35,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('is-open', entered)
   }, [entered])
+  // Mientras el mini mundo tapa la pantalla, el portafolio de abajo no se pinta (ahorra trabajo en celulares)
+  useEffect(() => {
+    document.documentElement.classList.toggle('world-on', world && !leaving)
+  }, [world, leaving])
 
   return (
     <MotionConfig reducedMotion="user">

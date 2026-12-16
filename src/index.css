@@ -1033,3 +1033,7 @@ a:hover > .roll > span + span, a:focus-visible > .roll > span + span { transform
 @media (pointer: coarse), (max-width: 899px) {
   .mf__w { filter: none; will-change: transform, opacity; }
 }
+
+/* Con el mini mundo abierto, lo de abajo no se pinta ni anima (el mundo es opaco) */
+html.world-on #root > :not(.mw):not(svg) { visibility: hidden; }
+html.world-on #root > :not(.mw) * { animation-play-state: paused !important; }
