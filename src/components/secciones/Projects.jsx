@@ -9,9 +9,10 @@ import Tilt from '../ui/Tilt'
 
 const ease = [0.19, 1, 0.22, 1]
 const pad = (n) => String(n).padStart(2, '0')
-const SELECTED = [1, 2, 7, 9, 3].map((id) => projects.find((p) => p.id === id))
+const SELECTED = [10, 11, 4, 1, 2].map((id) => projects.find((p) => p.id === id))
 const st = (p) => (p.status === 'ACTIVO' ? 'Activo' : 'Completado')
-const cat = (c) => (c === 'TODOS' ? 'Todos' : c.charAt(0) + c.slice(1).toLowerCase())
+const CAT_NAMES = { TODOS: 'Todos', DEVOPS: 'DevOps', 'BACKEND-API': 'Backend-api' }
+const cat = (c) => CAT_NAMES[c] || c.charAt(0) + c.slice(1).toLowerCase()
 const VIEWS = [{ id: 'reel', label: 'Destacados' }, { id: 'list', label: 'Lista' }]
 const byCat = (c) => (c === 'TODOS' ? projects : projects.filter((p) => p.category === c))
 
@@ -49,7 +50,7 @@ export const shot = (p) => p.image || `proyectos/p${p.id}.jpg`
 export function ProjectPoster({ p, small }) {
   return (
     <div className={`pp pp--shot${small ? ' pp--s' : ''}`} style={{ '--brand': techColor(p.tech[0]) }}>
-      <div className="pp__bar" aria-hidden="true"><i /><i /><i /><span>{(p.short || p.title).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')}.app</span></div>
+      <div className="pp__bar" aria-hidden="true"><i /><i /><i /><span>{p.demo ? new URL(p.demo).host : (p.short || p.title).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}</span></div>
       <img className="pp__shot" src={shot(p)} alt={`Pantalla de ${p.title}`} loading="lazy" decoding="async" draggable="false" />
       <div className="pp__chips">
         {p.tech.slice(0, small ? 3 : 4).map((t) => <span key={t} style={{ '--c': techColor(t) }}><i />{t}</span>)}
@@ -329,7 +330,8 @@ function Detail({ project: p, list, onPick, onClose }) {
             <div className="full"><dt>Stack</dt><dd className="chips">{p.tech.map((t) => <span key={t} style={{ '--c': techColor(t) }}><i />{t}</span>)}</dd></div>
           </dl>
           <div className="detail__cta">
-            <a className="btn-e" href={p.github} target="_blank" rel="noopener noreferrer"><span><FaGithub /> Ver código <ArrowUR /></span></a>
+            {p.demo && <a className="btn-e" href={p.demo} target="_blank" rel="noopener noreferrer"><span>Ver demo <ArrowUR /></span></a>}
+            <a className={p.demo ? 'btn-o' : 'btn-e'} href={p.github} target="_blank" rel="noopener noreferrer">{p.demo ? <><FaGithub /> Código</> : <span><FaGithub /> Ver código <ArrowUR /></span>}</a>
             <button type="button" className="btn-o" onClick={() => onPick(list[(idx + 1) % list.length])}>Siguiente →</button>
           </div>
           <div className="detail__strip">

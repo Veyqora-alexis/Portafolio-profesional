@@ -63,6 +63,47 @@ export const certifications = [
 
 export const projects = [
   {
+    id: 10,
+    title: 'De los Reyes ERP',
+    short: 'De los Reyes',
+    category: 'FULL STACK',
+    tech: ['Java', 'Spring Boot', 'React', 'TypeScript', 'PostgreSQL', 'Electron'],
+    description:
+      'Sistema ERP de inventario, ventas y servicio técnico para una tienda de repuestos Peugeot, Citroën y Renault: productos, stock, ventas con boletas por correo, clientes y vehículos, reportes, auditoría y app de escritorio con respaldos automáticos.',
+    status: 'ACTIVO',
+    year: '2026',
+    icon: 'car',
+    github: 'https://github.com/alexis20010211/Sistema-de-Inventario---DE-LOS-REYES-',
+    featured: true,
+  },
+  {
+    id: 11,
+    title: 'Andes Aventura — App Android',
+    short: 'Andes Aventura',
+    category: 'MÓVIL',
+    tech: ['Kotlin', 'Android', 'Firebase', 'Google Maps'],
+    description:
+      'App Android nativa para reservar paquetes de turismo de aventura en Cusco: registro e inicio de sesión con Firebase, lista y detalle de reservas, cambio de estado y punto de encuentro en Google Maps.',
+    status: 'COMPLETADO',
+    year: '2026',
+    icon: 'mobile',
+    github: 'https://github.com/alexis20010211/andes-aventura-app',
+    featured: true,
+  },
+  {
+    id: 12,
+    title: 'DevOps Network Automation',
+    short: 'Network Automation',
+    category: 'DEVOPS',
+    tech: ['Python', 'Ansible', 'Docker', 'Jenkins'],
+    description:
+      'Automatización de inventario y configuración de una red Cisco: API REST de Catalyst Center, cambios con RESTCONF, NETCONF y Ansible sobre IOS-XE, avisos a Webex, reportes en JSON, CSV, YAML y XML, contenedor Docker y pipeline en Jenkins.',
+    status: 'COMPLETADO',
+    year: '2026',
+    icon: 'network',
+    github: 'https://github.com/alexis20010211/devops-network-automation',
+  },
+  {
     id: 1,
     title: 'Gestor de Finanzas Personales',
     short: 'Finanzas',
@@ -102,19 +143,22 @@ export const projects = [
     year: '2025',
     icon: 'invoice',
     github: 'https://github.com/alexis20010211/generador-de-boletas',
+    demo: 'https://generador-de-boletas.vercel.app',
   },
   {
     id: 4,
-    title: 'Portafolio',
+    title: 'Portafolio profesional',
     short: 'Portafolio',
     category: 'FRONTEND',
-    tech: ['JavaScript', 'React', 'CSS'],
+    tech: ['React', 'Vite', 'three.js', 'Canvas 2D'],
     description:
-      'Sitio web personal que muestra proyectos, habilidades y experiencia profesional con diseño moderno y animaciones.',
+      'Este portafolio: un mini mundo isométrico en Canvas 2D que se recorre con teclado o joystick táctil, núcleo 3D con three.js y calidad adaptativa para ir fluido en celulares y PC.',
     status: 'ACTIVO',
-    year: '2025',
+    year: '2026',
     icon: 'briefcase',
-    github: 'https://github.com/alexis20010211/Portafolio',
+    github: 'https://github.com/alexis20010211/Portafolio-profesional',
+    demo: 'https://portafolio-profesional-liard.vercel.app',
+    featured: true,
   },
   {
     id: 5,
@@ -181,22 +225,9 @@ export const projects = [
     icon: 'bank',
     github: 'https://github.com/alexis20010211/Sistema-financiero-SERF-FINANCORP-',
   },
-  {
-    id: 10,
-    title: 'Main-Notas',
-    short: 'Notas',
-    category: 'BACKEND-API',
-    tech: ['Java', 'Spring Boot'],
-    description:
-      'API de gestión de notas personales con operaciones CRUD, organización por etiquetas y búsqueda por contenido.',
-    status: 'COMPLETADO',
-    year: '2025',
-    icon: 'note',
-    github: 'https://github.com/alexis20010211/main-notas',
-  },
 ]
 
-export const categories = ['TODOS', 'BACKEND-API', 'DATA SCIENCE', 'FRONTEND', 'FULL STACK']
+export const categories = ['TODOS', 'FULL STACK', 'MÓVIL', 'BACKEND-API', 'FRONTEND', 'DATA SCIENCE', 'DEVOPS']
 
 export const timeline = [
   { year: '2020', title: 'Primeros pasos en web', desc: 'HTML, CSS, JavaScript — el inicio de la aventura' },
