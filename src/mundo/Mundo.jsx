@@ -616,7 +616,7 @@ export default function Mundo({ onEnter, leaving }) {
             <kbd>W</kbd>
             <kbd>A</kbd>
             <kbd>S</kbd>
-            <kbd>D</kbd> o flechas · clic para ir · <kbd>E</kbd> para entrar
+            <kbd>D</kbd> o flechas · clic para ir · arrastra para girar · <kbd>E</kbd> para entrar
           </p>
         )}
         <button className="mw-skip" onClick={() => onEnter('inicio')}>
@@ -628,7 +628,7 @@ export default function Mundo({ onEnter, leaving }) {
 
       {hint && (
         <p className="mw-hint">
-          {isTouch ? 'Toca el piso o usa el control para caminar.' : 'Camina hacia los objetos que brillan.'}
+          {isTouch ? 'Toca el piso o usa el control para caminar. Desliza para girar la cámara.' : 'Camina hacia los objetos que brillan. Arrastra para girar la cámara 360°.'}
         </p>
       )}
 

@@ -10,7 +10,8 @@ const ORANGE = '#ff6a2b', CYAN = '#5EEAD4'
 const AVATAR = 'Male_Adult_17'
 const RW = 10, RD = 8, RH = 3.4
 const XMIN = -RW / 2 + 0.3, XMAX = RW / 2 - 0.3, ZMIN = -RD / 2 + 0.3, ZMAX = RD / 2 - 0.25
-const SPEED = 1.7, R = 0.28, NEAR = 0.75, SHOW_DIST = 1.6
+const SPEED = 1.55, WALK_NAT = 1.45, R = 0.28, NEAR = 0.75, SHOW_DIST = 1.6
+const YAW0 = 0.72
 
 // Dónde se para el personaje frente a cada módulo (x, z) y hacia dónde mira
 const SPOTS = {
@@ -18,8 +19,8 @@ const SPOTS = {
   projects: { x: -1.05, z: -2.15, face: Math.PI },
   skills: { x: -3.85, z: -1.55, face: -Math.PI / 2 },
   certs: { x: -3.85, z: 0.15, face: -Math.PI / 2 },
-  about: { x: -2.85, z: 1.95, face: -Math.PI / 2 },
-  puzzle: { x: -1.2, z: 2.45, face: 0 },
+  about: { x: 1.9, z: 0.35, face: -0.6 },
+  puzzle: { x: -1.55, z: 2.55, face: 0 },
   music: { x: 3.75, z: 1.9, face: Math.PI / 2 },
   contact: { x: 3.45, z: -0.4, face: Math.PI / 2 },
   social: { x: 2.6, z: -2.65, face: Math.PI },
@@ -29,16 +30,22 @@ const SPOTS = {
 const BLOCKS = [
   [-3.45, -3.75, -0.95, -2.75], // escritorio
   [-4.95, -2.65, -4.5, -0.55], // estante
-  [-4.95, 0.75, -3.4, 3.05], // sofá
-  [-2.2, 2.9, -0.95, 3.55], // mesa del rompecabezas
+  [-4.95, -0.4, -4.4, 1.95], // vitrina de trofeos
+  [-0.55, 1.55, 1.75, 2.45], // sofá al centro
+  [0.1, 0.65, 1.1, 1.2], // mesa de centro
+  [2.75, 3.3, 3.35, 3.9], // planta 2
+  [-2.05, 3.0, -1.05, 3.95], // máquina de juego
+  [-0.85, 2.9, 0.15, 3.85], // camita de Rocky
   [4.25, 1.15, 4.95, 2.65], // tocadiscos
-  [3.9, -0.7, 4.5, -0.1], // pedestal de contacto
+  [4.25, 2.8, 4.95, 3.45], // discos
+  [3.95, -0.7, 4.5, -0.1], // buzón de contacto
+  [-0.95, -3.95, -0.35, -3.3], // servidor
   [2.35, -3.95, 2.85, -3.4], // celular gigante (redes)
   [4.15, -3.65, 4.65, -3.15], // lámpara
   [0.25, -3.95, 0.85, -3.35], // planta
   [-2.55, -2.65, -1.75, -1.95], // silla
 ]
-let saved = { x: 0.6, z: 1.3, ry: Math.PI * 0.85 }
+let saved = { x: 0.9, z: -0.7, ry: Math.PI * 0.85 }
 
 export function webglOK() {
   try {
@@ -89,7 +96,9 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 1.75))
+  const maxPR = Math.min(devicePixelRatio, mobile ? 1.5 : 1.5)
+  let pr = maxPR
+  renderer.setPixelRatio(pr)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.25
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -255,8 +264,35 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   const metal = M('#9aa0aa', { roughness: 0.3, metalness: 0.9 })
   const floor = add(new THREE.PlaneGeometry(RW, RD), M('#ffffff', { map: woodTex, roughness: 0.38 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false })
   floor.userData.floor = true
+  // cuarto cerrado de 4 paredes para verlo en 360°; las del frente y la derecha tienen ventanales al espacio
   add(B(RW, RH, 0.2), wallMat, 0, RH / 2, -RD / 2 - 0.1, { cast: false })
   add(B(0.2, RH, RD), wallMat2, -RW / 2 - 0.1, RH / 2, 0, { cast: false })
+  {
+    const SILL = 0.45, TOP = 3.0
+    const glassM = new THREE.MeshPhysicalMaterial({ color: '#9cc4ff', transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0, depthWrite: false, side: THREE.DoubleSide })
+    disposables.push(glassM)
+    // frente (z = +RD/2): ventanal de x 0.2 a 4.4
+    const ZF = RD / 2 + 0.1, a0 = 0.2, a1 = 4.4
+    add(B(a0 + RW / 2, RH, 0.2), wallMat2, (-RW / 2 + a0) / 2, RH / 2, ZF, { cast: false })
+    add(B(RW / 2 - a1, RH, 0.2), wallMat2, (a1 + RW / 2) / 2, RH / 2, ZF, { cast: false })
+    add(B(a1 - a0, SILL, 0.2), wallMat2, (a0 + a1) / 2, SILL / 2, ZF, { cast: false })
+    add(B(a1 - a0, RH - TOP, 0.2), wallMat2, (a0 + a1) / 2, (TOP + RH) / 2, ZF, { cast: false })
+    add(new THREE.PlaneGeometry(a1 - a0, TOP - SILL), glassM, (a0 + a1) / 2, (SILL + TOP) / 2, ZF, { cast: false })
+    for (let k = 0; k <= 3; k++) add(B(0.06, TOP - SILL, 0.1), black, a0 + ((a1 - a0) * k) / 3, (SILL + TOP) / 2, ZF - 0.02, { cast: false })
+    // derecha (x = +RW/2): ventanal de z -2.9 a 0.9
+    const XR = RW / 2 + 0.1, b0 = -2.9, b1 = 0.9
+    add(B(0.2, RH, b0 + RD / 2), wallMat, XR, RH / 2, (-RD / 2 + b0) / 2, { cast: false })
+    add(B(0.2, RH, RD / 2 - b1), wallMat, XR, RH / 2, (b1 + RD / 2) / 2, { cast: false })
+    add(B(0.2, SILL, b1 - b0), wallMat, XR, SILL / 2, (b0 + b1) / 2, { cast: false })
+    add(B(0.2, RH - TOP, b1 - b0), wallMat, XR, (TOP + RH) / 2, (b0 + b1) / 2, { cast: false })
+    add(new THREE.PlaneGeometry(b1 - b0, TOP - SILL), glassM, XR, (SILL + TOP) / 2, (b0 + b1) / 2, { ry: Math.PI / 2, cast: false })
+    for (let k = 0; k <= 3; k++) add(B(0.1, TOP - SILL, 0.06), black, XR - 0.02, (SILL + TOP) / 2, b0 + ((b1 - b0) * k) / 3, { cast: false })
+    // techo con luces empotradas
+    add(new THREE.PlaneGeometry(RW + 0.4, RD + 0.4), M('#d9d2c7', { roughness: 0.95 }), 0, RH + 0.001, 0, { rx: Math.PI / 2, cast: false })
+    const dl = new THREE.MeshBasicMaterial({ color: '#fff1d6' })
+    disposables.push(dl)
+    for (const x of [-3, 0, 3]) for (const z of [-2, 1.5]) add(new THREE.CircleGeometry(0.09, 20), dl, x, RH - 0.005, z, { rx: Math.PI / 2, cast: false })
+  }
   // ventanal con ciudad de noche
   add(new THREE.PlaneGeometry(4.6, 2.4), new THREE.MeshBasicMaterial({ map: cityTex }), 2.3, 1.75, -RD / 2 + 0.01, { cast: false })
   for (let i = 0; i <= 4; i++) add(B(0.06, 2.5, 0.08), black, i * 1.15, 1.75, -RD / 2 + 0.05)
@@ -265,8 +301,10 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   const glowLine = new THREE.MeshBasicMaterial({ color: ORANGE })
   add(B(RW, 0.05, 0.03), glowLine, 0, 0.04, -RD / 2 + 0.02, { cast: false })
   add(B(0.03, 0.05, RD), glowLine, -RW / 2 + 0.02, 0.04, 0, { cast: false })
+  add(B(RW, 0.05, 0.03), glowLine, 0, 0.04, RD / 2 - 0.02, { cast: false })
+  add(B(0.03, 0.05, RD), glowLine, RW / 2 - 0.02, 0.04, 0, { cast: false })
   // alfombra redonda de Veyqora
-  add(new THREE.PlaneGeometry(3.2, 3.2), M('#fff', { map: vegRug, roughness: 1, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }), 0.6, 0.015, 0.6, { rx: -Math.PI / 2, cast: false })
+  add(new THREE.PlaneGeometry(3.2, 3.2), M('#fff', { map: vegRug, roughness: 1, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }), 0.6, 0.015, 1.05, { rx: -Math.PI / 2, cast: false })
   // neón ALEXIS.DEV
   const neon = canvasTex(1024, 200, (g, W, H) => {
     g.font = '800 120px system-ui, sans-serif'
@@ -347,18 +385,32 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   {
     const X = -4.75
     add(B(0.4, 2.4, 2.0), darkWood, X, 1.2, -1.6, { hot: 'skills' })
-    seed = 5
-    const books = ['#e34f26', '#f7df1e', '#61dafb', '#3178c6', '#68a063', '#ff6a2b', '#e0f2fe', '#7c3aed']
-    const bm = books.map((c) => M(c, { roughness: 0.7 }))
-    for (let i = 0; i < 4; i++) {
-      add(B(0.36, 0.03, 1.9), M('#4a3628'), X + 0.02, 0.35 + i * 0.55, -1.6, { hot: 'skills' })
-      let z = -2.45
-      while (z < -0.8) {
-        const w = 0.05 + rnd() * 0.06, h = 0.28 + rnd() * 0.16
-        add(B(0.22, h, w), bm[(rnd() * 8) | 0], X + 0.06, 0.37 + i * 0.55 + h / 2, z + w / 2, { hot: 'skills' })
-        z += w + 0.012
-      }
-    }
+    const TECH = [
+      ['JS', '#f7df1e', '#111'], ['TS', '#3178c6'], ['React', '#61dafb', '#0b1120'], ['Java', '#e76f00'],
+      ['Spring', '#6db33f'], ['Node', '#539e43'], ['SQL', '#336791'], ['Mongo', '#47a248'],
+      ['Py', '#3776ab'], ['Git', '#f05032'], ['HTML', '#e34f26'], ['CSS', '#2965f1'],
+    ]
+    const side = M('#1b1d22', { roughness: 0.5 })
+    for (let i = 0; i < 4; i++) add(B(0.36, 0.03, 1.9), M('#4a3628'), X + 0.02, 0.35 + i * 0.55, -1.6, { hot: 'skills' })
+    TECH.forEach(([label, bg, fg = '#fff'], k) => {
+      const row = (k / 3) | 0, col = k % 3
+      const face = canvasTex(128, 128, (g, W, H) => {
+        g.fillStyle = bg
+        g.fillRect(0, 0, W, H)
+        g.fillStyle = 'rgba(255,255,255,.18)'
+        g.fillRect(0, 0, W, 10)
+        g.fillStyle = fg
+        g.font = `800 ${label.length > 4 ? 30 : label.length > 2 ? 38 : 52}px system-ui, sans-serif`
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.fillText(label, W / 2, H / 2 + 3)
+      })
+      const top = M(bg, { roughness: 0.45 })
+      const front = M('#fff', { map: face, roughness: 0.45, emissive: '#fff', emissiveMap: face, emissiveIntensity: 0.35 })
+      const s = 0.3 + ((k * 7) % 3) * 0.02
+      const cube = add(B(s, s, s), [front, side, top, top, top, top], X + 0.06, 0.365 + row * 0.55 + s / 2, -2.2 + col * 0.6, { hot: 'skills', ry: ((k * 5) % 3 - 1) * 0.12 })
+      cube.userData.bob = 0
+    })
   }
   // certificados reales en la pared izquierda
   {
@@ -372,25 +424,142 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       add(new THREE.PlaneGeometry(0.76, 0.54), M('#fff', { map: tex, roughness: 0.8 }), -RW / 2 + 0.055, 1.85, z, { ry: Math.PI / 2, cast: false, hot: 'certs' })
     })
   }
-  // sofá (Sobre mí)
+  // vitrina con trofeos dorados bajo los certificados (como en el mini mundo)
+  const gold = M('#f2b33d', { metalness: 1, roughness: 0.22, emissive: '#7a4a00', emissiveIntensity: 0.25, envMapIntensity: 1.2 })
   {
-    const sofa = M('#4b5563', { roughness: 0.95 })
-    const o = { ry: Math.PI / 2, hot: 'about' }
-    add(B(2.2, 0.42, 0.9), sofa, -3.9, 0.21, 1.9, o)
-    add(B(2.2, 0.55, 0.22), sofa, -4.45, 0.6, 1.9, o)
-    add(B(0.2, 0.56, 0.9), sofa, -3.9, 0.36, 0.85, o)
-    add(B(0.2, 0.56, 0.9), sofa, -3.9, 0.36, 2.95, o)
-    add(B(0.5, 0.42, 0.18), M(ORANGE, { roughness: 1 }), -4.2, 0.62, 2.4, { ry: Math.PI / 2 + 0.2, hot: 'about' })
+    const o = { hot: 'certs' }
+    add(B(0.5, 0.82, 2.3), black, -4.72, 0.41, 0.8, o)
+    add(B(0.52, 0.03, 2.32), M('#2a2c31'), -4.72, 0.835, 0.8, o)
+    add(B(0.02, 0.6, 2.2), new THREE.MeshBasicMaterial({ color: ORANGE }), -4.46, 0.45, 0.8, { cast: false })
+    const cup = new THREE.LatheGeometry(
+      [[0, 0], [0.11, 0], [0.11, 0.035], [0.035, 0.06], [0.03, 0.17], [0.05, 0.2], [0.13, 0.26], [0.15, 0.42], [0.14, 0.43]].map(([x, y]) => new THREE.Vector2(x, y)),
+      28,
+    )
+    ;[[-0.1, 1.0], [0.8, 1.25], [1.7, 1.0]].forEach(([z, sc]) => {
+      add(B(0.24, 0.12, 0.24), M('#1d1f24'), -4.68, 0.91, z, o)
+      const c = add(cup, gold, -4.68, 0.97, z, o)
+      c.scale.setScalar(sc)
+      const hd = new THREE.TorusGeometry(0.07 * sc, 0.014 * sc, 8, 20, Math.PI)
+      add(hd, gold, -4.68, 0.97 + 0.33 * sc, z - 0.15 * sc, { ...o, ry: Math.PI / 2 })
+      add(hd, gold, -4.68, 0.97 + 0.33 * sc, z + 0.15 * sc, { ...o, ry: -Math.PI / 2 })
+    })
+    light(-4.1, 1.5, 0.8, '#ffcf7a', 2.2, 2.6)
   }
-  // mesa del rompecabezas con la camita de Rocky
+  // sofá (Sobre mí) casi al medio del cuarto, sobre la alfombra, con mesa de centro
+  {
+    const sofa = M('#9aa1ab', { roughness: 0.95 })
+    const g = new THREE.Group()
+    g.position.set(0.6, 0, 2.0)
+    scene.add(g)
+    const o = { hot: 'about', parent: g }
+    add(B(2.2, 0.26, 0.86), sofa, 0, 0.3, 0, o)
+    for (const x of [-0.53, 0.53]) add(B(1.04, 0.14, 0.78), sofa, x, 0.5, -0.03, o)
+    add(B(2.2, 0.5, 0.2), sofa, 0, 0.66, 0.36, o)
+    for (const x of [-1.0, 1.0]) add(B(0.2, 0.32, 0.86), sofa, x, 0.53, 0, o)
+    for (const [x, z] of [[-1.0, -0.36], [1.0, -0.36], [-1.0, 0.36], [1.0, 0.36]]) add(B(0.05, 0.17, 0.05), black, x, 0.085, z, o)
+    add(B(0.46, 0.4, 0.14), M(ORANGE, { roughness: 1 }), -0.65, 0.75, 0.2, { ...o, rx: -0.25, ry: 0.15 })
+    add(B(0.42, 0.36, 0.13), M('#5EEAD4', { roughness: 1 }), 0.68, 0.74, 0.2, { ...o, rx: -0.25, ry: -0.1 })
+    // mesa de centro
+    const t = { hot: 'about' }
+    add(B(1.0, 0.05, 0.55), M('#1d1f24', { roughness: 0.3, metalness: 0.4 }), 0.6, 0.4, 0.93, t)
+    for (const [x, z] of [[0.15, 0.7], [1.05, 0.7], [0.15, 1.16], [1.05, 1.16]]) add(B(0.04, 0.38, 0.04), metal, x, 0.19, z, t)
+    add(B(0.34, 0.04, 0.24), M('#e9e4dc'), 0.5, 0.445, 0.95, { ...t, ry: 0.2 })
+    add(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 18), M(ORANGE), 0.85, 0.475, 0.88, t)
+  }
+  {
+    seed = 21
+    add(new THREE.CylinderGeometry(0.22, 0.17, 0.45, 24), M('#e8e2d6'), 3.05, 0.225, 3.6)
+    const leaf = M('#2f6b3a', { roughness: 0.8 })
+    for (let i = 0; i < 12; i++) {
+      const a = rnd() * 6.3, r = 0.1 + rnd() * 0.2
+      add(new THREE.SphereGeometry(0.15 + rnd() * 0.1, 12, 10), leaf, 3.05 + Math.cos(a) * r, 0.6 + rnd() * 0.7, 3.6 + Math.sin(a) * r)
+    }
+  }
+  // máquina de juego con el rompecabezas de Rocky
+  const arcadeScr = document.createElement('canvas')
+  arcadeScr.width = 512
+  arcadeScr.height = 400
+  const arcadeTex = new THREE.CanvasTexture(arcadeScr)
+  arcadeTex.colorSpace = THREE.SRGBColorSpace
+  disposables.push(arcadeTex)
+  {
+    const g = new THREE.Group()
+    g.position.set(-1.55, 0, 3.55)
+    g.rotation.y = Math.PI
+    scene.add(g)
+    const o = { parent: g, hot: 'puzzle' }
+    const body = M('#17181d', { roughness: 0.45, metalness: 0.2 })
+    const orange = M(ORANGE, { roughness: 0.5, emissive: ORANGE, emissiveIntensity: 0.25 })
+    add(B(0.86, 1.0, 0.72), body, 0, 0.5, 0, o)
+    add(B(0.86, 0.95, 0.5), body, 0, 1.47, -0.11, o)
+    add(B(0.9, 0.1, 0.76), orange, 0, 0.05, 0, o)
+    for (const sx of [-0.44, 0.44]) {
+      add(B(0.025, 1.9, 0.78), M('#22242b'), sx, 0.97, -0.02, o)
+      add(B(0.03, 1.2, 0.06), orange, sx * 1.02, 1.0, 0.22, { ...o, rx: 0.32 })
+    }
+    const cp = add(B(0.84, 0.08, 0.42), M('#22242b'), 0, 1.02, 0.28, { ...o, rx: 0.25 })
+    add(new THREE.CylinderGeometry(0.015, 0.015, 0.12), metal, -0.2, 1.11, 0.27, o)
+    add(new THREE.SphereGeometry(0.04, 14, 10), M('#e11d48'), -0.2, 1.18, 0.27, o)
+    ;['#22d3ee', '#facc15', '#f43f5e', '#a3e635'].forEach((c, i) =>
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.025, 16), M(c, { emissive: c, emissiveIntensity: 0.6 }), 0.04 + (i % 2) * 0.1, 1.09 + ((i / 2) | 0) * -0.01, 0.22 + ((i / 2) | 0) * 0.1, o),
+    )
+    cp.castShadow = false
+    add(new THREE.PlaneGeometry(0.72, 0.56), new THREE.MeshBasicMaterial({ map: arcadeTex }), 0, 1.47, 0.15, { ...o, rx: -0.12, cast: false })
+    const marq = canvasTex(512, 128, (gg, W, H) => {
+      const gr = gg.createLinearGradient(0, 0, W, 0)
+      gr.addColorStop(0, '#ff3d00')
+      gr.addColorStop(1, ORANGE)
+      gg.fillStyle = gr
+      gg.fillRect(0, 0, W, H)
+      gg.fillStyle = '#fff'
+      gg.font = '900 64px system-ui, sans-serif'
+      gg.textAlign = 'center'
+      gg.textBaseline = 'middle'
+      gg.fillText('ROCKY P1', W / 2, H / 2 + 3)
+    })
+    add(B(0.86, 0.24, 0.5), body, 0, 2.06, -0.1, o)
+    add(new THREE.PlaneGeometry(0.8, 0.2), new THREE.MeshBasicMaterial({ map: marq }), 0, 2.06, 0.152, { ...o, cast: false })
+    light(-1.55, 1.6, 2.95, ORANGE, 2.2, 2.4)
+  }
   {
     const o = { hot: 'puzzle' }
-    add(B(1.1, 0.05, 0.6), darkWood, -1.55, 0.55, 3.22, o)
-    for (const [x, z] of [[-2.05, 2.97], [-1.05, 2.97], [-2.05, 3.47], [-1.05, 3.47]]) add(B(0.05, 0.53, 0.05), black, x, 0.265, z, o)
-    const pc = ['#d6a36b', '#8a5a3a', '#f4e6d0', '#5d7a3a'].map((c) => M(c))
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if ((i + j * 2) % 5) add(B(0.17, 0.012, 0.15), pc[(i * 3 + j) % 4], -1.93 + i * 0.19, 0.582, 3.04 + j * 0.17, o)
     add(new THREE.CylinderGeometry(0.42, 0.45, 0.14, 32), M('#5a3420', { roughness: 1 }), -0.35, 0.07, 3.35, o)
     add(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 32), M('#8a5a3a', { roughness: 1 }), -0.35, 0.12, 3.35, o)
+    // huesito
+    const bone = M('#f5efe4', { roughness: 0.8 })
+    add(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 10), bone, -0.25, 0.18, 3.3, { ...o, rx: Math.PI / 2, ry: 0.6 })
+  }
+  const rockyImg = new Image()
+  rockyImg.onload = () => drawArcade(0)
+  rockyImg.src = `${BASE}rocky.jpg`
+  function drawArcade(tt) {
+    const g = arcadeScr.getContext('2d'), W = arcadeScr.width, H = arcadeScr.height
+    g.fillStyle = '#050816'
+    g.fillRect(0, 0, W, H)
+    const N = 3, S = 100, ox = (W - N * S) / 2 + 60, oy = 60
+    const gap = (Math.floor(tt) % 9)
+    if (rockyImg.complete && rockyImg.naturalWidth) {
+      const iw = rockyImg.naturalWidth, ih = rockyImg.naturalHeight, m = Math.min(iw, ih)
+      for (let i = 0; i < N * N; i++) {
+        if (i === gap) continue
+        const cx = i % N, cy = (i / N) | 0
+        g.drawImage(rockyImg, (iw - m) / 2 + (cx * m) / N, (ih - m) / 2 + (cy * m) / N, m / N, m / N, ox + cx * S + 2, oy + cy * S + 2, S - 4, S - 4)
+      }
+    }
+    g.strokeStyle = ORANGE
+    g.lineWidth = 3
+    g.strokeRect(ox + (gap % N) * S + 4, oy + ((gap / N) | 0) * S + 4, S - 8, S - 8)
+    g.fillStyle = '#fff'
+    g.font = '800 30px ui-monospace, monospace'
+    g.fillText('ROCKY', 24, 110)
+    g.fillStyle = ORANGE
+    g.fillText('PUZZLE', 24, 148)
+    g.fillStyle = '#5EEAD4'
+    g.font = '600 18px ui-monospace, monospace'
+    g.fillText('PRESS E', 24, 200)
+    g.fillStyle = 'rgba(255,255,255,.05)'
+    for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 1)
+    arcadeTex.needsUpdate = true
   }
   // planta
   {
@@ -446,9 +615,55 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     add(B(0.28, 0.42, 0.28), black, TX, 0.81, TZ + 0.5, o)
     var vinyl = disc
   }
-  // pedestal de contacto con @
-  add(new THREE.CylinderGeometry(0.22, 0.28, 1.0, 32), black, 4.2, 0.5, -0.4, { hot: 'contact' })
-  add(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 32), M(ORANGE, { emissive: ORANGE, emissiveIntensity: 0.6 }), 4.2, 1.015, -0.4, { hot: 'contact' })
+  // buzón naranja con @ (Contacto), como en el mini mundo
+  {
+    const g = new THREE.Group()
+    g.position.set(4.22, 0, -0.4)
+    g.rotation.y = -Math.PI / 2
+    scene.add(g)
+    const o = { parent: g, hot: 'contact' }
+    const mb = M(ORANGE, { roughness: 0.4, metalness: 0.3, emissive: '#7a2a00', emissiveIntensity: 0.25 })
+    add(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 14), black, 0, 0.5, 0, o)
+    add(B(0.36, 0.26, 0.55), mb, 0, 1.13, 0, o)
+    const roof = add(new THREE.CylinderGeometry(0.18, 0.18, 0.55, 24, 1, false, 0, Math.PI), mb, 0, 1.26, 0, { ...o, rx: Math.PI / 2 })
+    roof.rotation.z = Math.PI / 2
+    add(B(0.3, 0.02, 0.02), black, 0, 1.2, 0.28, o)
+    const at = canvasTex(128, 128, (gg, W, H) => {
+      gg.fillStyle = '#fff'
+      gg.font = '900 96px system-ui, sans-serif'
+      gg.textAlign = 'center'
+      gg.textBaseline = 'middle'
+      gg.fillText('@', W / 2, H / 2 + 6)
+    })
+    add(new THREE.PlaneGeometry(0.22, 0.22), new THREE.MeshBasicMaterial({ map: at, transparent: true }), 0.182, 1.16, 0, { ...o, ry: Math.PI / 2, cast: false })
+    add(new THREE.PlaneGeometry(0.22, 0.22), new THREE.MeshBasicMaterial({ map: at, transparent: true }), -0.182, 1.16, 0, { ...o, ry: -Math.PI / 2, cast: false })
+    var flag = add(B(0.02, 0.22, 0.08), M('#e11d48'), 0.19, 1.3, -0.15, o)
+    add(new THREE.CylinderGeometry(0.2, 0.24, 0.04, 24), black, 0, 0.02, 0, o)
+  }
+  // servidor junto al escritorio (Proyectos) con luces que parpadean
+  const leds = []
+  {
+    const o = { hot: 'projects' }
+    add(B(0.55, 1.5, 0.55), M('#121318', { roughness: 0.35, metalness: 0.4 }), -0.65, 0.75, -3.62, o)
+    for (let i = 0; i < 7; i++) {
+      add(B(0.5, 0.012, 0.01), M('#2a2c33'), -0.65, 0.2 + i * 0.18, -3.34, o)
+      for (let k = 0; k < 4; k++) {
+        const c = k === 3 ? ORANGE : i % 3 ? '#22c55e' : '#5EEAD4'
+        const lm = new THREE.MeshBasicMaterial({ color: c })
+        disposables.push(lm)
+        add(B(0.03, 0.02, 0.01), lm, -0.85 + k * 0.05, 0.28 + i * 0.18, -3.34, { cast: false })
+        leds.push({ m: lm, c: new THREE.Color(c), ph: Math.random() * 6, sp: 1 + Math.random() * 5 })
+      }
+    }
+  }
+  // cajón de vinilos y notas que flotan (Música)
+  {
+    const o = { hot: 'music' }
+    add(B(0.55, 0.45, 0.55), M('#5a3a26', { roughness: 0.8 }), 4.6, 0.225, 3.12, o)
+    ;['#1DB954', '#ff6a2b', '#e11d48', '#facc15', '#5EEAD4', '#8b5cf6', '#f8fafc'].forEach((c, i) =>
+      add(B(0.42, 0.42, 0.012), M(c, { roughness: 0.6 }), 4.6, 0.5, 2.92 + i * 0.06, { ...o, rx: -0.12 + i * 0.03 }),
+    )
+  }
   // lámparas colgantes
   for (const [x, z] of [[-2.2, -3.0], [2.3, -2.6], [0.6, 0.6]]) {
     add(new THREE.CylinderGeometry(0.004, 0.004, 1.1), black, x, RH - 0.55, z, { cast: false })
@@ -469,6 +684,232 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   light(-2.2, 1.6, -2.8, '#ff9a5a', 2.5, 5)
   light(-3.5, 3.1, 2.2, '#ffe4c4', 3, 7)
   light(2.3, 1.8, -3.4, '#6f9cff', 2.5, 6)
+
+  /* ── el cuarto flota en el espacio, como el mini mundo ── */
+  scene.background = canvasTex(64, 512, (g, W, H) => {
+    const gr = g.createLinearGradient(0, 0, 0, H)
+    gr.addColorStop(0, '#071226')
+    gr.addColorStop(0.55, '#0d2552')
+    gr.addColorStop(1, '#163a7a')
+    g.fillStyle = gr
+    g.fillRect(0, 0, W, H)
+  })
+  disposables.push(scene.background)
+  {
+    // losa del piso con bordes que brillan
+    const T = 0.75
+    add(B(RW + 0.2, T, RD + 0.2), M('#2a1c14', { roughness: 0.9 }), 0, -T / 2 - 0.001, 0, { cast: false })
+    const edge = new THREE.MeshBasicMaterial({ color: '#ff8a4c' })
+    const soft = new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending })
+    disposables.push(edge, soft)
+    const X2 = RW / 2 + 0.1, Z2 = RD / 2 + 0.1
+    for (const y of [0, -T]) {
+      add(B(RW + 0.24, 0.035, 0.035), edge, 0, y, Z2, { cast: false })
+      add(B(0.035, 0.035, RD + 0.24), edge, X2, y, 0, { cast: false })
+      add(B(RW + 0.3, 0.12, 0.12), soft, 0, y, Z2, { cast: false })
+      add(B(0.12, 0.12, RD + 0.3), soft, X2, y, 0, { cast: false })
+    }
+    add(B(0.035, T, 0.035), edge, X2, -T / 2, Z2, { cast: false })
+    add(B(0.035, T, 0.035), edge, -X2, -T / 2, Z2, { cast: false })
+    add(B(0.035, T, 0.035), edge, X2, -T / 2, -Z2, { cast: false })
+    // borde de luz arriba de las paredes y en las esquinas abiertas
+    const glass = new THREE.MeshBasicMaterial({ color: '#ffb48a', transparent: true, opacity: 0.8 })
+    disposables.push(glass)
+    add(B(RW + 0.2, 0.03, 0.03), glass, 0, RH, -RD / 2 - 0.2, { cast: false })
+    add(B(0.03, 0.03, RD + 0.2), glass, -RW / 2 - 0.2, RH, 0, { cast: false })
+    add(B(0.03, RH, 0.03), glass, -RW / 2 - 0.2, RH / 2, RD / 2, { cast: false })
+    add(B(0.03, RH, 0.03), glass, RW / 2, RH / 2, -RD / 2 - 0.2, { cast: false })
+  }
+  // estrellas
+  {
+    const N = 1400, pos = new Float32Array(N * 3), col = new Float32Array(N * 3)
+    for (let i = 0; i < N; i++) {
+      const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = 28 + rnd() * 20
+      const q = Math.sqrt(1 - u * u)
+      pos.set([Math.cos(a) * q * r, u * r * 0.8 + 4, Math.sin(a) * q * r], i * 3)
+      const b = 0.35 + rnd() * 0.65
+      col.set([b, b, Math.min(1, b + 0.1)], i * 3)
+    }
+    const gg = new THREE.BufferGeometry()
+    gg.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    gg.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    const sm = new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, depthWrite: false })
+    scene.add(new THREE.Points(gg, sm))
+    disposables.push(gg, sm)
+  }
+  // íconos de código flotando alrededor
+  const floaters = []
+  {
+    const icon = (draw) => {
+      const tex = canvasTex(256, 256, draw)
+      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+      disposables.push(tex, m)
+      return m
+    }
+    const txt = (t, c, size = 120) => (g, W, H) => {
+      g.font = `800 ${size}px ui-monospace, monospace`
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.shadowColor = c
+      g.shadowBlur = 24
+      g.fillStyle = c
+      g.fillText(t, W / 2, H / 2)
+    }
+    const db = (g, W, H) => {
+      g.shadowColor = '#60a5fa'
+      g.shadowBlur = 20
+      for (let i = 2; i >= 0; i--) {
+        g.fillStyle = i % 2 ? '#3b82f6' : '#60a5fa'
+        g.beginPath()
+        g.ellipse(W / 2, 70 + i * 50, 70, 26, 0, 0, 7)
+        g.fill()
+        g.fillRect(W / 2 - 70, 70 + i * 50, 140, 40)
+        g.beginPath()
+        g.ellipse(W / 2, 110 + i * 50, 70, 26, 0, 0, 7)
+        g.fill()
+      }
+    }
+    const cloud = (g, W, H) => {
+      g.shadowColor = ORANGE
+      g.shadowBlur = 24
+      g.fillStyle = '#ff9a3d'
+      g.beginPath()
+      g.arc(100, 140, 50, 0, 7)
+      g.arc(150, 115, 60, 0, 7)
+      g.arc(190, 150, 40, 0, 7)
+      g.fill()
+      g.fillRect(60, 140, 160, 50)
+      g.shadowBlur = 0
+      g.fillStyle = '#7a2a00'
+      g.font = '700 30px ui-monospace, monospace'
+      g.textAlign = 'center'
+      g.fillText('deploy', 140, 175)
+    }
+    const term = (g, W, H) => {
+      g.shadowColor = '#22c55e'
+      g.shadowBlur = 24
+      g.fillStyle = '#052e16'
+      g.strokeStyle = '#22c55e'
+      g.lineWidth = 8
+      g.beginPath()
+      g.roundRect(30, 60, 196, 136, 18)
+      g.fill()
+      g.stroke()
+      g.shadowBlur = 0
+      g.fillStyle = '#86efac'
+      for (let i = 0; i < 4; i++) g.fillRect(56, 100 + i * 22, 60 + ((i * 37) % 80), 8)
+    }
+    const items = [
+      [txt('</>', '#ff6a2b'), -8.5, 4.6, -3, 1.6],
+      [db, -9.5, 1.8, 2.5, 1.5],
+      [txt('{ }', '#facc15'), 9.8, 2.6, 0.5, 1.5],
+      [txt('( ) =>', '#c084fc', 70), -7.5, 0.6, 6.5, 1.6],
+      [cloud, 8.5, 4.4, -5, 1.8],
+      [term, 6.8, 0.2, 7.0, 1.5],
+      [txt('</>', '#5EEAD4', 100), 3.5, 6.2, -9, 1.3],
+      [txt(';', '#60a5fa', 140), 1.5, -2.6, 8.5, 1.0],
+    ]
+    items.forEach(([draw, x, y, z, sc], i) => {
+      const sp = new THREE.Sprite(icon(draw))
+      sp.position.set(x, y, z)
+      sp.scale.setScalar(sc)
+      scene.add(sp)
+      floaters.push({ sp, y, ph: i * 1.7 })
+    })
+    // líneas de constelación
+    const lm = new THREE.LineDashedMaterial({ color: '#7dd3fc', dashSize: 0.18, gapSize: 0.14, transparent: true, opacity: 0.55 })
+    disposables.push(lm)
+    for (const pts of [[[-14, 1, -6], [-9.5, 3, -2], [-7.2, 4.2, -1]], [[7, -1.5, 6], [10.5, 0, 3], [14, 1.4, 1]]]) {
+      const lg = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p)))
+      const line = new THREE.Line(lg, lm)
+      line.computeLineDistances()
+      scene.add(line)
+      disposables.push(lg)
+      for (const p of pts) add(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: '#bae6fd' }), ...p, { cast: false })
+    }
+  }
+  // guirnalda de luces arriba de las paredes
+  {
+    const pts = []
+    const hang = (ax, az, bx, bz, n) => {
+      for (let k = 0; k <= n; k++) {
+        const f = k / n, seg = (f * 5) % 1
+        pts.push([ax + (bx - ax) * f, RH - 0.12 - Math.sin(seg * Math.PI) * 0.16, az + (bz - az) * f])
+      }
+    }
+    hang(-RW / 2 + 0.06, RD / 2 - 0.2, -RW / 2 + 0.06, -RD / 2 + 0.06, 40)
+    hang(-RW / 2 + 0.06, -RD / 2 + 0.06, RW / 2 - 0.2, -RD / 2 + 0.06, 50)
+    const cols = ['#ff6a2b', '#5EEAD4', '#facc15', '#f472b6', '#a3e635']
+    const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial(), pts.length)
+    const mm = new THREE.Matrix4(), cc = new THREE.Color()
+    pts.forEach((p, i) => {
+      bulbs.setMatrixAt(i, mm.makeTranslation(...p))
+      bulbs.setColorAt(i, cc.set(cols[i % cols.length]))
+    })
+    scene.add(bulbs)
+    const wg = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p[0], p[1] + 0.02, p[2])))
+    const wm = new THREE.LineBasicMaterial({ color: '#111' })
+    scene.add(new THREE.Line(wg, wm))
+    disposables.push(bulbs.geometry, bulbs.material, wg, wm)
+  }
+  // destellos sobre cada módulo para que se noten desde lejos
+  const beacons = []
+  {
+    const starTex = (c) => canvasTex(128, 128, (g, W, H) => {
+      const gr = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, W / 2)
+      gr.addColorStop(0, 'rgba(255,255,255,.9)')
+      gr.addColorStop(0.25, c + '88')
+      gr.addColorStop(1, c + '00')
+      g.fillStyle = gr
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = '#fff'
+      g.beginPath()
+      g.moveTo(W / 2, 8)
+      g.quadraticCurveTo(W / 2 + 6, H / 2 - 6, W - 8, H / 2)
+      g.quadraticCurveTo(W / 2 + 6, H / 2 + 6, W / 2, H - 8)
+      g.quadraticCurveTo(W / 2 - 6, H / 2 + 6, 8, H / 2)
+      g.quadraticCurveTo(W / 2 - 6, H / 2 - 6, W / 2, 8)
+      g.fill()
+    })
+    const st = [starTex('#5EEAD4'), starTex('#ff6a2b')]
+    disposables.push(...st)
+    const at = {
+      home: [-4.75, 2.65, -3.35], projects: [-2.2, 1.85, -3.3], skills: [-4.6, 2.75, -1.6], certs: [-4.5, 1.75, 0.8],
+      about: [0.6, 1.25, 2.2], puzzle: [-1.55, 2.45, 3.45], music: [4.55, 1.4, 1.9], contact: [4.22, 1.7, -0.4],
+      social: [2.6, 1.7, -3.6], veyqora: [-4.6, 3.05, 2.95],
+    }
+    Object.entries(at).forEach(([id, p], i) => {
+      const m = new THREE.SpriteMaterial({ map: st[i % 2], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+      const sp = new THREE.Sprite(m)
+      sp.position.set(...p)
+      sp.scale.setScalar(0.32)
+      scene.add(sp)
+      disposables.push(m)
+      beacons.push({ id, sp, m, y: p[1], ph: i })
+    })
+  }
+  // notas musicales que suben del tocadiscos
+  const notes = []
+  {
+    const nt = ['♪', '♫'].map((t) => canvasTex(128, 128, (g, W, H) => {
+      g.font = '700 100px system-ui, sans-serif'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.shadowColor = '#1DB954'
+      g.shadowBlur = 16
+      g.fillStyle = '#4ade80'
+      g.fillText(t, W / 2, H / 2)
+    }))
+    disposables.push(...nt)
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.SpriteMaterial({ map: nt[i % 2], transparent: true, depthWrite: false })
+      const sp = new THREE.Sprite(m)
+      sp.scale.setScalar(0.22)
+      scene.add(sp)
+      disposables.push(m)
+      notes.push({ sp, m, t: i * 0.75 })
+    }
+  }
 
   /* ── paneles de cristal flotantes ── */
   const panels = {}
@@ -556,11 +997,11 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   }
   panel('projects', { x: -2.2, y: 2.35, z: -2.9, w: 1.5, h: 0.95, kicker: 'El escritorio', icon: '</>', lines: ['Apps web completas, de la idea', 'al despliegue.'], chips: ['React', 'Spring Boot', 'Node.js', 'APIs REST'], accent: ORANGE })
   panel('skills', { x: -4.1, y: 2.85, z: -1.45, ry: 0.95, h: 0.9, kicker: 'El estante', icon: '{ }', chips: ['JavaScript', 'TypeScript', 'Java', 'SQL', 'Python', 'Git'] })
-  panel('certs', { x: -4.2, y: 2.85, z: 0.75, ry: 0.95, h: 0.82, kicker: 'La pared', icon: '★', lines: ['DevNet Associate · Cisco', 'Packet Tracer · IT Essentials'] })
-  panel('about', { x: -3.6, y: 1.55, z: 2.9, ry: 0.85, w: 1.15, h: 0.75, kicker: 'El sofá', icon: '☺', lines: ['De Lima, con código y café.'] })
-  panel('puzzle', { x: -1.2, y: 1.45, z: 3.25, ry: 0.6, w: 1.15, h: 0.72, kicker: 'La mesa de Rocky', icon: '🐾', chips: ['9', '16', '25 piezas'], accent: ORANGE })
+  panel('certs', { x: -4.0, y: 2.85, z: 0.75, ry: 0.95, h: 0.82, kicker: 'Los trofeos', icon: '★', lines: ['DevNet Associate · Cisco', 'Packet Tracer · IT Essentials'] })
+  panel('about', { x: 0.6, y: 1.75, z: 2.6, ry: 0, w: 1.15, h: 0.75, kicker: 'El sofá', icon: '☺', lines: ['De Lima, con código y café.'] })
+  panel('puzzle', { x: -0.6, y: 2.0, z: 3.0, ry: 0.5, w: 1.15, h: 0.72, kicker: 'La máquina de Rocky', icon: '🐾', chips: ['9', '16', '25 piezas'], accent: ORANGE })
   panel('music', { x: 4.0, y: 1.9, z: 1.9, ry: 0.35, w: 1.2, h: 0.78, kicker: 'El tocadiscos', icon: '♫', lines: ['Lo que escucho programando'], accent: '#1DB954' })
-  panel('contact', { x: 3.9, y: 2.15, z: -0.4, ry: 0.35, w: 1.2, h: 0.78, kicker: 'Disponible', icon: '@', lines: ['Hablemos de tu proyecto.'] })
+  panel('contact', { x: 3.9, y: 2.2, z: -0.4, ry: 0.35, w: 1.2, h: 0.78, kicker: 'El buzón', icon: '@', lines: ['Hablemos de tu proyecto.'] })
   panel('social', { x: 2.6, y: 2.15, z: -3.4, ry: 0.3, w: 1.2, h: 0.62, kicker: 'Sígueme', icon: '◎', chips: ['Instagram', 'GitHub', 'WhatsApp'] })
   panel('veyqora', { x: -3.3, y: 1.75, z: 3.7, ry: 0.85, w: 1.1, h: 0.62, kicker: 'Mi estudio', icon: 'V', lines: ['La página de Veyqora Dev'], accent: '#8b5cf6' })
   panel('home', { x: -4.35, y: 2.35, z: -3.3, ry: 0.95, w: 1.1, h: 0.62, kicker: 'La puerta', icon: '⌂', lines: ['Mi portada'] })
@@ -800,6 +1241,10 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     pendingFace = s.face
     pendingGo = id
     markAt(s.x, s.z)
+    // desde el menú: la cámara se coloca detrás del personaje mirando el módulo
+    const want = s.face + Math.PI
+    orbit.yawT += Math.atan2(Math.sin(want - orbit.yawT), Math.cos(want - orbit.yawT))
+    orbit.pitchT = Math.max(orbit.pitchT, 0.3)
     firstMove()
   }
   function markAt(x, z) {
@@ -839,7 +1284,36 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     }
     return null
   }
+  let drag = null
   const onDown = (e) => {
+    if (paused || tele) return
+    drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }
+    canvas.setPointerCapture?.(e.pointerId)
+  }
+  const onDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return
+    if (!drag.moved) canvas.style.cursor = 'grabbing'
+    drag.moved = true
+    drag.x = e.clientX
+    drag.y = e.clientY
+    orbit.yawT -= dx * 0.008
+    orbit.pitchT = Math.max(-0.05, Math.min(1.2, orbit.pitchT + dy * 0.005))
+    firstMove()
+  }
+  const onUp = (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const wasDrag = drag.moved
+    drag = null
+    canvas.style.cursor = hover ? 'pointer' : 'grab'
+    if (!wasDrag) clickAt(e)
+  }
+  const onWheel = (e) => {
+    e.preventDefault()
+    orbit.distT = Math.max(1.6, Math.min(orbit.base * 1.5, orbit.distT * (e.deltaY > 0 ? 1.1 : 0.9)))
+  }
+  const clickAt = (e) => {
     if (paused || tele) return
     const p = pick(e)
     if (!p) return
@@ -855,12 +1329,12 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     }
   }
   const onMove = (e) => {
-    if (mobile) return
+    if (mobile || drag) return
     const p = pick(e)
     const h = p?.hot || null
     if (h !== hover) {
       hover = h
-      canvas.style.cursor = h ? 'pointer' : 'default'
+      canvas.style.cursor = h ? 'pointer' : 'grab'
     }
   }
   const onKey = (e) => {
@@ -882,21 +1356,29 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   }
   canvas.addEventListener('pointerdown', onDown)
   canvas.addEventListener('pointermove', onMove)
+  canvas.addEventListener('pointermove', onDrag)
+  canvas.addEventListener('pointerup', onUp)
+  canvas.addEventListener('pointercancel', onUp)
+  canvas.addEventListener('wheel', onWheel, { passive: false })
+  canvas.style.touchAction = 'none'
+  canvas.style.cursor = 'grab'
   addEventListener('keydown', onKey)
   addEventListener('keyup', onKey)
   const onBlur = () => keys.clear()
   addEventListener('blur', onBlur)
 
   /* ── cámara ── */
-  const camOff = new THREE.Vector3()
-  const look = new THREE.Vector3(-0.4, 1.05, -0.8)
+  // Cámara orbital: tú la giras 360° alrededor del personaje (arrastrar), rueda para acercar
+  const orbit = { yaw: YAW0, yawT: YAW0, pitch: 1.1, pitchT: 0.36, dist: 4.4, distT: 4.4, base: 4.4 }
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight
     renderer.setSize(w, h, false)
     cam.aspect = w / h
     const portrait = w / h < 0.9
-    cam.fov = portrait ? 58 : 42
-    camOff.set(6.0, 3.8, 7.0).multiplyScalar(portrait ? 1.25 : w / h < 1.35 ? 1.1 : 1)
+    cam.fov = portrait ? 68 : 58
+    const ratio = orbit.distT / orbit.base
+    orbit.base = portrait ? 5.0 : w / h < 1.35 ? 4.7 : 4.4
+    orbit.distT = orbit.base * ratio
     cam.updateProjectionMatrix()
   }
   resize()
@@ -904,17 +1386,104 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   ro.observe(canvas)
   const target = new THREE.Vector3(), camPos = new THREE.Vector3()
   const fwd = new THREE.Vector3(), right = new THREE.Vector3()
-  function placeCam(k) {
-    target.set(look.x + (ch.x - look.x) * 0.45, 1.05, look.z + (ch.z - look.z) * 0.45)
-    camPos.copy(target).add(camOff)
-    cam.position.lerp(camPos, k)
-    cam.lookAt(cam.position.clone().sub(camOff))
+  target.set(ch.x, 1.15, ch.z)
+  let camD = orbit.dist
+  // lo que tape al personaje se vuelve transparente (para girar 360° sin perderlo de vista)
+  const byHot = {}
+  scene.traverse((o) => {
+    if (!o.isMesh) return
+    let q = o
+    while (q && !q.userData.hot) q = q.parent
+    const h = q?.userData.hot
+    if (h) (byHot[h] ||= []).push(o)
+  })
+  const faded = new Map()
+  const occRay = new THREE.Raycaster(), occTo = new THREE.Vector3(), occDir = new THREE.Vector3()
+  const occList = scene.children.filter((o) => o !== root && !o.isPoints && !o.isSprite && !o.isLine && o !== teleBeam && o !== sparks)
+  function fadeMesh(m, on) {
+    if (on) {
+      if (!m.userData.solid) {
+        const mats = [].concat(m.material)
+        m.userData.solid = m.material
+        const ghost = mats.map((x) => {
+          const c = x.clone()
+          c.transparent = true
+          c.opacity = 0.16 * (x.opacity ?? 1)
+          c.depthWrite = false
+          disposables.push(c)
+          return c
+        })
+        m.userData.ghost = Array.isArray(m.material) ? ghost : ghost[0]
+      }
+      m.material = m.userData.ghost
+      m.castShadow = false
+    } else if (m.userData.solid) {
+      m.material = m.userData.solid
+      m.castShadow = true
+    }
   }
-  placeCam(1)
+  let occT = 0
+  function updateOcclusion() {
+    const hit = new Set()
+    for (const y of [0.5, 1.0, 1.6]) {
+      occTo.set(ch.x, y, ch.z)
+      occDir.subVectors(occTo, cam.position)
+      const far = occDir.length() - 0.35
+      occRay.set(cam.position, occDir.normalize())
+      occRay.far = far
+      for (const h of occRay.intersectObjects(occList, true)) {
+        const o = h.object
+        if (!o.isMesh || o.userData.floor || o.material === wallMat || o.material === wallMat2) continue
+        if (o.material?.transparent && !o.userData.solid) continue
+        let q = o
+        while (q && !q.userData.hot) q = q.parent
+        const list = q?.userData.hot ? byHot[q.userData.hot] : [o]
+        for (const m of list) if (!m.material?.blending || m.userData.solid || m.material.blending === THREE.NormalBlending) hit.add(m)
+      }
+    }
+    for (const m of faded.keys()) if (!hit.has(m)) {
+      fadeMesh(m, false)
+      faded.delete(m)
+    }
+    for (const m of hit) if (!faded.has(m)) {
+      // paneles de cristal: no se tocan
+      if (m.parent && Object.values(panels).some((p) => p.grp === m.parent)) continue
+      fadeMesh(m, true)
+      faded.set(m, true)
+    }
+  }
+  function placeCam(dt) {
+    const k = Math.min(1, dt * 6)
+    orbit.yaw += (orbit.yawT - orbit.yaw) * k
+    orbit.pitch += (orbit.pitchT - orbit.pitch) * k
+    orbit.dist += (orbit.distT - orbit.dist) * Math.min(1, dt * 2.5)
+    target.x += (ch.x - target.x) * Math.min(1, dt * 5)
+    target.z += (ch.z - target.z) * Math.min(1, dt * 5)
+    // dirección de la cámara y distancia recortada para no salir del cuarto
+    const cp = Math.cos(orbit.pitch)
+    const dx = Math.sin(orbit.yaw) * cp, dy = Math.sin(orbit.pitch), dz = Math.cos(orbit.yaw) * cp
+    let d = orbit.dist
+    const M2 = 0.22
+    if (dx > 0) d = Math.min(d, (RW / 2 - M2 - target.x) / dx)
+    if (dx < 0) d = Math.min(d, (-RW / 2 + M2 - target.x) / dx)
+    if (dz > 0) d = Math.min(d, (RD / 2 - M2 - target.z) / dz)
+    if (dz < 0) d = Math.min(d, (-RD / 2 + M2 - target.z) / dz)
+    if (dy > 0) d = Math.min(d, (RH - 0.25 - target.y) / dy)
+    d = Math.max(0.9, d)
+    camD += (d - camD) * Math.min(1, dt * (d < camD ? 14 : 4))
+    cam.position.set(target.x + dx * camD, target.y + dy * camD, target.z + dz * camD)
+    cam.lookAt(target)
+    if ((occT += dt) > 0.1) {
+      occT = 0
+      updateOcclusion()
+    }
+  }
+  placeCam(0.016)
 
   /* ── bucle ── */
   const clock = new THREE.Clock()
-  let t = 0, raf = 0
+  let t = 0, raf = 0, stillFor = 1, arcT = 0, arcN = 0, ft = 0.016, pt = 0
+  const vel = { x: 0, z: 0 }
   function step() {
     raf = requestAnimationFrame(step)
     const dt = Math.min(clock.getDelta(), 0.05)
@@ -930,19 +1499,23 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     if (keys.has('d') || keys.has('arrowright')) ix += 1
     ix += joy.x
     iz -= joy.y
-    let mx = 0, mz = 0
+    let mx = 0, mz = 0, want = SPEED
     if (!tele && (ix || iz)) {
       path = []
       pendingGo = null
       const m = Math.min(1, Math.hypot(ix, iz))
       const dx = fwd.x * iz + right.x * ix, dz = fwd.z * iz + right.z * ix
       const len = Math.hypot(dx, dz) || 1
-      mx = (dx / len) * m
-      mz = (dz / len) * m
+      mx = dx / len
+      mz = dz / len
+      want = SPEED * m
     } else if (!tele && path.length) {
       const [px, pz] = path[0]
       const dx = px - ch.x, dz = pz - ch.z, d = Math.hypot(dx, dz)
-      if (d < 0.06) {
+      const last = path.length === 1
+      // frena suave al llegar y no se detiene en las esquinas del camino
+      if (last) want = SPEED * Math.min(1, 0.25 + d / 0.45)
+      if (d < (last ? 0.05 : 0.22)) {
         path.shift()
         if (!path.length) {
           if (pendingFace != null) ch.ry = pendingFace
@@ -953,25 +1526,43 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
         mz = dz / d
       }
     }
-    ch.moving = !!(mx || mz)
-    if (ch.moving) {
-      const sp = SPEED * dt
-      const nx = ch.x + mx * sp, nz = ch.z + mz * sp
+    // velocidad con aceleración: arranca y frena sin tirones
+    const tvx = mx * want, tvz = mz * want
+    const acc = Math.min(1, dt * (mx || mz ? 8 : 11))
+    vel.x += (tvx - vel.x) * acc
+    vel.z += (tvz - vel.z) * acc
+    let speed = Math.hypot(vel.x, vel.z)
+    if (speed < 0.02) {
+      vel.x = vel.z = 0
+      speed = 0
+    }
+    ch.moving = speed > 0.12
+    if (speed) {
+      const nx = ch.x + vel.x * dt, nz = ch.z + vel.z * dt
       if (free(nx, nz)) {
         ch.x = nx
         ch.z = nz
-      } else if (free(nx, ch.z)) ch.x = nx
-      else if (free(ch.x, nz)) ch.z = nz
-      const want = Math.atan2(mx, mz)
-      let diff = want - ch.ry
+      } else if (free(nx, ch.z)) {
+        ch.x = nx
+        vel.z *= 0.5
+      } else if (free(ch.x, nz)) {
+        ch.z = nz
+        vel.x *= 0.5
+      } else vel.x = vel.z = 0
+    }
+    if (speed > 0.15) {
+      let diff = Math.atan2(vel.x, vel.z) - ch.ry
       diff = Math.atan2(Math.sin(diff), Math.cos(diff))
-      ch.ry += diff * Math.min(1, dt * 12)
+      ch.ry += diff * Math.min(1, dt * 10)
     } else if (pendingFace != null && !path.length) {
       let diff = pendingFace - ch.ry
       diff = Math.atan2(Math.sin(diff), Math.cos(diff))
       ch.ry += diff * Math.min(1, dt * 8)
     }
-    play(ch.moving ? 'walk' : 'idle')
+    // caminar/quieto con un margen para que no parpadee la animación
+    stillFor = ch.moving ? 0 : stillFor + dt
+    play(ch.moving || stillFor < 0.15 ? 'walk' : 'idle')
+    if (curClip === 'walk' && animator?.current) animator.current.timeScale = Math.max(0.55, Math.min(1.2, speed / WALK_NAT))
     root.position.set(ch.x, 0, ch.z)
     root.rotation.y = ch.ry
     saved = { x: ch.x, z: ch.z, ry: ch.ry }
@@ -1014,6 +1605,37 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     if (markM.opacity > 0 && !path.length) markM.opacity = Math.max(0, markM.opacity - dt * 2)
     mark.scale.setScalar(1 + Math.sin(t * 6) * 0.15)
     vinyl.rotation.y += dt * 3.5
+    for (const f of floaters) f.sp.position.y = f.y + Math.sin(t * 0.8 + f.ph) * 0.25
+    for (const b of beacons) {
+      b.sp.position.y = b.y + Math.sin(t * 2 + b.ph) * 0.06
+      b.m.rotation = t * 0.8 + b.ph
+      const on = b.id === near || b.id === hover
+      b.sp.scale.setScalar((on ? 0.45 : 0.3) + Math.sin(t * 3 + b.ph) * 0.04)
+      b.m.opacity = panels[b.id]?.vis > 0.5 ? 0.35 : 1
+    }
+    for (const n of notes) {
+      n.t = (n.t + dt * 0.45) % 3
+      const k = n.t / 3
+      n.sp.position.set(4.55 + Math.sin(n.t * 2.3) * 0.15, 0.9 + k * 1.3, 1.9 + (n.t % 1.5) * 0.3 - 0.2)
+      n.m.opacity = Math.sin(k * Math.PI)
+    }
+    for (const l of leds) l.m.color.copy(l.c).multiplyScalar(Math.sin(t * l.sp + l.ph) > -0.3 ? 1 : 0.15)
+    if ((arcT += dt) > 1.1) {
+      arcT = 0
+      drawArcade(++arcN)
+    }
+    flag.rotation.x = near === 'contact' ? -1.2 : 0
+    // resolución adaptable si la PC va lenta
+    ft = ft * 0.95 + dt * 0.05
+    if (t > 3 && (pt += dt) > 2) {
+      pt = 0
+      const np = ft > 0.024 ? Math.max(0.75, pr - 0.25) : ft < 0.014 ? Math.min(maxPR, pr + 0.25) : pr
+      if (np !== pr) {
+        pr = np
+        renderer.setPixelRatio(pr)
+        resize()
+      }
+    }
     // teletransporte
     if (tele) {
       tele.t += dt
@@ -1045,7 +1667,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       }
     }
     animator?.update(dt)
-    placeCam(Math.min(1, dt * 3))
+    placeCam(dt)
     renderer.render(scene, cam)
   }
   step()
@@ -1068,6 +1690,10 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       ro.disconnect()
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)
+      canvas.removeEventListener('pointermove', onDrag)
+      canvas.removeEventListener('pointerup', onUp)
+      canvas.removeEventListener('pointercancel', onUp)
+      canvas.removeEventListener('wheel', onWheel)
       removeEventListener('keydown', onKey)
       removeEventListener('keyup', onKey)
       removeEventListener('blur', onBlur)
