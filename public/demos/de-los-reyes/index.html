@@ -1,0 +1,79 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>De los Reyes ERP · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>R</i>De los Reyes ERP</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+const prods = store('dlr-prod', [
+  { cod: 'PG-208-FA', nom: 'Filtro de aceite Peugeot 208', marca: 'Peugeot', precio: 45, stock: 18, min: 5 },
+  { cod: 'CT-C3-PF', nom: 'Pastillas de freno Citroën C3', marca: 'Citroën', precio: 129, stock: 4, min: 6 },
+  { cod: 'RN-LG-BJ', nom: 'Bujía Renault Logan (x4)', marca: 'Renault', precio: 88, stock: 25, min: 8 },
+  { cod: 'PG-301-AM', nom: 'Amortiguador delantero Peugeot 301', marca: 'Peugeot', precio: 310, stock: 3, min: 4 },
+  { cod: 'RN-DU-FA', nom: 'Filtro de aire Renault Duster', marca: 'Renault', precio: 62, stock: 12, min: 5 },
+  { cod: 'CT-BE-CD', nom: 'Correa de distribución Citroën Berlingo', marca: 'Citroën', precio: 245, stock: 7, min: 3 },
+])
+const ventas = store('dlr-ventas', [
+  { n: 'B001-0142', cli: 'Taller Mecánico Los Andes', total: 534, fecha: '2026-12-15' },
+  { n: 'B001-0143', cli: 'Carlos Quispe', total: 129, fecha: '2026-12-16' },
+])
+const audit = store('dlr-audit', [{ t: '2026-12-16 09:12', u: 'admin', a: 'Inicio de sesión' }])
+const log = (a) => audit.set([{ t: new Date().toLocaleString('es-PE'), u: 'admin', a }, ...audit.get()].slice(0, 30))
+const stockTag = (p) => p.stock <= p.min ? `<span class="tag bad">Bajo (${p.stock})</span>` : `<span class="tag ok">${p.stock}</span>`
+let cart = []
+nav({
+  dash: { label: '📊 Resumen', render(m) {
+    const P = prods.get(), V = ventas.get(), low = P.filter((p) => p.stock <= p.min)
+    m.innerHTML = `<h1>Resumen del día</h1><p class="sub">Tienda de repuestos Peugeot · Citroën · Renault</p>
+    <div class="cards"><div class="card"><small>Ventas registradas</small><strong>${V.length}</strong></div>
+    <div class="card"><small>Total vendido</small><strong>${money(V.reduce((a, v) => a + v.total, 0))}</strong></div>
+    <div class="card"><small>Productos</small><strong>${P.length}</strong></div>
+    <div class="card"><small>Stock bajo</small><strong style="color:var(--bad)">${low.length}</strong></div></div>
+    <h3>Alertas de stock</h3>${table(['Código', 'Producto', 'Stock', 'Mínimo'], low.map((p) => [p.cod, esc(p.nom), stockTag(p), p.min]))}`
+  } },
+  inv: { label: '📦 Inventario', render(m) {
+    const draw = (q = '') => {
+      const P = prods.get().filter((p) => (p.nom + p.cod + p.marca).toLowerCase().includes(q.toLowerCase()))
+      $('#tb', m).innerHTML = table(['Código', 'Producto', 'Marca', 'Precio', 'Stock', ''], P.map((p) => [p.cod, esc(p.nom), p.marca, money(p.precio), stockTag(p), `<button class="btn sm ghost" data-add="${p.cod}">+5 stock</button>`]))
+    }
+    m.innerHTML = `<h1>Inventario</h1><p class="sub">Busca, repón stock o agrega productos.</p>
+    <div class="row"><div><input id="q" placeholder="Buscar por nombre, código o marca"></div><button class="btn" id="nuevo">+ Nuevo producto</button></div><div id="tb"></div>`
+    draw()
+    $('#q', m).oninput = (e) => draw(e.target.value)
+    m.onclick = (e) => {
+      const c = e.target.dataset.add
+      if (c) { prods.set(prods.get().map((p) => p.cod === c ? { ...p, stock: p.stock + 5 } : p)); log('Reposición +5 de ' + c); toast('Stock actualizado'); draw($('#q', m).value) }
+      if (e.target.id === 'nuevo') modal(`<h3>Nuevo producto</h3><label>Nombre</label><input id="nn"><div class="row" style="margin-top:10px"><div><label>Marca</label><select id="nm"><option>Peugeot</option><option>Citroën</option><option>Renault</option></select></div><div><label>Precio</label><input id="np" type="number" value="50"></div><div><label>Stock</label><input id="ns" type="number" value="10"></div></div><button class="btn" id="ok">Guardar</button> <button class="btn ghost" data-close>Cancelar</button>`, (md) => {
+        $('#ok', md).onclick = () => {
+          const nom = $('#nn', md).value.trim(); if (!nom) return toast('Escribe un nombre')
+          const marca = $('#nm', md).value
+          prods.set([...prods.get(), { cod: marca.slice(0, 2).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), nom, marca, precio: +$('#np', md).value, stock: +$('#ns', md).value, min: 3 }])
+          log('Producto creado: ' + nom); md.remove(); toast('Producto agregado'); draw()
+        }
+      })
+    }
+  } },
+  venta: { label: '🧾 Nueva venta', render(m) {
+    const draw = () => {
+      const total = cart.reduce((a, i) => a + i.precio * i.q, 0)
+      m.innerHTML = `<h1>Nueva venta</h1><p class="sub">Agrega productos y emite la boleta.</p>
+      <div class="row"><div><label>Cliente</label><input id="cli" value="Cliente varios"></div><div><label>Producto</label><select id="sel">${prods.get().map((p) => `<option value="${p.cod}">${esc(p.nom)} · ${money(p.precio)} (stock ${p.stock})</option>`).join('')}</select></div><button class="btn ghost" id="add">Agregar</button></div>
+      ${table(['Producto', 'Cant.', 'Subtotal'], cart.map((i) => [esc(i.nom), i.q, money(i.precio * i.q)]))}
+      <div class="row" style="margin-top:14px;justify-content:space-between"><strong style="font-size:18px">Total: ${money(total)}</strong><button class="btn" id="emit" ${cart.length ? '' : 'disabled'}>Emitir boleta y enviar por correo</button></div>`
+      $('#add', m).onclick = () => {
+        const p = prods.get().find((x) => x.cod === $('#sel', m).value)
+        const inCart = cart.find((i) => i.cod === p.cod)
+        if ((inCart?.q || 0) >= p.stock) return toast('No hay stock suficiente')
+        inCart ? inCart.q++ : cart.push({ ...p, q: 1 }); draw()
+      }
+      $('#emit', m).onclick = () => {
+        const n = 'B001-0' + (142 + ventas.get().length)
+        prods.set(prods.get().map((p) => { const i = cart.find((c) => c.cod === p.cod); return i ? { ...p, stock: p.stock - i.q } : p }))
+        ventas.set([...ventas.get(), { n, cli: $('#cli', m).value, total, fecha: today() }])
+        log('Venta ' + n + ' por ' + money(total))
+        modal(`<h3>Boleta ${n}</h3><p class="muted">${esc($('#cli', m).value)} · ${today()}</p>${table(['Producto', 'Cant.', 'Importe'], cart.map((i) => [esc(i.nom), i.q, money(i.precio * i.q)]))}<p><strong>Total: ${money(total)}</strong></p><p class="tag ok">Enviada por correo (simulado)</p><br><button class="btn" data-close>Listo</button>`)
+        cart = []; draw()
+      }
+    }
+    draw()
+  } },
+  hist: { label: '📈 Ventas', render(m) { m.innerHTML = `<h1>Historial de ventas</h1><p class="sub">Boletas emitidas.</p>${table(['Boleta', 'Cliente', 'Fecha', 'Total'], ventas.get().slice().reverse().map((v) => [v.n, esc(v.cli), v.fecha, money(v.total)]))}` } },
+  aud: { label: '🛡️ Auditoría', render(m) { m.innerHTML = `<h1>Auditoría</h1><p class="sub">Cada acción queda registrada.</p>${table(['Fecha', 'Usuario', 'Acción'], audit.get().map((a) => [a.t, a.u, esc(a.a)]))}` } },
+})
+</script></body></html>

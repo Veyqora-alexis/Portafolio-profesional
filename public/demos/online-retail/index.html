@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Online Retail EDA · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>📈</i>Online Retail</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+// Cifras de ejemplo inspiradas en el dataset Online Retail (Reino Unido, 2010-2011)
+const MESES = ['Dic', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov']
+const PAISES = { 'Reino Unido': [498, 442, 355, 467, 409, 550, 523, 485, 497, 793, 860, 1161], Países_Bajos: [8, 24, 20, 25, 6, 24, 30, 22, 33, 30, 28, 20], Irlanda: [21, 18, 14, 25, 14, 25, 25, 18, 21, 33, 30, 28], Alemania: [16, 18, 16, 17, 12, 20, 18, 16, 20, 24, 30, 32], Francia: [13, 14, 10, 15, 8, 18, 14, 13, 14, 25, 23, 24] }
+const TOP = [['WHITE HANGING HEART T-LIGHT HOLDER', 2369], ['REGENCY CAKESTAND 3 TIER', 2200], ['JUMBO BAG RED RETROSPOT', 2159], ['PARTY BUNTING', 1727], ['LUNCH BAG RED RETROSPOT', 1638]]
+const name = (k) => k.replace('_', ' ')
+function bars(data, w = 640, h = 240, color = '#ff6a2b') {
+  const mx = Math.max(...data.map((d) => d[1])), bw = (w - 40) / data.length
+  return `<svg viewBox="0 0 ${w} ${h + 30}" style="width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px">${data.map(([l, v], i) => { const bh = (v / mx) * (h - 20); return `<g><rect x="${30 + i * bw + 4}" y="${h - bh}" width="${bw - 8}" height="${bh}" rx="4" fill="${color}"><title>${l}: ${v}k £</title></rect><text x="${30 + i * bw + bw / 2}" y="${h + 16}" text-anchor="middle">${l}</text></g>` }).join('')}</svg>`
+}
+function line(series, w = 640, h = 240) {
+  const all = series.flatMap((s) => s.v), mx = Math.max(...all), sx = (w - 50) / (MESES.length - 1)
+  const cols = ['#ff6a2b', '#5EEAD4', '#8b5cf6', '#facc15', '#3b82f6']
+  return `<svg viewBox="0 0 ${w} ${h + 30}" style="width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px">${MESES.map((mn, i) => `<text x="${35 + i * sx}" y="${h + 16}" text-anchor="middle">${mn}</text>`).join('')}${series.map((s, k) => `<polyline fill="none" stroke="${cols[k % 5]}" stroke-width="2.5" points="${s.v.map((v, i) => `${35 + i * sx},${h - (v / mx) * (h - 20)}`).join(' ')}"/>`).join('')}</svg>
+  <div class="row" style="margin-top:8px">${series.map((s, k) => `<span class="tag" style="color:${cols[k % 5]}">● ${name(s.n)}</span>`).join('')}</div>`
+}
+nav({
+  pais: { label: '🌍 Ventas por país', render(m) {
+    const draw = (sinUK) => {
+      const d = Object.entries(PAISES).filter(([k]) => !(sinUK && k === 'Reino Unido')).map(([k, v]) => [name(k), v.reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1])
+      $('#ch', m).innerHTML = bars(d)
+    }
+    m.innerHTML = `<h1>Ventas por país</h1><p class="sub">Total anual en miles de libras. Pasa el mouse sobre una barra.</p><div class="row"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="uk" style="width:auto"> Ocultar Reino Unido para comparar el resto</label></div><div id="ch"></div>
+    <p class="muted" style="margin-top:12px">Hallazgo: el Reino Unido concentra cerca del 84% de las ventas.</p>`
+    $('#uk', m).onchange = (e) => draw(e.target.checked); draw(false)
+  } },
+  mes: { label: '📅 Tendencia mensual', render(m) {
+    m.innerHTML = `<h1>Tendencia mensual</h1><p class="sub">Elige los países a comparar.</p><div class="row">${Object.keys(PAISES).map((k, i) => `<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-k="${k}" ${i < 2 ? 'checked' : ''} style="width:auto">${name(k)}</label>`).join('')}</div><div id="ch"></div><p class="muted">Hallazgo: las ventas suben fuerte de septiembre a noviembre por la temporada navideña.</p>`
+    const draw = () => { const s = $$('[data-k]:checked', m).map((c) => ({ n: c.dataset.k, v: PAISES[c.dataset.k] })); $('#ch', m).innerHTML = s.length ? line(s) : '<p class="muted">Elige al menos un país.</p>' }
+    m.onchange = draw; draw()
+  } },
+  top: { label: '🏆 Productos top', render(m) {
+    m.innerHTML = `<h1>Productos más vendidos</h1><p class="sub">Unidades vendidas en el año.</p>${bars(TOP.map(([p, v], i) => ['#' + (i + 1), v]), 640, 220, '#5EEAD4')}<br>${table(['#', 'Producto', 'Unidades'], TOP.map(([p, v], i) => [i + 1, p, v.toLocaleString('es-PE')]))}`
+  } },
+  code: { label: '🐍 Notebook', render(m) {
+    m.innerHTML = `<h1>Celdas del notebook</h1><p class="sub">Así se limpiaron y agruparon los datos con Pandas.</p>
+    <pre>df = pd.read_excel('Online Retail.xlsx')
+df = df.dropna(subset=['CustomerID'])
+df = df[(df.Quantity > 0) & (df.UnitPrice > 0)]
+df['Total'] = df.Quantity * df.UnitPrice
+ventas_pais = df.groupby('Country')['Total'].sum().sort_values(ascending=False)
+ventas_mes = df.set_index('InvoiceDate').resample('M')['Total'].sum()</pre><br>
+    ${table(['Paso', 'Filas'], [['Datos originales', '541,909'], ['Sin cliente (eliminadas)', '135,080'], ['Devoluciones y precios 0 (eliminadas)', '8,905'], ['Dataset limpio', '397,924']])}`
+  } },
+})
+</script></body></html>

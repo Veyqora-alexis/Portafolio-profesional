@@ -1,0 +1,58 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Biblioteca API · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>📚</i>Biblioteca</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+const libros = store('bi-libros', [
+  { id: 1, t: 'Cien años de soledad', a: 'Gabriel García Márquez', g: 'Novela', disp: 2 },
+  { id: 2, t: 'La ciudad y los perros', a: 'Mario Vargas Llosa', g: 'Novela', disp: 1 },
+  { id: 3, t: 'Clean Code', a: 'Robert C. Martin', g: 'Programación', disp: 3 },
+  { id: 4, t: 'Los ríos profundos', a: 'José María Arguedas', g: 'Novela', disp: 0 },
+  { id: 5, t: 'Spring in Action', a: 'Craig Walls', g: 'Programación', disp: 2 },
+  { id: 6, t: 'Sapiens', a: 'Yuval Noah Harari', g: 'Historia', disp: 1 },
+])
+const prest = store('bi-prest', [{ id: 1, libro: 4, u: 'Camila Rojas', f: '2026-12-10', dev: '2026-12-24' }])
+const notifs = store('bi-notif', ['Recordatorio: "Los ríos profundos" vence el 2026-12-24 (Camila Rojas)'])
+const notify = (t) => notifs.set([t, ...notifs.get()].slice(0, 20))
+const plus14 = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)
+function prestar(id, u) {
+  const L = libros.get(), b = L.find((x) => x.id === id)
+  if (!b) return [404, { error: 'Libro no encontrado' }]
+  if (b.disp < 1) return [409, { error: 'No hay ejemplares disponibles' }]
+  b.disp--; libros.set(L)
+  const p = { id: Date.now(), libro: id, u, f: today(), dev: plus14() }
+  prest.set([...prest.get(), p]); notify(`Préstamo: "${b.t}" a ${u}, devolver el ${p.dev}`)
+  return [201, p]
+}
+function devolver(pid) {
+  const p = prest.get().find((x) => x.id === pid); if (!p) return [404, { error: 'Préstamo no encontrado' }]
+  const L = libros.get(), b = L.find((x) => x.id === p.libro); b.disp++; libros.set(L)
+  prest.set(prest.get().filter((x) => x.id !== pid)); notify(`Devuelto: "${b.t}" por ${p.u}`)
+  return [200, { mensaje: 'Libro devuelto', libro: b.t }]
+}
+nav({
+  cat: { label: '🔎 Catálogo', render(m) {
+    const draw = () => {
+      const q = ($('#q', m)?.value || '').toLowerCase(), g = $('#g', m)?.value || ''
+      $('#tb', m).innerHTML = table(['Título', 'Autor', 'Género', 'Disponibles', ''], libros.get().filter((b) => (b.t + b.a).toLowerCase().includes(q) && (!g || b.g === g)).map((b) => [esc(b.t), esc(b.a), b.g, `<span class="tag ${b.disp ? 'ok' : 'bad'}">${b.disp}</span>`, `<button class="btn sm" data-p="${b.id}" ${b.disp ? '' : 'disabled'}>Prestar</button>`]))
+    }
+    m.innerHTML = `<h1>Catálogo</h1><p class="sub">Busca libros y préstalos.</p><div class="row"><div><input id="q" placeholder="Título o autor"></div><div><select id="g"><option value="">Todos los géneros</option><option>Novela</option><option>Programación</option><option>Historia</option></select></div></div><div id="tb"></div>`
+    m.oninput = draw
+    m.onclick = (e) => { const id = +e.target.dataset.p; if (!id) return; modal(`<h3>Prestar libro</h3><label>Usuario</label><input id="u" value="Bryan Ramos"><br><br><button class="btn" id="ok">Confirmar préstamo</button> <button class="btn ghost" data-close>Cancelar</button>`, (md) => { $('#ok', md).onclick = () => { const [s, r] = prestar(id, $('#u', md).value || 'Usuario'); md.remove(); toast(s === 201 ? 'Préstamo registrado, devolver el ' + r.dev : r.error); draw() } }) }
+    draw()
+  } },
+  pre: { label: '📖 Préstamos', render(m) {
+    const draw = () => { m.innerHTML = `<h1>Préstamos activos</h1><p class="sub">Registra devoluciones.</p>${table(['Libro', 'Usuario', 'Desde', 'Devolver', ''], prest.get().map((p) => [esc(libros.get().find((b) => b.id === p.libro)?.t), esc(p.u), p.f, p.dev, `<button class="btn sm ghost" data-d="${p.id}">Devolver</button>`]))}` }
+    m.onclick = (e) => { const id = +e.target.dataset.d; if (id) { devolver(id); toast('Devolución registrada'); draw() } }
+    draw()
+  } },
+  not: { label: '🔔 Notificaciones', render(m) { m.innerHTML = `<h1>Notificaciones</h1><p class="sub">Avisos que la API envía a los usuarios.</p>${table(['Mensaje'], notifs.get().map((n) => [esc(n)]))}` } },
+  api: { label: '🧩 API REST', render(m) {
+    apiExplorer(m, [
+      { m: 'GET', p: '/api/libros', run: () => [200, libros.get()] },
+      { m: 'GET', p: '/api/libros?autor=Vargas', run: () => [200, libros.get().filter((b) => b.a.includes('Vargas'))] },
+      { m: 'POST', p: '/api/libros', body: { titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', genero: 'Novela', ejemplares: 2 }, run: (b) => { if (!b.titulo) return [400, { error: 'titulo es obligatorio' }]; const n = { id: Date.now(), t: b.titulo, a: b.autor || 'Anónimo', g: b.genero || 'Novela', disp: +b.ejemplares || 1 }; libros.set([...libros.get(), n]); return [201, n] } },
+      { m: 'POST', p: '/api/prestamos', body: { libroId: 3, usuario: 'Bryan Ramos' }, run: (b) => prestar(+b.libroId, b.usuario || 'Usuario') },
+      { m: 'GET', p: '/api/prestamos', run: () => [200, prest.get()] },
+    ], 'API REST (Spring Boot)')
+  } },
+})
+</script></body></html>

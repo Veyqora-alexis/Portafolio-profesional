@@ -1,0 +1,50 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sistema Financiero SERF · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>🏦</i>SERF-FINANCORP</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+const ctas = store('sf-ctas', [
+  { n: '191-2045871-0-12', tit: 'Bryan Ramos', tipo: 'Ahorros', mon: 'PEN', s: 8450.5 },
+  { n: '191-3307742-1-04', tit: 'Bryan Ramos', tipo: 'Corriente', mon: 'USD', s: 1320 },
+  { n: '193-5520013-0-77', tit: 'Inversiones Andinas SAC', tipo: 'Corriente', mon: 'PEN', s: 52300 },
+])
+const txs = store('sf-txs', [
+  { id: 'T-0001', f: '2026-12-10', o: '193-5520013-0-77', d: '191-2045871-0-12', m: 3500, mon: 'PEN', c: 'Pago de servicios' },
+  { id: 'T-0002', f: '2026-12-12', o: '191-2045871-0-12', d: '', m: 400, mon: 'PEN', c: 'Retiro en cajero' },
+])
+const TC = 3.75
+const cur = (mon) => (mon === 'USD' ? '$' : 'S/')
+nav({
+  cta: { label: '💼 Cuentas', render(m) {
+    const C = ctas.get()
+    m.innerHTML = `<h1>Cuentas</h1><p class="sub">Saldos actuales. Tipo de cambio de ejemplo: S/ ${TC} por dólar.</p><div class="cards"><div class="card"><small>Cuentas</small><strong>${C.length}</strong></div><div class="card"><small>Total en soles (equivalente)</small><strong>${money(C.reduce((a, c) => a + (c.mon === 'USD' ? c.s * TC : c.s), 0))}</strong></div></div>
+    ${table(['Número', 'Titular', 'Tipo', 'Moneda', 'Saldo', ''], C.map((c) => [c.n, esc(c.tit), c.tipo, c.mon, money(c.s, cur(c.mon)), `<button class="btn sm ghost" data-dep="${c.n}">Depositar</button>`]))}`
+    m.onclick = (e) => { const n = e.target.dataset.dep; if (!n) return; modal(`<h3>Depósito</h3><p class="muted">${n}</p><label>Monto</label><input id="mo" type="number" value="100"><br><br><button class="btn" id="ok">Depositar</button> <button class="btn ghost" data-close>Cancelar</button>`, (md) => { $('#ok', md).onclick = () => { const v = +$('#mo', md).value; if (!(v > 0)) return toast('Monto no válido'); const c = ctas.get().find((x) => x.n === n); ctas.set(ctas.get().map((x) => x.n === n ? { ...x, s: x.s + v } : x)); txs.set([...txs.get(), { id: 'T-' + String(txs.get().length + 1).padStart(4, '0'), f: today(), o: '', d: n, m: v, mon: c.mon, c: 'Depósito en ventanilla' }]); md.remove(); toast('Depósito registrado'); this.render(m) } }) }
+  } },
+  tr: { label: '🔁 Transferir', render(m) {
+    const C = ctas.get()
+    m.innerHTML = `<h1>Transferencia</h1><p class="sub">Valida saldo y convierte la moneda si las cuentas son distintas.</p>
+    <div class="row"><div><label>Cuenta de origen</label><select id="o">${C.map((c) => `<option value="${c.n}">${c.n} · ${money(c.s, cur(c.mon))}</option>`).join('')}</select></div><div><label>Cuenta de destino</label><select id="d">${C.map((c, i) => `<option value="${c.n}" ${i === 2 ? 'selected' : ''}>${c.n} · ${esc(c.tit)}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label>Monto (en la moneda de origen)</label><input id="mo" type="number" value="250"></div><div><label>Concepto</label><input id="c" value="Pago de factura"></div><button class="btn" id="go">Transferir</button></div><div id="res"></div>`
+    $('#go', m).onclick = () => {
+      const A = ctas.get(), o = A.find((c) => c.n === $('#o', m).value), d = A.find((c) => c.n === $('#d', m).value), v = +$('#mo', m).value
+      if (o.n === d.n) return toast('Elige cuentas distintas')
+      if (!(v > 0)) return toast('Monto no válido')
+      if (v > o.s) { $('#res', m).innerHTML = `<p class="tag bad">Saldo insuficiente: disponible ${money(o.s, cur(o.mon))}</p>`; return }
+      const vd = o.mon === d.mon ? v : o.mon === 'USD' ? v * TC : v / TC
+      ctas.set(A.map((c) => c.n === o.n ? { ...c, s: c.s - v } : c.n === d.n ? { ...c, s: c.s + vd } : c))
+      const id = 'T-' + String(txs.get().length + 1).padStart(4, '0')
+      txs.set([...txs.get(), { id, f: today(), o: o.n, d: d.n, m: v, mon: o.mon, c: $('#c', m).value }])
+      modal(`<h3>Constancia ${id}</h3>${table(['', ''], [['Origen', o.n], ['Destino', d.n], ['Monto enviado', money(v, cur(o.mon))], ['Monto recibido', money(vd, cur(d.mon))], ['Fecha', today()]])}<br><button class="btn" data-close>Listo</button>`)
+      this.render(m)
+    }
+  } },
+  mov: { label: '📜 Transacciones', render(m) {
+    m.innerHTML = `<h1>Transacciones</h1><p class="sub">Movimientos registrados.</p>${table(['ID', 'Fecha', 'Origen', 'Destino', 'Monto', 'Concepto'], txs.get().slice().reverse().map((t) => [t.id, t.f, t.o || '—', t.d || '—', money(t.m, cur(t.mon)), esc(t.c)]))}`
+  } },
+  rep: { label: '📈 Reporte', render(m) {
+    const T = txs.get(), C = ctas.get()
+    m.innerHTML = `<h1>Reporte bancario</h1><p class="sub">Resumen del mes.</p><div class="cards"><div class="card"><small>Transacciones</small><strong>${T.length}</strong></div><div class="card"><small>Movido en soles</small><strong>${money(T.filter((t) => t.mon === 'PEN').reduce((a, t) => a + t.m, 0))}</strong></div><div class="card"><small>Movido en dólares</small><strong>${money(T.filter((t) => t.mon === 'USD').reduce((a, t) => a + t.m, 0), '$')}</strong></div></div>
+    ${table(['Cuenta', 'Entradas', 'Salidas', 'Saldo'], C.map((c) => [c.n, T.filter((t) => t.d === c.n).length, T.filter((t) => t.o === c.n).length, money(c.s, cur(c.mon))]))}<br><button class="btn ghost" id="pr">Imprimir reporte</button>`
+    $('#pr', m).onclick = () => window.print()
+  } },
+})
+</script></body></html>

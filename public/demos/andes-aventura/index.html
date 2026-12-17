@@ -1,0 +1,45 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Andes Aventura · demo simulada</title><link rel="stylesheet" href="../_base/demo.css">
+<style>body{background:#0b1220}.stage{display:grid;place-items:center;padding:24px}.phone{width:340px;height:680px;border-radius:40px;background:#0a0a0a;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 2px #333}.scr{height:100%;border-radius:30px;overflow:hidden;background:#f6f7f9;color:#111;display:flex;flex-direction:column;position:relative}
+.top{background:#1b5e20;color:#fff;padding:22px 16px 14px}.top h2{margin:0;font-size:18px}.top small{opacity:.8}.body{flex:1;overflow:auto;padding:12px}.pk{background:#fff;border-radius:14px;margin-bottom:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}.pk .im{height:90px;display:flex;align-items:end;padding:8px;color:#fff;font-weight:800;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.5)}.pk .in{padding:8px 10px;font-size:12px;color:#444}
+.tabs{display:flex;border-top:1px solid #ddd;background:#fff}.tabs button{flex:1;border:0;background:none;padding:10px;font:600 12px system-ui;color:#666}.tabs button.on{color:#1b5e20}
+.f input{background:#fff;color:#111;border:1px solid #ccc;margin-bottom:8px}.b{width:100%;background:#1b5e20;color:#fff;border:0;border-radius:10px;padding:11px;font:700 14px system-ui;cursor:pointer}.st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}.side-note{max-width:320px;color:#9aa3b2;font-size:13px}</style></head>
+<body><div class="stage"><div class="phone"><div class="scr" id="s"></div></div><p class="side-note">App Android nativa (Kotlin + Firebase) mostrada aquí como simulación web. Inicia sesión con cualquier correo.</p></div>
+<script src="../_base/demo.js"></script><script>
+const PK = [
+  { id: 1, n: 'Camino Inca 4D/3N', p: 1890, c: 'linear-gradient(135deg,#2e7d32,#795548)', d: 'Trekking clásico hasta Machu Picchu.', pt: 'Plaza de Armas, Cusco', x: 46, y: 40 },
+  { id: 2, n: 'Montaña de 7 Colores', p: 180, c: 'linear-gradient(135deg,#e91e63,#ff9800,#3f51b5)', d: 'Full day a Vinicunca, 5200 m.', pt: 'Av. El Sol 520', x: 60, y: 62 },
+  { id: 3, n: 'Laguna Humantay', p: 150, c: 'linear-gradient(135deg,#00897b,#4fc3f7)', d: 'Lago turquesa al pie del Salkantay.', pt: 'Plaza San Francisco', x: 30, y: 55 },
+  { id: 4, n: 'Rafting río Urubamba', p: 220, c: 'linear-gradient(135deg,#1565c0,#26a69a)', d: 'Rápidos clase III con guías certificados.', pt: 'Terminal Cusco–Urubamba', x: 70, y: 30 },
+]
+const user = store('andes-user', null), res = store('andes-res', [])
+const S = $('#s')
+const stc = { Pendiente: '#fff3cd;color:#8a6d00', Confirmada: '#d1fae5;color:#065f46', Cancelada: '#fee2e2;color:#991b1b' }
+function login() {
+  S.innerHTML = `<div class="top" style="padding:60px 20px 30px"><h2>Andes Aventura</h2><small>Turismo de aventura en Cusco</small></div><div class="body f"><p style="font-weight:700">Iniciar sesión</p><input id="em" placeholder="Correo" value="cliente@correo.com"><input type="password" placeholder="Contraseña" value="••••••"><button class="b" id="go">Entrar</button><p style="font-size:11px;color:#777">Autenticación con Firebase (simulada)</p></div>`
+  $('#go').onclick = () => { user.set({ em: $('#em').value }); home('pk') }
+}
+function home(tab) {
+  S.innerHTML = `<div class="top"><h2>${tab === 'pk' ? 'Paquetes' : 'Mis reservas'}</h2><small>${esc(user.get().em)}</small></div><div class="body" id="b"></div><div class="tabs"><button data-t="pk" class="${tab === 'pk' ? 'on' : ''}">🏔️ Paquetes</button><button data-t="rs" class="${tab === 'rs' ? 'on' : ''}">📋 Reservas</button><button data-t="out">↩ Salir</button></div>`
+  $('.tabs').onclick = (e) => { const t = e.target.dataset.t; if (t === 'out') { user.set(null); login() } else if (t) home(t) }
+  const b = $('#b')
+  if (tab === 'pk') {
+    b.innerHTML = PK.map((p) => `<div class="pk" data-id="${p.id}"><div class="im" style="background:${p.c}">${p.n}</div><div class="in">${p.d}<br><b>S/ ${p.p}</b> por persona</div></div>`).join('')
+    b.onclick = (e) => { const c = e.target.closest('.pk'); if (c) detail(PK.find((p) => p.id == c.dataset.id)) }
+  } else {
+    const R = res.get()
+    b.innerHTML = R.length ? R.map((r, i) => `<div class="pk" style="cursor:default"><div class="in"><b style="font-size:14px;color:#111">${r.n}</b><br>${r.f} · ${r.pax} persona(s)<br><span class="st" style="background:${stc[r.st]}">${r.st}</span><div style="margin-top:8px;display:flex;gap:6px">${r.st === 'Pendiente' ? `<button class="b" style="padding:6px" data-c="${i}">Confirmar</button>` : ''}${r.st !== 'Cancelada' ? `<button class="b" style="padding:6px;background:#b91c1c" data-x="${i}">Cancelar</button>` : ''}</div></div></div>`).join('') : '<p style="color:#777">Aún no tienes reservas.</p>'
+    b.onclick = (e) => {
+      const c = e.target.dataset.c, x = e.target.dataset.x
+      if (c != null || x != null) { const R2 = res.get(); R2[c ?? x].st = c != null ? 'Confirmada' : 'Cancelada'; res.set(R2); toast('Estado actualizado'); home('rs') }
+    }
+  }
+}
+function detail(p) {
+  S.innerHTML = `<div class="im" style="background:${p.c};height:170px;display:flex;align-items:end;padding:14px;color:#fff;font:800 20px system-ui">${p.n}</div><div class="body f"><p>${p.d}</p><p><b>S/ ${p.p}</b> por persona</p>
+  <p style="font-weight:700;margin-bottom:4px">Punto de encuentro</p><div style="position:relative;height:120px;border-radius:12px;background:repeating-linear-gradient(0deg,#e8eef3 0 18px,#dfe7ee 18px 19px),repeating-linear-gradient(90deg,#e8eef3 0 18px,#dfe7ee 18px 19px);background-blend-mode:multiply;overflow:hidden"><div style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-100%);font-size:26px">📍</div><div style="position:absolute;left:8px;bottom:6px;font-size:11px;background:#fff;padding:2px 6px;border-radius:6px">${p.pt}</div></div>
+  <label style="margin-top:10px;color:#555">Fecha</label><input id="f" type="date" value="${today()}"><label style="color:#555">Personas</label><input id="px" type="number" min="1" value="2"><button class="b" id="r">Reservar</button><br><br><button class="b" style="background:#666" id="bk">← Volver</button></div>`
+  $('#bk').onclick = () => home('pk')
+  $('#r').onclick = () => { res.set([...res.get(), { n: p.n, f: $('#f').value, pax: +$('#px').value, st: 'Pendiente' }]); toast('¡Reserva creada!'); home('rs') }
+}
+user.get() ? home('pk') : login()
+</script></body></html>

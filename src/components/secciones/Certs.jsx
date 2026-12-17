@@ -50,9 +50,12 @@ function Card({ c, i }) {
             <motion.li key={t} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }} transition={{ duration: 0.6, ease, delay: 0.45 + i * 0.06 }}>{t}</motion.li>
           ))}
         </ul>
-        {c.credly
-          ? <a className="cert__btn" href={c.credly} target="_blank" rel="noreferrer">Verificar en Credly <ArrowUR /></a>
-          : i === 0 && <span className="cert__btn is-off" title="Añade el enlace de Credly en data.js">Verificar en Credly · pronto</span>}
+        <div className="cert__acts">
+          {c.pdf && <a className="cert__btn" href={`${import.meta.env.BASE_URL}${c.pdf}`} target="_blank" rel="noreferrer">Ver certificado PDF <ArrowUR /></a>}
+          {c.credly
+            ? <a className="cert__btn" href={c.credly} target="_blank" rel="noreferrer">Verificar en Credly <ArrowUR /></a>
+            : i === 0 && <span className="cert__btn is-off" title="Añade el enlace de Credly en data.js">Verificar en Credly · pronto</span>}
+        </div>
       </div>
     </motion.article>
   )

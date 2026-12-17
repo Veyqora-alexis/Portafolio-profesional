@@ -332,7 +332,8 @@ function Detail({ project: p, list, onPick, onClose }) {
           </dl>
           <div className="detail__cta">
             {p.demo && <a className="btn-e" href={p.demo} target="_blank" rel="noopener noreferrer"><span>Ver demo <ArrowUR /></span></a>}
-            <a className={p.demo ? 'btn-o' : 'btn-e'} href={p.github} target="_blank" rel="noopener noreferrer">{p.demo ? <><FaGithub /> Código</> : <span><FaGithub /> Ver código <ArrowUR /></span>}</a>
+            {!p.demo && p.demoSim && <a className="btn-e" href={`${import.meta.env.BASE_URL}${p.demoSim}`} target="_blank" rel="noopener noreferrer"><span>Ver demo simulada <ArrowUR /></span></a>}
+            <a className={p.demo || p.demoSim ? 'btn-o' : 'btn-e'} href={p.github} target="_blank" rel="noopener noreferrer">{p.demo || p.demoSim ? <><FaGithub /> Código</> : <span><FaGithub /> Ver código <ArrowUR /></span>}</a>
             <button type="button" className="btn-o" onClick={() => onPick(list[(idx + 1) % list.length])}>Siguiente →</button>
           </div>
           <div className="detail__strip">

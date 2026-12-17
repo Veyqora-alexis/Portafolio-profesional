@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestión de Soporte Técnico · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>🛠</i>HelpDesk</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+const EST = ['Abierto', 'En progreso', 'En espera', 'Resuelto'], TECS = ['Sin asignar', 'Bryan R.', 'Carla M.', 'Diego P.']
+const tks = store('sp-tk', [
+  { id: 101, t: 'No imprime la impresora del 2do piso', pr: 'Media', st: 'Abierto', tec: 'Sin asignar', u: 'Contabilidad' },
+  { id: 102, t: 'Correo no sincroniza en el celular', pr: 'Baja', st: 'En progreso', tec: 'Carla M.', u: 'Ventas' },
+  { id: 103, t: 'Servidor de archivos lento', pr: 'Alta', st: 'En progreso', tec: 'Bryan R.', u: 'TI' },
+  { id: 104, t: 'Instalar Office en laptop nueva', pr: 'Baja', st: 'En espera', tec: 'Diego P.', u: 'RR.HH.' },
+  { id: 105, t: 'Restablecer contraseña de VPN', pr: 'Media', st: 'Resuelto', tec: 'Carla M.', u: 'Gerencia' },
+])
+const prTag = (p) => `<span class="tag ${p === 'Alta' ? 'bad' : p === 'Media' ? 'warn' : 'blue'}">${p}</span>`
+const move = (id, d) => { tks.set(tks.get().map((t) => t.id === id ? { ...t, st: EST[Math.max(0, Math.min(3, EST.indexOf(t.st) + d))] } : t)) }
+nav({
+  kan: { label: '🗂 Tablero', render(m) {
+    const draw = () => { const T = tks.get(); m.innerHTML = `<h1>Tickets</h1><p class="sub">Asigna técnicos y mueve los tickets entre estados.</p><div class="row"><button class="btn" id="nv">+ Nuevo ticket</button></div>
+    <div class="kan">${EST.map((s, k) => `<div><h4>${s} (${T.filter((t) => t.st === s).length})</h4>${T.filter((t) => t.st === s).map((t) => `<div class="tk"><small class="muted">#${t.id} · ${esc(t.u)}</small><div>${esc(t.t)}</div><div class="row">${prTag(t.pr)}<select data-as="${t.id}" style="width:auto;padding:3px 6px;font-size:12px">${TECS.map((x) => `<option ${x === t.tec ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="row">${k ? `<button class="btn sm ghost" data-mv="${t.id}" data-d="-1">←</button>` : ''}${k < 3 ? `<button class="btn sm" data-mv="${t.id}" data-d="1">${k === 2 ? 'Resolver' : 'Avanzar'} →</button>` : ''}</div></div>`).join('')}</div>`).join('')}</div>` }
+    m.onclick = (e) => { const d = e.target.dataset
+      if (d.mv) { move(+d.mv, +d.d); toast(+d.d > 0 ? 'Ticket avanzado' : 'Ticket regresado'); draw() }
+      if (e.target.id === 'nv') modal(`<h3>Nuevo ticket</h3><label>Problema</label><input id="t" placeholder="Describe la incidencia"><div class="row" style="margin-top:10px"><div><label>Prioridad</label><select id="p"><option>Baja</option><option selected>Media</option><option>Alta</option></select></div><div><label>Área</label><input id="u" value="Operaciones"></div></div><button class="btn" id="ok">Crear</button> <button class="btn ghost" data-close>Cancelar</button>`, (md) => { $('#ok', md).onclick = () => { const t = $('#t', md).value.trim(); if (!t) return toast('Describe el problema'); tks.set([...tks.get(), { id: Math.max(...tks.get().map((x) => x.id)) + 1, t, pr: $('#p', md).value, st: 'Abierto', tec: 'Sin asignar', u: $('#u', md).value }]); md.remove(); toast('Ticket creado'); draw() } }) }
+    m.onchange = (e) => { const id = +e.target.dataset.as; if (id) { tks.set(tks.get().map((t) => t.id === id ? { ...t, tec: e.target.value } : t)); toast('Asignado a ' + e.target.value) } }
+    draw()
+  } },
+  rep: { label: '📊 Métricas', render(m) {
+    const T = tks.get()
+    m.innerHTML = `<h1>Métricas</h1><p class="sub">Carga por estado y por técnico.</p><div class="cards">${EST.map((s) => `<div class="card"><small>${s}</small><strong>${T.filter((t) => t.st === s).length}</strong></div>`).join('')}</div>
+    ${table(['Técnico', 'Tickets activos', 'Resueltos'], TECS.slice(1).map((x) => [x, T.filter((t) => t.tec === x && t.st !== 'Resuelto').length, T.filter((t) => t.tec === x && t.st === 'Resuelto').length]))}`
+  } },
+  api: { label: '🧩 API REST', render(m) {
+    apiExplorer(m, [
+      { m: 'GET', p: '/api/tickets?estado=Abierto', run: () => [200, tks.get().filter((t) => t.st === 'Abierto')] },
+      { m: 'POST', p: '/api/tickets', body: { titulo: 'Pantalla parpadea', prioridad: 'Alta', area: 'Diseño' }, run: (b) => { if (!b.titulo) return [400, { error: 'titulo es obligatorio' }]; const n = { id: Math.max(...tks.get().map((x) => x.id)) + 1, t: b.titulo, pr: b.prioridad || 'Media', st: 'Abierto', tec: 'Sin asignar', u: b.area || 'General' }; tks.set([...tks.get(), n]); return [201, n] } },
+      { m: 'PUT', p: '/api/tickets/101/asignar', body: { tecnico: 'Bryan R.' }, run: (b) => { tks.set(tks.get().map((t) => t.id === 101 ? { ...t, tec: b.tecnico } : t)); return [200, tks.get().find((t) => t.id === 101)] } },
+      { m: 'PATCH', p: '/api/tickets/101/estado', body: { estado: 'Resuelto' }, run: (b) => { if (!EST.includes(b.estado)) return [422, { error: 'Estado no válido', permitidos: EST }]; tks.set(tks.get().map((t) => t.id === 101 ? { ...t, st: b.estado } : t)); return [200, tks.get().find((t) => t.id === 101)] } },
+    ], 'API REST (Spring Boot)')
+  } },
+})
+</script></body></html>

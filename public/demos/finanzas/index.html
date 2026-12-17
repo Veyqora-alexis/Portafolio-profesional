@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestor de Finanzas · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>$</i>Mis Finanzas</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+const CATS = ['Alimentación', 'Transporte', 'Vivienda', 'Ocio', 'Servicios', 'Sueldo', 'Freelance']
+const movs = store('fi-movs', [
+  { id: 1, f: '2026-12-01', d: 'Sueldo diciembre', c: 'Sueldo', t: 'ingreso', m: 3800 },
+  { id: 2, f: '2026-12-02', d: 'Alquiler', c: 'Vivienda', t: 'gasto', m: 1200 },
+  { id: 3, f: '2026-12-05', d: 'Mercado', c: 'Alimentación', t: 'gasto', m: 320 },
+  { id: 4, f: '2026-12-08', d: 'Proyecto web cliente', c: 'Freelance', t: 'ingreso', m: 900 },
+  { id: 5, f: '2026-12-09', d: 'Luz y agua', c: 'Servicios', t: 'gasto', m: 180 },
+  { id: 6, f: '2026-12-11', d: 'Cine', c: 'Ocio', t: 'gasto', m: 60 },
+  { id: 7, f: '2026-12-12', d: 'Pasajes', c: 'Transporte', t: 'gasto', m: 95 },
+])
+const pres = store('fi-pres', { Alimentación: 600, Transporte: 200, Vivienda: 1200, Ocio: 150, Servicios: 250 })
+const sum = (t) => movs.get().filter((x) => x.t === t).reduce((a, x) => a + x.m, 0)
+const gastoCat = (c) => movs.get().filter((x) => x.t === 'gasto' && x.c === c).reduce((a, x) => a + x.m, 0)
+nav({
+  dash: { label: '📊 Resumen', render(m) {
+    const ing = sum('ingreso'), gas = sum('gasto')
+    m.innerHTML = `<h1>Resumen de diciembre</h1><p class="sub">Tu estado financiero en un vistazo.</p>
+    <div class="cards"><div class="card"><small>Ingresos</small><strong style="color:var(--ok)">${money(ing)}</strong></div><div class="card"><small>Gastos</small><strong style="color:var(--bad)">${money(gas)}</strong></div><div class="card"><small>Balance</small><strong>${money(ing - gas)}</strong></div><div class="card"><small>Ahorro</small><strong>${ing ? Math.round(((ing - gas) / ing) * 100) : 0}%</strong></div></div>
+    <h3>Presupuesto por categoría</h3>${table(['Categoría', 'Gastado', 'Presupuesto', 'Uso'], Object.entries(pres.get()).map(([c, p]) => { const g = gastoCat(c), u = Math.min(100, Math.round((g / p) * 100)); return [c, money(g), money(p), `<div class="bar" style="width:160px"><i style="width:${u}%;background:${u >= 100 ? 'var(--bad)' : u > 75 ? 'var(--warn)' : 'var(--ok)'}"></i></div> ${u}%`] }))}`
+  } },
+  movs: { label: '💳 Movimientos', render(m) {
+    const draw = () => {
+      m.innerHTML = `<h1>Movimientos</h1><p class="sub">Registra ingresos y gastos.</p>
+      <div class="row"><div><label>Descripción</label><input id="d" placeholder="Ej. Almuerzo"></div><div><label>Tipo</label><select id="t"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select></div><div><label>Categoría</label><select id="c">${CATS.map((c) => `<option>${c}</option>`).join('')}</select></div><div><label>Monto</label><input id="mo" type="number" value="25"></div><button class="btn" id="add">Registrar</button></div>
+      ${table(['Fecha', 'Descripción', 'Categoría', 'Monto', ''], movs.get().slice().reverse().map((x) => [x.f, esc(x.d), x.c, `<span style="color:${x.t === 'gasto' ? 'var(--bad)' : 'var(--ok)'}">${x.t === 'gasto' ? '−' : '+'} ${money(x.m)}</span>`, `<button class="btn sm ghost" data-del="${x.id}">Eliminar</button>`]))}`
+      $('#add', m).onclick = () => { const d = $('#d', m).value.trim(), mo = +$('#mo', m).value; if (!d || !(mo > 0)) return toast('Completa descripción y monto'); movs.set([...movs.get(), { id: Date.now(), f: today(), d, c: $('#c', m).value, t: $('#t', m).value, m: mo }]); toast('Movimiento registrado'); draw() }
+    }
+    m.onclick = (e) => { const id = e.target.dataset.del; if (id) { movs.set(movs.get().filter((x) => x.id !== +id)); toast('Eliminado'); draw() } }
+    draw()
+  } },
+  pres: { label: '🎯 Presupuestos', render(m) {
+    const P = pres.get()
+    m.innerHTML = `<h1>Presupuestos</h1><p class="sub">Define cuánto quieres gastar por categoría.</p>${Object.entries(P).map(([c, v]) => `<div class="row"><div><label>${c}</label><input type="number" data-c="${c}" value="${v}"></div></div>`).join('')}<button class="btn" id="sv">Guardar</button>`
+    $('#sv', m).onclick = () => { const n = {}; $$('[data-c]', m).forEach((i) => (n[i.dataset.c] = +i.value)); pres.set(n); toast('Presupuestos guardados') }
+  } },
+  api: { label: '🧩 API REST', render(m) {
+    apiExplorer(m, [
+      { m: 'GET', p: '/api/movimientos', run: () => [200, movs.get()] },
+      { m: 'POST', p: '/api/movimientos', body: { descripcion: 'Café', tipo: 'gasto', categoria: 'Alimentación', monto: 12.5 }, run: (b) => { if (!b.descripcion || !(b.monto > 0)) return [400, { error: 'descripcion y monto son obligatorios' }]; const n = { id: Date.now(), f: today(), d: b.descripcion, c: b.categoria || 'Ocio', t: b.tipo === 'ingreso' ? 'ingreso' : 'gasto', m: +b.monto }; movs.set([...movs.get(), n]); return [201, n] } },
+      { m: 'GET', p: '/api/resumen?mes=2026-12', run: () => [200, { ingresos: sum('ingreso'), gastos: sum('gasto'), balance: sum('ingreso') - sum('gasto') }] },
+      { m: 'GET', p: '/api/presupuestos', run: () => [200, Object.entries(pres.get()).map(([categoria, limite]) => ({ categoria, limite, gastado: gastoCat(categoria) }))] },
+    ], 'API REST (Spring Boot)')
+  } },
+})
+</script></body></html>

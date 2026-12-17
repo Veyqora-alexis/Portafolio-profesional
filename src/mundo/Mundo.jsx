@@ -338,16 +338,17 @@ function Music() {
 // ── Escritorio de proyectos: tarjetas con "Ver demo" que abre el trabajo dentro del mundo ──
 function DemoView({ p, onBack }) {
   const [loaded, setLoaded] = useState(false)
+  const url = p.demo || new URL(`${BASE}${p.demoSim}`, location.href).href
   return (
     <div className="mw-demo">
       <div className="mw-demo-bar">
         <button onClick={onBack}>← Proyectos</button>
-        <span className="mw-demo-url"><i />{p.demo.replace(/^https?:\/\//, '')}</span>
-        <a href={p.demo} target="_blank" rel="noreferrer">Abrir en pestaña ↗</a>
+        <span className="mw-demo-url"><i />{p.demo ? p.demo.replace(/^https?:\/\//, '') : `Demo simulada · ${p.title}`}</span>
+        <a href={url} target="_blank" rel="noreferrer">Abrir en pestaña ↗</a>
       </div>
       <div className="mw-demo-frame">
         {!loaded && <p className="mw-demo-load">Cargando la demo…</p>}
-        <iframe src={p.demo} title={`Demo de ${p.title}`} loading="lazy" onLoad={() => setLoaded(true)}
+        <iframe src={url} title={`Demo de ${p.title}`} loading="lazy" onLoad={() => setLoaded(true)}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads" />
       </div>
     </div>
@@ -356,14 +357,14 @@ function DemoView({ p, onBack }) {
 function ProjectsDesk({ onSection }) {
   const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState(null)
-  const list = projects.filter((p) => (filter === 'demos' ? p.demo : true))
+  const list = projects.filter((p) => (filter === 'demos' ? p.demo || p.demoSim : true))
   if (open) return <DemoView p={open} onBack={() => setOpen(null)} />
   return (
     <>
       <p className="mw-pop-k">El escritorio</p>
       <h2>Mis proyectos</h2>
       <div className="mw-prj-tabs">
-        <button className={filter === 'demos' ? 'on' : ''} onClick={() => setFilter('demos')}>Con demo · {projects.filter((p) => p.demo).length}</button>
+        <button className={filter === 'demos' ? 'on' : ''} onClick={() => setFilter('demos')}>Con demo · {projects.filter((p) => p.demo || p.demoSim).length}</button>
         <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Todos · {projects.length}</button>
       </div>
       <div className="mw-prj-grid">
@@ -377,8 +378,8 @@ function ProjectsDesk({ onSection }) {
             <p>{p.description}</p>
             <div className="mw-prj-tech">{p.tech.slice(0, 4).map((t) => <i key={t}>{t}</i>)}</div>
             <div className="mw-prj-act">
-              {p.demo ? (
-                <button className="mw-pop-btn" onClick={() => setOpen(p)}>▶ Ver demo</button>
+              {p.demo || p.demoSim ? (
+                <button className="mw-pop-btn" onClick={() => setOpen(p)}>{p.demo ? '▶ Ver demo' : '▶ Ver demo simulada'}</button>
               ) : (
                 <span className="mw-prj-soon">Demo próximamente</span>
               )}

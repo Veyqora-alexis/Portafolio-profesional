@@ -692,6 +692,7 @@ a:hover > .roll > span + span, a:focus-visible > .roll > span + span { transform
 .cert__btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -10px var(--ember); }
 .cert__btn.is-off { background: transparent; color: var(--ash); box-shadow: inset 0 0 0 1px rgb(233 233 233 / .2); cursor: default; }
 .cert__btn.is-off:hover { transform: none; box-shadow: inset 0 0 0 1px rgb(233 233 233 / .2); }
+.cert__acts { display: flex; flex-wrap: wrap; gap: 10px; }
 /* sello en el hero */
 .hero__seal { display: inline-flex; align-items: center; gap: 8px; width: max-content; margin: 0; padding: 6px 12px 6px 6px; border-radius: 99px; background: rgb(34 197 94 / .08); box-shadow: inset 0 0 0 1px rgb(34 197 94 / .45); font: 500 10.5px/1 var(--f-m); letter-spacing: .12em; text-transform: uppercase; color: var(--bone); transition: background .3s, box-shadow .3s; }
 .hero__seal i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--live); color: var(--coal); }

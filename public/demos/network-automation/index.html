@@ -1,0 +1,58 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DevOps Network Automation · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>N</i>NetAuto</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+const devs = store('na-devs', [
+  { h: 'CORE-SW-01', ip: '10.10.0.1', m: 'Catalyst 9300', os: 'IOS-XE 17.9.4', st: 'up', vlans: 12 },
+  { h: 'DIST-SW-02', ip: '10.10.0.2', m: 'Catalyst 9200', os: 'IOS-XE 17.6.5', st: 'up', vlans: 8 },
+  { h: 'EDGE-RT-01', ip: '10.10.0.254', m: 'ISR 4331', os: 'IOS-XE 17.3.8', st: 'up', vlans: 0 },
+  { h: 'ACC-SW-07', ip: '10.10.1.7', m: 'Catalyst 9200L', os: 'IOS-XE 16.12.10', st: 'down', vlans: 4 },
+  { h: 'WLC-01', ip: '10.10.0.20', m: 'Catalyst 9800', os: 'IOS-XE 17.9.4', st: 'up', vlans: 6 },
+])
+const runs = store('na-runs', [{ t: '2026-12-16 08:00', job: 'Inventario diario', ok: true }])
+const PB = {
+  inv: { n: 'Inventario desde Catalyst Center (API REST)', steps: (d) => ['POST /dna/system/api/v1/auth/token → 200 OK', 'GET /dna/intent/api/v1/network-device → ' + d.length + ' equipos', ...d.map((x) => `  ${x.h.padEnd(12)} ${x.ip.padEnd(13)} ${x.st === 'up' ? 'Reachable' : 'Unreachable'}`), 'Reporte generado en JSON, CSV y YAML'] },
+  vlan: { n: 'Crear VLAN 30 "INVITADOS" con RESTCONF', steps: (d) => d.filter((x) => x.st === 'up' && x.vlans).flatMap((x) => [`PATCH https://${x.ip}/restconf/data/Cisco-IOS-XE-native:native/vlan`, `  ${x.h}: 204 No Content (VLAN 30 creada)`]) },
+  ntp: { n: 'Ansible: configurar NTP y banner (ios_config)', steps: (d) => ['PLAY [Configurar NTP en IOS-XE] ******', ...d.map((x) => x.st === 'up' ? `ok: [${x.h}] => changed=1` : `fatal: [${x.h}]: UNREACHABLE!`), `PLAY RECAP: ok=${d.filter((x) => x.st === 'up').length} unreachable=${d.filter((x) => x.st !== 'up').length}`] },
+  bk: { n: 'Respaldo de running-config con NETCONF', steps: (d) => d.filter((x) => x.st === 'up').map((x) => `<get-config> ${x.h} → backups/${x.h}_${today()}.xml`) },
+}
+nav({
+  inv: { label: '🖧 Inventario', render(m) {
+    const D = devs.get()
+    m.innerHTML = `<h1>Inventario de red</h1><p class="sub">Equipos Cisco obtenidos desde Catalyst Center.</p>
+    <div class="cards"><div class="card"><small>Equipos</small><strong>${D.length}</strong></div><div class="card"><small>En línea</small><strong style="color:var(--ok)">${D.filter((d) => d.st === 'up').length}</strong></div><div class="card"><small>Caídos</small><strong style="color:var(--bad)">${D.filter((d) => d.st !== 'up').length}</strong></div><div class="card"><small>VLANs totales</small><strong>${D.reduce((a, d) => a + d.vlans, 0)}</strong></div></div>
+    ${table(['Hostname', 'IP', 'Modelo', 'Sistema', 'Estado', ''], D.map((d) => [d.h, d.ip, d.m, d.os, `<span class="tag ${d.st === 'up' ? 'ok' : 'bad'}">${d.st === 'up' ? 'En línea' : 'Caído'}</span>`, `<button class="btn sm ghost" data-ping="${d.h}">Ping</button>`]))}`
+    m.onclick = (e) => { const h = e.target.dataset.ping; if (!h) return; const d = devs.get().find((x) => x.h === h); toast(d.st === 'up' ? `${h}: 5/5 respuestas, 2 ms` : `${h}: sin respuesta (100% pérdida)`) }
+  } },
+  run: { label: '▶️ Ejecutar tarea', render(m) {
+    m.innerHTML = `<h1>Ejecutar automatización</h1><p class="sub">Elige una tarea. Se simula la salida de Python, RESTCONF, NETCONF y Ansible.</p>
+    <div class="row"><div><select id="pb">${Object.entries(PB).map(([k, p]) => `<option value="${k}">${p.n}</option>`).join('')}</select></div><button class="btn" id="go">Ejecutar</button></div><pre class="term" id="out">$ esperando…</pre>`
+    $('#go', m).onclick = () => {
+      const k = $('#pb', m).value, lines = ['$ python main.py --task ' + k, ...PB[k].steps(devs.get())]
+      const out = $('#out', m), btn = $('#go', m); out.textContent = ''; btn.disabled = true
+      lines.forEach((l, i) => setTimeout(() => { out.textContent += l + '\n'; out.scrollTop = 1e6; if (i === lines.length - 1) {
+        out.textContent += '\n✔ Terminado. Aviso enviado a Webex (simulado).\n'; btn.disabled = false
+        runs.set([{ t: new Date().toLocaleString('es-PE'), job: PB[k].n, ok: !lines.some((x) => x.includes('fatal')) }, ...runs.get()].slice(0, 20))
+      } }, 220 * i))
+    }
+  } },
+  rep: { label: '📄 Reportes', render(m) {
+    const D = devs.get()
+    const fmt = { JSON: () => JSON.stringify(D, null, 2), CSV: () => ['hostname,ip,modelo,os,estado', ...D.map((d) => [d.h, d.ip, d.m, d.os, d.st].join(','))].join('\n'), YAML: () => D.map((d) => `- hostname: ${d.h}\n  ip: ${d.ip}\n  modelo: ${d.m}\n  os: ${d.os}\n  estado: ${d.st}`).join('\n'), XML: () => `<equipos>\n${D.map((d) => `  <equipo hostname="${d.h}" ip="${d.ip}" estado="${d.st}"/>`).join('\n')}\n</equipos>` }
+    m.innerHTML = `<h1>Reportes</h1><p class="sub">El mismo inventario exportado en varios formatos.</p><div class="row">${Object.keys(fmt).map((f) => `<button class="btn ghost" data-f="${f}">${f}</button>`).join('')}</div><pre id="out"></pre>`
+    const show = (f) => { $('#out', m).textContent = fmt[f](); $$('[data-f]', m).forEach((b) => b.classList.toggle('btn', true)) }
+    m.onclick = (e) => { if (e.target.dataset.f) show(e.target.dataset.f) }
+    show('JSON')
+  } },
+  ci: { label: '🔁 Pipeline Jenkins', render(m) {
+    const st = ['Checkout', 'Lint (flake8)', 'Tests (pytest)', 'Build Docker', 'Deploy']
+    m.innerHTML = `<h1>Pipeline CI/CD</h1><p class="sub">Jenkins construye la imagen Docker y la despliega.</p><div class="cards">${st.map((s, i) => `<div class="card" id="s${i}"><small>Etapa ${i + 1}</small><strong style="font-size:15px">${s}</strong><div class="bar" style="margin-top:8px"><i style="width:0"></i></div></div>`).join('')}</div><button class="btn" id="go">Construir ahora</button>
+    <h3>Historial</h3><div id="h"></div>`
+    const hist = () => { $('#h', m).innerHTML = table(['Fecha', 'Tarea', 'Resultado'], runs.get().map((r) => [r.t, esc(r.job), `<span class="tag ${r.ok ? 'ok' : 'warn'}">${r.ok ? 'Éxito' : 'Con avisos'}</span>`])) }
+    hist()
+    $('#go', m).onclick = (e) => {
+      e.target.disabled = true
+      st.forEach((s, i) => setTimeout(() => { $(`#s${i} i`, m).style.cssText = 'width:100%;transition:width .5s;background:var(--ok)'; if (i === st.length - 1) { runs.set([{ t: new Date().toLocaleString('es-PE'), job: 'Pipeline #' + (40 + runs.get().length), ok: true }, ...runs.get()]); hist(); e.target.disabled = false; toast('Build exitoso') } }, 600 * (i + 1)))
+    }
+  } },
+})
+</script></body></html>

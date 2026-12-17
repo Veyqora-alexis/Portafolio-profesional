@@ -1,0 +1,37 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Veterinaria Patitas Felices · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div class="app"><aside class="side"><div class="brand"><i>🐾</i>Patitas Felices</div><nav class="nav"></nav></aside><main></main></div>
+<script src="../_base/demo.js"></script><script>
+const pets = store('vt-pets', [
+  { id: 1, n: 'Rocky', esp: 'Perro', raza: 'Golden Retriever', edad: 4, dueno: 'Bryan Ramos', hist: [{ f: '2026-11-02', m: 'Vacuna antirrábica' }, { f: '2026-06-15', m: 'Control general, peso 31 kg' }] },
+  { id: 2, n: 'Mishi', esp: 'Gato', raza: 'Mestizo', edad: 2, dueno: 'Lucía Gómez', hist: [{ f: '2026-10-20', m: 'Desparasitación' }] },
+  { id: 3, n: 'Toby', esp: 'Perro', raza: 'Beagle', edad: 7, dueno: 'Pedro Salas', hist: [] },
+])
+const citas = store('vt-citas', [{ id: 1, pet: 1, f: '2026-12-20', h: '10:00', motivo: 'Baño y corte', st: 'Pendiente' }, { id: 2, pet: 3, f: '2026-12-18', h: '16:30', motivo: 'Revisión de oído', st: 'Pendiente' }])
+const inv = store('vt-inv', [{ n: 'Vacuna séxtuple', s: 12, min: 5, p: 65 }, { n: 'Antipulgas pipeta', s: 3, min: 6, p: 38 }, { n: 'Alimento cachorro 3kg', s: 9, min: 4, p: 92 }, { n: 'Desparasitante', s: 20, min: 8, p: 15 }])
+const petN = (id) => pets.get().find((p) => p.id === id)?.n || '—'
+nav({
+  pets: { label: '🐶 Mascotas', render(m) {
+    const draw = () => { m.innerHTML = `<h1>Mascotas</h1><p class="sub">Registro de pacientes.</p><div class="row"><button class="btn" id="nv">+ Registrar mascota</button></div>${table(['Nombre', 'Especie', 'Raza', 'Edad', 'Dueño', ''], pets.get().map((p) => [`<b>${esc(p.n)}</b>`, p.esp, esc(p.raza), p.edad + ' años', esc(p.dueno), `<button class="btn sm ghost" data-h="${p.id}">Historial</button>`]))}` }
+    m.onclick = (e) => {
+      const h = +e.target.dataset.h
+      if (h) { const p = pets.get().find((x) => x.id === h); modal(`<h3>Historial de ${esc(p.n)}</h3>${table(['Fecha', 'Atención'], p.hist.map((x) => [x.f, esc(x.m)]))}<br><label>Nueva atención</label><input id="na" placeholder="Ej. Vacuna"><br><br><button class="btn" id="ok">Agregar</button> <button class="btn ghost" data-close>Cerrar</button>`, (md) => { $('#ok', md).onclick = () => { const t = $('#na', md).value.trim(); if (!t) return; pets.set(pets.get().map((x) => x.id === h ? { ...x, hist: [{ f: today(), m: t }, ...x.hist] } : x)); md.remove(); toast('Historial actualizado') } }) }
+      if (e.target.id === 'nv') modal(`<h3>Registrar mascota</h3><label>Nombre</label><input id="n"><div class="row" style="margin-top:10px"><div><label>Especie</label><select id="e"><option>Perro</option><option>Gato</option><option>Conejo</option></select></div><div><label>Edad</label><input id="ed" type="number" value="1"></div></div><label>Raza</label><input id="r" value="Mestizo"><br><br><label>Dueño</label><input id="d"><br><br><button class="btn" id="ok">Guardar</button> <button class="btn ghost" data-close>Cancelar</button>`, (md) => { $('#ok', md).onclick = () => { const n = $('#n', md).value.trim(); if (!n) return toast('Escribe el nombre'); pets.set([...pets.get(), { id: Date.now(), n, esp: $('#e', md).value, raza: $('#r', md).value, edad: +$('#ed', md).value, dueno: $('#d', md).value || 'Sin dueño', hist: [] }]); md.remove(); toast('Mascota registrada'); draw() } })
+    }
+    draw()
+  } },
+  citas: { label: '📅 Citas', render(m) {
+    const draw = () => { m.innerHTML = `<h1>Citas</h1><p class="sub">Agenda y atiende citas.</p><div class="row"><div><label>Mascota</label><select id="p">${pets.get().map((p) => `<option value="${p.id}">${esc(p.n)}</option>`).join('')}</select></div><div><label>Fecha</label><input id="f" type="date" value="${today()}"></div><div><label>Hora</label><input id="h" type="time" value="11:00"></div><div><label>Motivo</label><input id="mo" value="Consulta"></div><button class="btn" id="add">Agendar</button></div>
+    ${table(['Fecha', 'Hora', 'Mascota', 'Motivo', 'Estado', ''], citas.get().slice().sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h)).map((c) => [c.f, c.h, petN(c.pet), esc(c.motivo), `<span class="tag ${c.st === 'Atendida' ? 'ok' : c.st === 'Cancelada' ? 'bad' : 'warn'}">${c.st}</span>`, c.st === 'Pendiente' ? `<button class="btn sm" data-at="${c.id}">Atender</button> <button class="btn sm ghost" data-ca="${c.id}">Cancelar</button>` : '']))}`
+      $('#add', m).onclick = () => { citas.set([...citas.get(), { id: Date.now(), pet: +$('#p', m).value, f: $('#f', m).value, h: $('#h', m).value, motivo: $('#mo', m).value, st: 'Pendiente' }]); toast('Cita agendada'); draw() } }
+    m.onclick = (e) => { const d = e.target.dataset; const set = (id, st) => { const c = citas.get().find((x) => x.id === id); citas.set(citas.get().map((x) => x.id === id ? { ...x, st } : x)); if (st === 'Atendida') pets.set(pets.get().map((p) => p.id === c.pet ? { ...p, hist: [{ f: today(), m: c.motivo }, ...p.hist] } : p)); draw() }
+      if (d.at) { set(+d.at, 'Atendida'); toast('Cita atendida y guardada en el historial') }
+      if (d.ca) { set(+d.ca, 'Cancelada'); toast('Cita cancelada') } }
+    draw()
+  } },
+  inv: { label: '💊 Inventario', render(m) {
+    const draw = () => { m.innerHTML = `<h1>Inventario de productos</h1><p class="sub">Vende o repón productos.</p>${table(['Producto', 'Precio', 'Stock', ''], inv.get().map((x, i) => [esc(x.n), money(x.p), `<span class="tag ${x.s <= x.min ? 'bad' : 'ok'}">${x.s}${x.s <= x.min ? ' · bajo' : ''}</span>`, `<button class="btn sm" data-v="${i}" ${x.s ? '' : 'disabled'}>Vender 1</button> <button class="btn sm ghost" data-r="${i}">+10</button>`]))}` }
+    m.onclick = (e) => { const d = e.target.dataset, I = inv.get(); if (d.v) { I[+d.v].s--; inv.set(I); toast('Venta registrada'); draw() } if (d.r) { I[+d.r].s += 10; inv.set(I); toast('Stock repuesto'); draw() } }
+    draw()
+  } },
+})
+</script></body></html>

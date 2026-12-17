@@ -33,6 +33,7 @@ export const certifications = [
     year: '2026',
     kind: 'Insignia de curso + Certificado',
     lines: ['DevNet', 'Associate'],
+    pdf: 'certificados/devnet-associate.pdf',
     credly: '',
     badge: '',
     skills: ['APIs REST', 'Python', 'Automatización de redes', 'DevOps · CI/CD', 'Redes'],
@@ -44,6 +45,7 @@ export const certifications = [
     year: '2026',
     kind: 'Certificado + Logro',
     lines: ['Packet', 'Tracer'],
+    pdf: 'certificados/packet-tracer.pdf',
     credly: '',
     badge: '',
     skills: ['Simulación de redes', 'Topologías', 'Configuración de dispositivos'],
@@ -55,6 +57,7 @@ export const certifications = [
     year: '2022',
     kind: 'Credencial de estudiante',
     lines: ['IT', 'Essentials'],
+    pdf: 'certificados/it-essentials.pdf',
     credly: '',
     badge: '',
     skills: ['Hardware y ensamblaje', 'Windows · Linux · macOS', 'Redes LAN', 'Seguridad básica', 'Soporte técnico'],
@@ -75,6 +78,7 @@ export const projects = [
     year: '2026',
     icon: 'car',
     github: 'https://github.com/Veyqora-alexis/Sistema-de-Inventario---DE-LOS-REYES-',
+    demoSim: 'demos/de-los-reyes/',
     featured: true,
   },
   {
@@ -89,6 +93,7 @@ export const projects = [
     year: '2026',
     icon: 'mobile',
     github: 'https://github.com/Veyqora-alexis/andes-aventura-app',
+    demoSim: 'demos/andes-aventura/',
     featured: true,
   },
   {
@@ -118,6 +123,7 @@ export const projects = [
     year: '2026',
     icon: 'network',
     github: 'https://github.com/Veyqora-alexis/devops-network-automation',
+    demoSim: 'demos/network-automation/',
   },
   {
     id: 5,
@@ -131,6 +137,7 @@ export const projects = [
     year: '2026',
     icon: 'wallet',
     github: 'https://github.com/Veyqora-alexis/Gestor-de-Finanzas-Personales',
+    demoSim: 'demos/finanzas/',
     featured: true,
   },
   {
@@ -145,6 +152,7 @@ export const projects = [
     year: '2026',
     icon: 'chart',
     github: 'https://github.com/Veyqora-alexis/Analisis-de-Datos',
+    demoSim: 'demos/online-retail/',
     featured: true,
   },
   {
@@ -173,6 +181,7 @@ export const projects = [
     year: '2025',
     icon: 'cap',
     github: 'https://github.com/Veyqora-alexis/GestionCursos',
+    demoSim: 'demos/gestion-cursos/',
   },
   {
     id: 9,
@@ -186,6 +195,7 @@ export const projects = [
     year: '2025',
     icon: 'book',
     github: 'https://github.com/Veyqora-alexis/BibliotecaApi',
+    demoSim: 'demos/biblioteca/',
   },
   {
     id: 10,
@@ -199,6 +209,7 @@ export const projects = [
     year: '2025',
     icon: 'cog',
     github: 'https://github.com/Veyqora-alexis/gestion-app-',
+    demoSim: 'demos/pymes/',
   },
   {
     id: 11,
@@ -212,6 +223,7 @@ export const projects = [
     year: '2025',
     icon: 'paw',
     github: 'https://github.com/Veyqora-alexis/Veterinaria-patitas-felices',
+    demoSim: 'demos/veterinaria/',
   },
   {
     id: 12,
@@ -225,6 +237,7 @@ export const projects = [
     year: '2025',
     icon: 'headset',
     github: 'https://github.com/Veyqora-alexis/Gestion-de-soporte-tecnico',
+    demoSim: 'demos/soporte/',
   },
   {
     id: 13,
@@ -238,6 +251,7 @@ export const projects = [
     year: '2025',
     icon: 'bank',
     github: 'https://github.com/Veyqora-alexis/Sistema-financiero-SERF-FINANCORP-',
+    demoSim: 'demos/serf/',
   },
 ]
 

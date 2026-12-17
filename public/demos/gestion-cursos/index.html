@@ -1,0 +1,54 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestión de Cursos · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
+<body><div id="root"></div>
+<script src="../_base/demo.js"></script><script>
+const cursos = store('gc-cursos', [
+  { id: 1, n: 'Angular desde cero', prof: 'Ana Torres', cupos: 30, ins: ['Luis Ramos', 'María Paz'], notas: { 'Luis Ramos': 17, 'María Paz': 15 } },
+  { id: 2, n: 'Bases de datos SQL', prof: 'Jorge Lima', cupos: 25, ins: ['María Paz'], notas: {} },
+  { id: 3, n: 'Diseño UX/UI', prof: 'Ana Torres', cupos: 20, ins: [], notas: {} },
+])
+const USERS = { admin: { rol: 'Administrador', nom: 'Admin' }, profesor: { rol: 'Profesor', nom: 'Ana Torres' }, estudiante: { rol: 'Estudiante', nom: 'Luis Ramos' } }
+let user = null
+const root = $('#root')
+function login() {
+  root.innerHTML = `<div style="display:grid;place-items:center;min-height:80vh;padding:20px"><div class="card" style="width:min(380px,100%)"><h1>Iniciar sesión</h1><p class="sub">Elige un rol para ver su panel. Cada rol tiene rutas protegidas.</p>
+  ${Object.entries(USERS).map(([k, u]) => `<button class="btn ${k === 'admin' ? '' : 'ghost'}" data-u="${k}" style="width:100%;margin-bottom:8px">Entrar como ${u.rol}</button>`).join('')}<p class="muted" style="font-size:12px">Prueba también ir a una ruta sin permiso: el guard te redirige.</p></div></div>`
+  root.onclick = (e) => { const u = e.target.dataset.u; if (u) { user = u; app() } }
+}
+function app() {
+  const S = {}
+  S.cur = { label: '📚 Cursos', render: cursosView }
+  if (user === 'admin') S.users = { label: '👥 Usuarios', render: (m) => { m.innerHTML = `<h1>Usuarios</h1><p class="sub">Solo el administrador ve esta ruta.</p>${table(['Usuario', 'Nombre', 'Rol'], Object.entries(USERS).map(([k, u]) => [k, u.nom, `<span class="tag blue">${u.rol}</span>`]))}` } }
+  if (user === 'profesor') S.notas = { label: '📝 Calificar', render: notasView }
+  if (user === 'estudiante') S.mis = { label: '🎓 Mis cursos', render: misView }
+  S.guard = { label: '🔒 Ruta /admin', render: (m) => { m.innerHTML = user === 'admin' ? `<h1>/admin</h1><p class="sub">Acceso permitido.</p>` : `<h1>Acceso denegado</h1><p class="sub">AuthGuard: el rol <b>${USERS[user].rol}</b> no puede entrar a /admin. Redirigido.</p><span class="tag bad">403</span>` } }
+  S.out = { label: '↩ Cerrar sesión', render: () => { user = null; login() } }
+  root.innerHTML = `<div class="app"><aside class="side"><div class="brand"><i>A</i>EduCursos</div><p class="muted" style="margin:-8px 6px 12px;font-size:12px">${USERS[user].nom} · ${USERS[user].rol}</p><nav class="nav"></nav></aside><main></main></div>`
+  root.onclick = null
+  nav(S, 'cur')
+}
+function cursosView(m) {
+  const draw = () => {
+    const C = cursos.get(), me = USERS[user].nom
+    m.innerHTML = `<h1>Cursos</h1><p class="sub">${user === 'admin' ? 'Crea y elimina cursos.' : user === 'profesor' ? 'Los cursos que dictas aparecen marcados.' : 'Inscríbete en un curso.'}</p>
+    ${user === 'admin' ? `<div class="row"><div><input id="nn" placeholder="Nombre del curso"></div><div><select id="np"><option>Ana Torres</option><option>Jorge Lima</option></select></div><button class="btn" id="add">Crear curso</button></div>` : ''}
+    ${table(['Curso', 'Profesor', 'Inscritos', ''], C.map((c) => [esc(c.n) + (c.prof === me ? ' <span class="tag blue">Tuyo</span>' : ''), c.prof, `${c.ins.length}/${c.cupos}`, user === 'admin' ? `<button class="btn sm ghost" data-del="${c.id}">Eliminar</button>` : user === 'estudiante' ? (c.ins.includes(me) ? '<span class="tag ok">Inscrito</span>' : `<button class="btn sm" data-ins="${c.id}">Inscribirme</button>`) : '']))}`
+    const a = $('#add', m); if (a) a.onclick = () => { const n = $('#nn', m).value.trim(); if (!n) return toast('Escribe un nombre'); cursos.set([...cursos.get(), { id: Date.now(), n, prof: $('#np', m).value, cupos: 25, ins: [], notas: {} }]); toast('Curso creado'); draw() }
+  }
+  m.onclick = (e) => {
+    const d = e.target.dataset
+    if (d.del) { cursos.set(cursos.get().filter((c) => c.id !== +d.del)); toast('Curso eliminado'); draw() }
+    if (d.ins) { cursos.set(cursos.get().map((c) => c.id === +d.ins ? { ...c, ins: [...c.ins, USERS[user].nom] } : c)); toast('¡Inscrito!'); draw() }
+  }
+  draw()
+}
+function notasView(m) {
+  const C = cursos.get().filter((c) => c.prof === USERS[user].nom)
+  m.innerHTML = `<h1>Calificar</h1><p class="sub">Pon notas a tus alumnos (0 a 20).</p>${C.map((c) => `<h3>${esc(c.n)}</h3>${c.ins.length ? table(['Alumno', 'Nota'], c.ins.map((a) => [a, `<input type="number" min="0" max="20" style="width:90px" data-c="${c.id}" data-a="${esc(a)}" value="${c.notas[a] ?? ''}">`])) : '<p class="muted">Sin alumnos aún.</p>'}`).join('')}<br><button class="btn" id="sv">Guardar notas</button>`
+  $('#sv', m).onclick = () => { const all = cursos.get(); $$('[data-c]', m).forEach((i) => { const c = all.find((x) => x.id === +i.dataset.c); if (i.value !== '') c.notas[i.dataset.a] = Math.max(0, Math.min(20, +i.value)) }); cursos.set(all); toast('Notas guardadas') }
+}
+function misView(m) {
+  const me = USERS[user].nom, C = cursos.get().filter((c) => c.ins.includes(me))
+  m.innerHTML = `<h1>Mis cursos</h1><p class="sub">Tus notas actuales.</p>${table(['Curso', 'Profesor', 'Nota'], C.map((c) => [esc(c.n), c.prof, c.notas[me] != null ? `<span class="tag ${c.notas[me] >= 11 ? 'ok' : 'bad'}">${c.notas[me]}</span>` : '<span class="muted">Pendiente</span>']))}`
+}
+login()
+</script></body></html>
