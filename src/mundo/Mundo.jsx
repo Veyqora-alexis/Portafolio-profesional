@@ -9,6 +9,10 @@ const isTouch =
   typeof window !== 'undefined' &&
   (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth < 720)
 let walkedOnce = false
+// Página web de Veyqora (el logo y el botón Veyqora llevan aquí)
+const VEYQORA_WEB = veyqora.web || 'https://veyqora-frontend.vercel.app/'
+// Oficina 3D por defecto; ?mundo=2d vuelve al cuarto isométrico
+const USE_3D = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mundo') !== '2d'
 // Paleta del universo (atardecer cósmico; se puede probar otra con ?tema=nebula o ?tema=aurora)
 if (typeof window !== 'undefined') setFloor(new URLSearchParams(window.location.search).get('piso'))
 const theme = setTheme(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tema') : null)
@@ -331,6 +335,63 @@ function Music() {
   )
 }
 
+// ── Escritorio de proyectos: tarjetas con "Ver demo" que abre el trabajo dentro del mundo ──
+function DemoView({ p, onBack }) {
+  const [loaded, setLoaded] = useState(false)
+  return (
+    <div className="mw-demo">
+      <div className="mw-demo-bar">
+        <button onClick={onBack}>← Proyectos</button>
+        <span className="mw-demo-url"><i />{p.demo.replace(/^https?:\/\//, '')}</span>
+        <a href={p.demo} target="_blank" rel="noreferrer">Abrir en pestaña ↗</a>
+      </div>
+      <div className="mw-demo-frame">
+        {!loaded && <p className="mw-demo-load">Cargando la demo…</p>}
+        <iframe src={p.demo} title={`Demo de ${p.title}`} loading="lazy" onLoad={() => setLoaded(true)}
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads" />
+      </div>
+    </div>
+  )
+}
+function ProjectsDesk({ onSection }) {
+  const [filter, setFilter] = useState('demos')
+  const [open, setOpen] = useState(null)
+  const list = projects.filter((p) => (filter === 'demos' ? p.demo : true))
+  if (open) return <DemoView p={open} onBack={() => setOpen(null)} />
+  return (
+    <>
+      <p className="mw-pop-k">El escritorio</p>
+      <h2>Mis proyectos</h2>
+      <div className="mw-prj-tabs">
+        <button className={filter === 'demos' ? 'on' : ''} onClick={() => setFilter('demos')}>Con demo · {projects.filter((p) => p.demo).length}</button>
+        <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Todos · {projects.length}</button>
+      </div>
+      <div className="mw-prj-grid">
+        {list.map((p, i) => (
+          <article key={p.id} style={{ '--d': `${i * 50}ms` }}>
+            <div className="mw-prj-img">
+              <img src={`${BASE}proyectos/p${p.id}.jpg`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />
+              <span>{p.category}</span>
+            </div>
+            <h3>{p.title}</h3>
+            <p>{p.description}</p>
+            <div className="mw-prj-tech">{p.tech.slice(0, 4).map((t) => <i key={t}>{t}</i>)}</div>
+            <div className="mw-prj-act">
+              {p.demo ? (
+                <button className="mw-pop-btn" onClick={() => setOpen(p)}>▶ Ver demo</button>
+              ) : (
+                <span className="mw-prj-soon">Demo próximamente</span>
+              )}
+              {p.github && <a href={p.github} target="_blank" rel="noreferrer"><FaGithub aria-hidden="true" /> Código</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+      <button className="mw-cert-more" onClick={onSection}>Ver la sección completa en el portafolio →</button>
+    </>
+  )
+}
+
 // Tarjeta flotante dentro del mundo (redes, Veyqora y certificados)
 function Card({ kind, onClose, onSection }) {
   useEffect(() => {
@@ -340,10 +401,12 @@ function Card({ kind, onClose, onSection }) {
   }, [onClose])
   return (
     <div className="mw-pop-wrap" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`mw-pop${kind === 'certs' || kind === 'puzzle' ? ' wide' : ''}${kind === 'puzzle' ? ' puz' : ''}`} role="dialog" aria-modal="true">
+      <div className={`mw-pop${kind === 'certs' || kind === 'puzzle' || kind === 'projects' ? ' wide' : ''}${kind === 'puzzle' ? ' puz' : ''}${kind === 'projects' ? ' prj' : ''}`} role="dialog" aria-modal="true">
         <button className="mw-pop-x" onClick={onClose} aria-label="Cerrar">✕</button>
-        {kind === 'certs' ? (
-          <CertGallery onSection={onSection} />
+        {kind === 'projects' ? (
+          <ProjectsDesk onSection={() => onSection('proyectos')} />
+        ) : kind === 'certs' ? (
+          <CertGallery onSection={() => onSection('certificaciones')} />
         ) : kind === 'puzzle' ? (
           <Puzzle />
         ) : kind === 'music' ? (
@@ -352,9 +415,9 @@ function Card({ kind, onClose, onSection }) {
           <>
             <p className="mw-pop-k">El póster</p>
             <h2>{veyqora.name}</h2>
-            <p>{veyqora.line}</p>
-            <a className="mw-pop-btn" href={veyqora.instagram} target="_blank" rel="noreferrer" autoFocus>
-              Ir al Instagram de Veyqora ↗
+            <p>Estudio de desarrollo web que fundé. Conoce los servicios, proyectos y el equipo en la página.</p>
+            <a className="mw-pop-btn" href={VEYQORA_WEB} target="_blank" rel="noreferrer" autoFocus>
+              Ir a la página de Veyqora ↗
             </a>
           </>
         ) : (
@@ -458,7 +521,8 @@ const PREVIEW = {
   veyqora: () => (
     <>
       <strong>{veyqora.name}</strong>
-      <p>{veyqora.line}</p>
+      <p>Estudio de desarrollo web que fundé.</p>
+      <small>Te lleva a su página web</small>
     </>
   ),
 }
@@ -491,14 +555,16 @@ export default function Mundo({ onEnter, leaving }) {
   enter.current = onEnter
 
   useEffect(() => {
-    const w = createWorld(canvas.current, {
+    let w = null, dead = false
+    const opts = {
       onNear: setNear,
       onOpen: (id) => {
         const h = HOTSPOTS.find((k) => k.id === id)
+        if (id === 'projects') return setCard('projects')
         if (h?.card) {
-          // Veyqora: abre su Instagram directo; si el navegador bloquea la ventana, muestra la tarjeta
+          // Veyqora: abre su página web directo; si el navegador bloquea la ventana, muestra la tarjeta
           if (id === 'veyqora') {
-            const tab = window.open(veyqora.instagram, '_blank')
+            const tab = window.open(VEYQORA_WEB, '_blank')
             if (tab) {
               tab.opener = null
               return
@@ -511,9 +577,22 @@ export default function Mundo({ onEnter, leaving }) {
         walkedOnce = true
         setHint(false)
       },
-    })
-    world.current = w
-    return () => w.destroy()
+    }
+    const start = (make) => {
+      if (dead) return
+      w = make(canvas.current, opts)
+      world.current = w
+    }
+    if (USE_3D) {
+      // La oficina 3D se carga aparte para no pesar en el primer pintado; si falla, queda el mundo 2D
+      import('./engine3d')
+        .then((m) => (m.webglOK() ? start(m.createWorld) : start(createWorld)))
+        .catch(() => start(createWorld))
+    } else start(createWorld)
+    return () => {
+      dead = true
+      w?.destroy()
+    }
   }, [])
 
   useEffect(() => {
@@ -524,12 +603,12 @@ export default function Mundo({ onEnter, leaving }) {
     <div
       className={`mw${leaving ? ' is-leaving' : ''}`}
       style={{ '--a1': theme.acc2, '--a2': theme.acc, '--bg': theme.bg[0] }}
-      role="region" aria-label="Mini mundo: el cuarto de Bryan">
+      role="region" aria-label={USE_3D ? 'Mini mundo: la oficina de Bryan' : 'Mini mundo: el cuarto de Bryan'}>
       <canvas ref={canvas} className="mw-canvas" />
 
       <header className="mw-top">
         <div className="mw-title">
-          <strong>El cuarto de Bryan</strong>
+          <strong>{USE_3D ? 'La oficina de Bryan' : 'El cuarto de Bryan'}</strong>
           <span>ALEXIS.DEV · Full Stack Developer</span>
         </div>
         {!isTouch && (
@@ -573,9 +652,9 @@ export default function Mundo({ onEnter, leaving }) {
         <Card
           kind={card}
           onClose={() => setCard(null)}
-          onSection={() => {
+          onSection={(id) => {
             setCard(null)
-            onEnter('certificaciones')
+            onEnter(id || 'certificaciones')
           }}
         />
       )}

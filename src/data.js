@@ -19,8 +19,9 @@ export const profile = {
 // Veyqora Dev — tu estudio (aparece en el mini mundo, en el póster)
 export const veyqora = {
   name: 'Veyqora Dev',
+  web: 'https://veyqora-frontend.vercel.app/',
   instagram: 'https://www.instagram.com/veyqora_devs/',
-  line: 'Estudio de desarrollo web que fundé. Mira los trabajos y novedades en Instagram.',
+  line: 'Estudio de desarrollo web que fundé. Conoce los servicios, proyectos y el equipo en la página.',
 }
 
 // Certificaciones — pega aquí el enlace público de tu insignia en Credly (credly: 'https://www.credly.com/badges/...')

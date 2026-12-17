@@ -274,3 +274,38 @@ kbd {
   .mw-joy { background: rgba(20, 20, 22, 0.78); }
   .mw-pv { background: rgba(12, 8, 18, 0.95); }
 }
+
+/* ── Escritorio de proyectos y visor de demos ── */
+.mw-pop.prj { width: min(980px, 100%); }
+.mw-prj-tabs { display: flex; gap: 6px; margin: 4px 0 16px; }
+.mw-prj-tabs button { font: 500 12px Geist, system-ui, sans-serif; color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+.mw-prj-tabs button.on { background: var(--o); border-color: var(--o); color: #120804; }
+.mw-prj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.mw-prj-grid article { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025); animation: mw-rise 0.4s ease var(--d, 0ms) both; transition: border-color 0.2s, transform 0.2s; }
+.mw-prj-grid article:hover { border-color: rgba(255, 106, 43, 0.5); transform: translateY(-2px); }
+.mw-prj-img { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, #1e293b, #0b1120); }
+.mw-prj-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mw-prj-img span { position: absolute; left: 8px; top: 8px; font: 600 10px 'Geist Mono', monospace; letter-spacing: 0.08em; padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; }
+.mw-prj-grid h3 { margin: 2px 2px 0; font-size: 15px; line-height: 1.3; }
+.mw-pop .mw-prj-grid p { margin: 0 2px; font-size: 12.5px; line-height: 1.45; color: #a8a8a8; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mw-prj-tech { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 2px; }
+.mw-prj-tech i { font: 500 11px Geist, system-ui, sans-serif; font-style: normal; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: #ddd; }
+.mw-prj-act { display: flex; align-items: center; gap: 10px; margin: auto 2px 0; padding-top: 6px; }
+.mw-prj-act .mw-pop-btn { padding: 8px 14px; font-size: 13px; border: 0; cursor: pointer; }
+.mw-prj-act a { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--fg); text-decoration: none; opacity: 0.8; }
+.mw-prj-act a:hover { opacity: 1; color: var(--o); }
+.mw-prj-soon { font: 500 12px 'Geist Mono', monospace; color: var(--mut); }
+.mw-demo { display: flex; flex-direction: column; gap: 10px; height: min(78vh, 720px); }
+.mw-demo-bar { display: flex; align-items: center; gap: 10px; padding-right: 40px; }
+.mw-demo-bar button, .mw-demo-bar a { flex: none; font: 500 13px Geist, system-ui, sans-serif; color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; text-decoration: none; }
+.mw-demo-bar a:hover, .mw-demo-bar button:hover { border-color: var(--o); }
+.mw-demo-url { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); font: 500 12px 'Geist Mono', monospace; color: #bbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-demo-url i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+.mw-demo-frame { position: relative; flex: 1; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
+.mw-demo-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mw-demo-load { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: #0b0b0d; color: var(--mut); font-size: 14px; }
+@media (max-width: 640px) {
+  .mw-demo { height: calc(100vh - 120px); }
+  .mw-demo-url { display: none; }
+  .mw-demo-bar a { margin-left: auto; }
+}
