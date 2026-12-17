@@ -163,34 +163,90 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       g.fillRect(0, y, W, 2)
     }
   }, [3, 3])
-  const cityTex = canvasTex(2048, 1024, (g, W, H) => {
+  // ciudad de noche realista: 3 capas de edificios con bruma, ventanas variadas, azoteas y resplandor de calles
+  const cityTex = canvasTex(3072, 1536, (g, W, H) => {
     const sky = g.createLinearGradient(0, 0, 0, H)
-    sky.addColorStop(0, '#020817')
-    sky.addColorStop(0.65, '#0c1f45')
-    sky.addColorStop(1, '#1c2f5c')
+    sky.addColorStop(0, '#04060f')
+    sky.addColorStop(0.35, '#0b1430')
+    sky.addColorStop(0.62, '#2a2a4a')
+    sky.addColorStop(0.78, '#5a3f4a')
+    sky.addColorStop(1, '#2a1c22')
     g.fillStyle = sky
     g.fillRect(0, 0, W, H)
-    for (let i = 0; i < 300; i++) {
-      g.fillStyle = `rgba(255,255,255,${rnd() * 0.8})`
-      g.fillRect(rnd() * W, rnd() * H * 0.5, 2, 2)
+    for (let i = 0; i < 120; i++) {
+      g.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.45})`
+      g.fillRect(rnd() * W, rnd() * H * 0.3, 1.5, 1.5)
     }
-    g.fillStyle = '#f1f5f9'
-    g.beginPath()
-    g.arc(W * 0.78, H * 0.18, 34, 0, 7)
-    g.fill()
-    for (let x = 0; x < W; ) {
-      const bw = 50 + rnd() * 130, bh = H * (0.15 + rnd() * 0.45)
-      g.fillStyle = `rgb(${8 + rnd() * 10},${14 + rnd() * 12},${30 + rnd() * 20})`
-      g.fillRect(x, H - bh, bw, bh)
-      for (let wy = H - bh + 10; wy < H - 8; wy += 14)
-        for (let wx = x + 6; wx < x + bw - 8; wx += 12)
-          if (rnd() < 0.35) {
-            g.fillStyle = rnd() < 0.8 ? 'rgba(255,214,150,.85)' : 'rgba(147,197,253,.8)'
-            g.fillRect(wx, wy, 6, 8)
+    const moon = g.createRadialGradient(W * 0.8, H * 0.14, 0, W * 0.8, H * 0.14, 90)
+    moon.addColorStop(0, 'rgba(255,248,230,.95)')
+    moon.addColorStop(0.25, 'rgba(255,248,230,.9)')
+    moon.addColorStop(0.3, 'rgba(200,210,255,.18)')
+    moon.addColorStop(1, 'rgba(200,210,255,0)')
+    g.fillStyle = moon
+    g.fillRect(W * 0.8 - 90, H * 0.14 - 90, 180, 180)
+    const blinks = []
+    const layer = (base, minH, maxH, minW, maxW, shade, win, lit, fog) => {
+      for (let x = -20; x < W; ) {
+        const bw = minW + rnd() * (maxW - minW), bh = H * (minH + rnd() * (maxH - minH)), top = base - bh
+        const glass = rnd() < 0.3
+        const c = shade + rnd() * 8
+        const bg = g.createLinearGradient(0, top, 0, base)
+        bg.addColorStop(0, `rgb(${c + 6},${c + 8},${c + 18})`)
+        bg.addColorStop(1, `rgb(${c},${c + 1},${c + 8})`)
+        g.fillStyle = bg
+        g.fillRect(x, top, bw, bh)
+        // remates de azotea
+        if (rnd() < 0.35) g.fillRect(x + bw * 0.25, top - bh * 0.04, bw * 0.5, bh * 0.04 + 1)
+        if (rnd() < 0.3) {
+          const ax = x + bw * (0.3 + rnd() * 0.4), ah = 20 + rnd() * 50 * win
+          g.fillRect(ax, top - ah, 2, ah)
+          blinks.push([ax + 1, top - ah])
+        }
+        // ventanas
+        const ww = Math.max(2, 5 * win), wh = Math.max(2, 7 * win), gx = ww + 4 * win, gy = wh + 6 * win
+        const warmth = rnd()
+        for (let wy = top + 8 * win; wy < base - 4; wy += gy) {
+          const floorOn = rnd() < 0.85
+          for (let wx = x + 5 * win; wx < x + bw - ww - 3 * win; wx += gx) {
+            if (!floorOn || rnd() > lit) continue
+            const r = rnd()
+            const col = r < 0.6 ? (warmth < 0.6 ? '255,206,140' : '255,232,190') : r < 0.85 ? '200,225,255' : '160,190,255'
+            g.fillStyle = `rgba(${col},${0.35 + rnd() * 0.6})`
+            glass ? g.fillRect(wx, wy, gx - 1, wh * 0.6) : g.fillRect(wx, wy, ww, wh)
           }
-      x += bw + 4
+        }
+        if (glass) {
+          g.fillStyle = 'rgba(120,150,210,.06)'
+          for (let k = x; k < x + bw; k += 6 * win) g.fillRect(k, top, 1, bh)
+        }
+        x += bw + rnd() * 6 * win
+      }
+      // bruma por profundidad
+      const f = g.createLinearGradient(0, base - H * maxH, 0, base)
+      f.addColorStop(0, `rgba(60,55,90,${fog * 0.4})`)
+      f.addColorStop(1, `rgba(120,85,90,${fog})`)
+      g.fillStyle = f
+      g.fillRect(0, base - H * maxH, W, H * maxH)
+    }
+    layer(H * 0.62, 0.22, 0.42, 30, 80, 22, 0.55, 0.45, 0.5)
+    layer(H * 0.8, 0.38, 0.6, 60, 150, 14, 0.8, 0.38, 0.3)
+    layer(H * 1.0, 0.5, 0.78, 110, 260, 8, 1.1, 0.32, 0.1)
+    // resplandor anaranjado de las calles
+    const st = g.createLinearGradient(0, H * 0.7, 0, H)
+    st.addColorStop(0, 'rgba(255,140,60,0)')
+    st.addColorStop(1, 'rgba(255,140,60,.28)')
+    g.fillStyle = st
+    g.fillRect(0, H * 0.7, W, H * 0.3)
+    // luces rojas de antenas con halo
+    for (const [bx, by] of blinks) {
+      const h = g.createRadialGradient(bx, by, 0, bx, by, 9)
+      h.addColorStop(0, 'rgba(255,60,50,1)')
+      h.addColorStop(1, 'rgba(255,60,50,0)')
+      g.fillStyle = h
+      g.fillRect(bx - 9, by - 9, 18, 18)
     }
   })
+  cityTex.anisotropy = 8
   const codeTex = (s, tint) => {
     seed = s
     return canvasTex(512, 300, (g, W, H) => {
@@ -289,8 +345,8 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     // ciudad de noche detrás de los ventanales
     const cityM = new THREE.MeshBasicMaterial({ map: cityTex })
     disposables.push(cityM)
-    add(new THREE.PlaneGeometry(12, 6), cityM, 2.3, 1.6, RD / 2 + 3.5, { ry: Math.PI, cast: false })
-    add(new THREE.PlaneGeometry(12, 6), cityM, RW / 2 + 3.5, 1.6, -1.0, { ry: -Math.PI / 2, cast: false })
+    add(new THREE.PlaneGeometry(22, 11), cityM, 2.3, -0.4, RD / 2 + 3.5, { ry: Math.PI, cast: false })
+    add(new THREE.PlaneGeometry(22, 11), cityM, RW / 2 + 3.5, -0.4, -1.0, { ry: -Math.PI / 2, cast: false })
     // techo con luces empotradas
     add(new THREE.PlaneGeometry(RW + 0.4, RD + 0.4), M('#d9d2c7', { roughness: 0.95 }), 0, RH + 0.001, 0, { rx: Math.PI / 2, cast: false })
     const dl = new THREE.MeshBasicMaterial({ color: '#fff1d6' })
@@ -644,6 +700,20 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     add(B(0.28, 0.42, 0.28), black, TX, 0.81, TZ - 0.5, o)
     add(B(0.28, 0.42, 0.28), black, TX, 0.81, TZ + 0.5, o)
     var vinyl = disc
+  }
+  // cuadro de Rocky sobre el tocadiscos: marco de madera, paspartú blanco y lámpara de cuadro
+  {
+    const X = RW / 2, Z = 2.65, Y = 1.95, o = { hot: "music" }
+    add(B(0.05, 1.12, 1.12), M('#3b2417', { roughness: 0.55 }), X - 0.025, Y, Z, o)
+    add(new THREE.PlaneGeometry(1.0, 1.0), M('#f4efe6', { roughness: 0.9 }), X - 0.052, Y, Z, { ry: -Math.PI / 2, cast: false, ...o })
+    const tex = new THREE.TextureLoader().load(`${BASE}rocky.jpg`)
+    tex.colorSpace = THREE.SRGBColorSpace
+    disposables.push(tex)
+    add(new THREE.PlaneGeometry(0.74, 0.74), M('#fff', { map: tex, roughness: 0.6 }), X - 0.054, Y, Z, { ry: -Math.PI / 2, cast: false, ...o })
+    const brass = M('#c9a25a', { metalness: 0.9, roughness: 0.3 })
+    add(B(0.16, 0.03, 0.03), brass, X - 0.08, Y + 0.66, Z, { cast: false })
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 16), brass, X - 0.16, Y + 0.68, Z, { rx: Math.PI / 2, cast: false })
+    light(X - 0.45, Y + 0.6, Z, '#ffe2b8', 1.6, 1.8)
   }
   // buzón naranja con @ (Contacto), como en el mini mundo
   {
@@ -1163,20 +1233,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     markM.opacity = 0.9
   }
   // Proyectos: se sienta en su silla, teclea y la cámara entra a la pantalla
-  const CHAIR = { x: -2.15, z: -2.3 }, STAND = { x: -2.15, z: -1.5 }, SCREEN = new THREE.Vector3(-2.2, 1.18, -3.43)
-  // si el personaje quedó dentro de un mueble, lo saca al punto libre más cercano
-  function unstick() {
-    if (free(ch.x, ch.z)) return
-    for (let r = 0.1; r <= 2; r += 0.1)
-      for (let a = 0; a < 16; a++) {
-        const x = ch.x + Math.sin((a / 16) * Math.PI * 2) * r, z = ch.z + Math.cos((a / 16) * Math.PI * 2) * r
-        if (free(x, z)) {
-          ch.x = x
-          ch.z = z
-          return
-        }
-      }
-  }
+  const CHAIR = { x: -2.15, z: -2.3 }, SCREEN = new THREE.Vector3(-2.2, 1.18, -3.43)
   let seq = null
   const seqCam = new THREE.Vector3(), seqLook = new THREE.Vector3(), lookNow = new THREE.Vector3()
   // otros módulos: se gira hacia el objeto, hace un gesto (saluda o usa las manos) y la cámara se acerca
@@ -1252,18 +1309,16 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       }
     } else if (q.phase === 'out') {
       pose = { sit: q.id ? 0 : k(0.5) < 1 ? 1 : 0, type: 0 }
-      // al levantarse de la silla da un paso al frente, fuera del choque de la silla
-      if (!q.id && q.t > 0.4) {
-        if (q.sx == null) Object.assign(q, { sx: ch.x, sz: ch.z })
-        const e = ease(Math.min(1, (q.t - 0.4) / 0.5))
-        ch.x = q.sx + (STAND.x - q.sx) * e
-        ch.z = q.sz + (STAND.z - q.sz) * e
-        spd = e < 1 ? 0.8 : 0
+      // se levanta y sale de la silla hasta su punto frente al escritorio
+      if (!q.id) {
+        q.x1 ??= ch.x
+        q.z1 ??= ch.z
+        const e = ease(Math.max(0, Math.min(1, (q.t - 0.35) / 0.55)))
+        ch.x = q.x1 + (SPOTS.projects.x - q.x1) * e
+        ch.z = q.z1 + (SPOTS.projects.z - q.z1) * e
+        spd = e > 0 && e < 1 ? 1.0 : 0
       }
-      if (q.t >= 0.9) {
-        seq = null
-        unstick()
-      }
+      if (q.t >= 0.9) seq = null
     }
     // cámara: por encima del hombro y luego dentro del monitor
     const over = new THREE.Vector3(CHAIR.x + 1.0, 2.05, CHAIR.z + 1.55)
@@ -1432,8 +1487,11 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   const faded = new Map()
   const occRay = new THREE.Raycaster(), occTo = new THREE.Vector3(), occDir = new THREE.Vector3()
   const occList = []
+  const heroMeshes = new Set()
+  hero.root.traverse((o) => o.isMesh && heroMeshes.add(o))
   scene.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || o.userData.floor || o === teleBeam) return
+    // el personaje nunca se vuelve transparente (si no, desde arriba se pierde su cabello)
+    if (!o.isMesh || heroMeshes.has(o) || o.isInstancedMesh || o.userData.floor || o === teleBeam) return
     if (o.material === wallMat || o.material === wallMat2) return
     const m0 = [].concat(o.material)[0]
     if (m0.transparent || m0.blending === THREE.AdditiveBlending) return
@@ -1585,7 +1643,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     ch.moving = speed > 0.12
     if (speed) {
       const nx = ch.x + vel.x * dt, nz = ch.z + vel.z * dt
-      if (free(nx, nz)) {
+      if (free(nx, nz) || !free(ch.x, ch.z)) {
         ch.x = nx
         ch.z = nz
       } else if (free(nx, ch.z)) {

@@ -363,8 +363,8 @@ function ProjectsDesk({ onSection }) {
       <p className="mw-pop-k">El escritorio</p>
       <h2>Mis proyectos</h2>
       <div className="mw-prj-tabs">
-        <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Todos · {projects.length}</button>
         <button className={filter === 'demos' ? 'on' : ''} onClick={() => setFilter('demos')}>Con demo · {projects.filter((p) => p.demo).length}</button>
+        <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Todos · {projects.length}</button>
       </div>
       <div className="mw-prj-grid">
         {list.map((p, i) => (
