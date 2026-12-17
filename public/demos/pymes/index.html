@@ -1,55 +1,57 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestión App PYMES · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
-<body><div class="app"><aside class="side"><div class="brand"><i>P</i>PYME App</div><nav class="nav"></nav></aside><main></main></div>
-<script src="../_base/demo.js"></script><script>
-// Cada sección muestra un patrón GoF en acción
-const prods = store('py-prods', [{ id: 1, n: 'Café orgánico 500g', p: 32 }, { id: 2, n: 'Chocolate 70% cacao', p: 12 }, { id: 3, n: 'Quinua 1kg', p: 18 }])
-const STRAT = { normal: { n: 'Precio normal', f: (t) => t }, mayorista: { n: 'Mayorista (−15%)', f: (t) => t * 0.85 }, cliente_vip: { n: 'Cliente VIP (−10% y envío gratis)', f: (t) => t * 0.9 }, temporada: { n: 'Temporada (2x1 en el más barato)', f: (t, it) => t - (it.length > 1 ? Math.min(...it.map((i) => i.p)) : 0) } }
-let carrito = [], obsLog = [], hist = [], undo = [], subs = { Inventario: true, Contabilidad: true, 'Correo al cliente': true }
-const emit = (ev) => Object.entries(subs).forEach(([s, on]) => on && obsLog.unshift(`[${new Date().toLocaleTimeString('es-PE')}] ${s} recibió: ${ev}`))
-nav({
-  st: { label: '💲 Strategy', render(m) {
-    const draw = () => {
-      const k = $('#s', m)?.value || 'normal', base = carrito.reduce((a, i) => a + i.p, 0)
-      m.innerHTML = `<h1>Pedido con Strategy</h1><p class="sub">Cambia la estrategia de precio y el total se recalcula sin tocar el pedido.</p>
-      <div class="row">${prods.get().map((p) => `<button class="btn ghost" data-a="${p.id}">+ ${esc(p.n)} (${money(p.p)})</button>`).join('')}</div>
-      ${table(['Producto', 'Precio'], carrito.map((i) => [esc(i.n), money(i.p)]))}
-      <div class="row" style="margin-top:12px"><div><label>Estrategia</label><select id="s">${Object.entries(STRAT).map(([key, s]) => `<option value="${key}" ${key === k ? 'selected' : ''}>${s.n}</option>`).join('')}</select></div><div><label>Subtotal</label><strong>${money(base)}</strong></div><div><label>Total con estrategia</label><strong style="font-size:20px;color:var(--acc)">${money(STRAT[k].f(base, carrito))}</strong></div><button class="btn" id="conf" ${carrito.length ? '' : 'disabled'}>Confirmar pedido</button></div>`
-      $('#s', m).onchange = draw
-      $('#conf', m).onclick = () => { const t = STRAT[k].f(base, carrito); emit(`Pedido confirmado por ${money(t)}`); hist.unshift(`Pedido de ${carrito.length} productos (${STRAT[k].n})`); carrito = []; toast('Pedido confirmado. Mira Observer.'); draw() }
-    }
-    m.onclick = (e) => { const id = +e.target.dataset.a; if (id) { carrito.push(prods.get().find((p) => p.id === id)); draw() } }
-    draw()
-  } },
-  ob: { label: '📣 Observer', render(m) {
-    const draw = () => { m.innerHTML = `<h1>Notificaciones con Observer</h1><p class="sub">Activa o quita suscriptores. Cada evento se avisa solo a los suscritos.</p><div class="row">${Object.entries(subs).map(([s, on]) => `<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-s="${s}" ${on ? 'checked' : ''} style="width:auto">${s}</label>`).join('')}<button class="btn ghost" id="ev">Emitir evento de prueba</button></div><pre>${obsLog.length ? obsLog.map(esc).join('\n') : '// Confirma un pedido o emite un evento'}</pre>` }
-    m.onchange = (e) => { if (e.target.dataset.s) { subs[e.target.dataset.s] = e.target.checked } }
-    m.onclick = (e) => { if (e.target.id === 'ev') { emit('Stock bajo de Café orgánico'); draw() } }
-    draw()
-  } },
-  cm: { label: '⏪ Command + Memento', render(m) {
-    const draw = () => { m.innerHTML = `<h1>Precios con Command y Memento</h1><p class="sub">Cada cambio es un comando. Antes de ejecutarlo se guarda un memento para poder deshacer.</p>
-    ${table(['Producto', 'Precio', ''], prods.get().map((p) => [esc(p.n), money(p.p), `<button class="btn sm ghost" data-up="${p.id}">+10%</button> <button class="btn sm ghost" data-dn="${p.id}">−10%</button>`]))}
-    <div class="row" style="margin-top:12px"><button class="btn" id="un" ${undo.length ? '' : 'disabled'}>Deshacer (${undo.length})</button></div><h3>Historial de comandos</h3><pre>${hist.length ? hist.map(esc).join('\n') : '// sin comandos'}</pre>` }
-    m.onclick = (e) => {
-      const d = e.target.dataset, f = d.up ? 1.1 : d.dn ? 0.9 : 0, id = +(d.up || d.dn)
-      if (f) { undo.push(JSON.stringify(prods.get())); const P = prods.get().map((p) => p.id === id ? { ...p, p: Math.round(p.p * f * 100) / 100 } : p); prods.set(P); hist.unshift(`CambiarPrecioCommand(${P.find((p) => p.id === id).n}, ${d.up ? '+' : '−'}10%)`); draw() }
-      if (e.target.id === 'un' && undo.length) { prods.set(JSON.parse(undo.pop())); hist.unshift('Deshacer → memento restaurado'); toast('Cambio deshecho'); draw() }
-    }
-    draw()
-  } },
-  ad: { label: '🔌 Adapter + Proxy', render(m) {
-    m.innerHTML = `<h1>Adapter y Proxy</h1><p class="sub">Un proveedor externo envía datos en otro formato. El Adapter los convierte. El Proxy cachea la consulta.</p>
-    <div class="grid2"><div><label>Respuesta del proveedor (XML)</label><pre>&lt;item&gt;&lt;sku&gt;QN-1&lt;/sku&gt;&lt;desc&gt;Quinua 1kg&lt;/desc&gt;&lt;cost_usd&gt;4.80&lt;/cost_usd&gt;&lt;/item&gt;</pre></div><div><label>Después del Adapter</label><pre>{ "nombre": "Quinua 1kg", "precio": "S/ 18.00" }</pre></div></div><br>
-    <button class="btn" id="q">Consultar proveedor</button> <span id="r" class="muted"></span>`
-    let cache = false
-    $('#q', m).onclick = () => { $('#r', m).innerHTML = cache ? '<span class="tag ok">Proxy: respuesta desde caché · 1 ms</span>' : '<span class="tag warn">Proxy: consulta real al proveedor · 820 ms</span>'; cache = true }
-  } },
-  it: { label: '🔁 Iterator', render(m) {
-    let i = 0
-    const P = () => prods.get()
-    const draw = () => { m.innerHTML = `<h1>Catálogo con Iterator</h1><p class="sub">Recorre la colección sin saber cómo está guardada.</p><div class="card" style="max-width:360px"><small>Producto ${i + 1} de ${P().length}</small><strong>${esc(P()[i].n)}</strong><p>${money(P()[i].p)}</p></div><br><button class="btn ghost" id="pv" ${i ? '' : 'disabled'}>← anterior()</button> <button class="btn" id="nx" ${i < P().length - 1 ? '' : 'disabled'}>siguiente() →</button>` }
-    m.onclick = (e) => { if (e.target.id === 'nx') i++; if (e.target.id === 'pv') i--; if (e.target.id) draw() }
-    draw()
-  } },
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestión App · Swagger UI (demo simulada)</title>
+<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
+<body><div id="swagger-ui"></div>
+<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<script>
+const PASS = '8f3c2a1e-5b7d-4e9a-9c61-2d4f7b0e1a93'
+MockAPI({
+  key: 'gestion-app-v1',
+  secured: () => true,
+  basicUsers: { user: { password: PASS, roles: ['ROLE_USER'] } },
+  unauthorizedMessage: 'Unauthorized: inicia sesión con HTTP Basic (usuario user) en Authorize.',
+  seed: () => ({
+    soportes: [
+      { id: 1, usuario: 'mgarcia', descripcion: 'La impresora de recepción no imprime', estado: 'PENDIENTE' },
+      { id: 2, usuario: 'jquispe', descripcion: 'No puedo acceder al correo corporativo', estado: 'EN_PROCESO' },
+      { id: 3, usuario: 'lrojas', descripcion: 'Instalar antivirus en la laptop nueva', estado: 'RESUELTO' },
+      { id: 4, usuario: 'cflores', descripcion: 'La red wifi del segundo piso está lenta', estado: 'PENDIENTE' },
+    ],
+    seq: 4,
+  }),
+  routes: [
+    ['POST', '/api/soportes', ({ db, body }) => { valid(body); const s = { id: ++db.seq, usuario: body.usuario, descripcion: body.descripcion, estado: body.estado }; db.soportes.push(s); return [200, s] }],
+    ['GET', '/api/soportes', ({ db }) => [200, db.soportes]],
+    ['PUT', '/api/soportes/{id}', ({ db, params, body }) => { const s = db.soportes.find((x) => x.id == params.id); if (!s) throw mockErr(500, 'Soporte no encontrado'); Object.assign(s, { usuario: body.usuario ?? s.usuario, descripcion: body.descripcion ?? s.descripcion, estado: body.estado ?? s.estado }); return [200, s] }],
+    ['DELETE', '/api/soportes/{id}', ({ db, params }) => { db.soportes = db.soportes.filter((x) => x.id != params.id); return [200, ''] }],
+  ],
 })
+function valid(b) {
+  if (!b?.usuario) throw mockErr(400, 'El Nombre del usario es ')
+  if (!b?.descripcion) throw mockErr(400, 'La descripción no puede estar vacía')
+  if (!b?.estado) throw mockErr(400, 'El estado no puede estar vacío')
+}
+const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
+const S = { $ref: '#/components/schemas/Soporte' }
+const sec = [{ basicAuth: [] }]
+const ex = { usuario: 'ana.perez', descripcion: 'El sistema de facturación muestra error al guardar', estado: 'PENDIENTE' }
+startDemo({
+  openapi: '3.0.1',
+  info: { title: 'Gestión App · TechSolutions', version: '0.0.1', description: 'API REST de Spring Boot para registrar y gestionar solicitudes de soporte técnico de una pyme. Protegida con Spring Security (HTTP Basic por defecto).\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba y luego *Execute* en cualquier endpoint. También puedes usar **Authorize** con el usuario `user` y la contraseña generada `' + PASS + '`.' },
+  servers: [{ url: 'http://localhost:8080', description: 'Servidor local' }],
+  tags: [{ name: 'soporte-controller' }],
+  paths: {
+    '/api/soportes': {
+      get: { tags: ['soporte-controller'], operationId: 'listar', security: sec, responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'array', items: S } } } } } },
+      post: { tags: ['soporte-controller'], operationId: 'registar', security: sec, requestBody: { required: true, content: { 'application/json': { schema: S, example: ex } } }, responses: { 200: { description: 'OK', content: { 'application/json': { schema: S } } } } },
+    },
+    '/api/soportes/{id}': {
+      put: { tags: ['soporte-controller'], operationId: 'actualizar', security: sec, parameters: [id], requestBody: { required: true, content: { 'application/json': { schema: S, example: { ...ex, estado: 'RESUELTO' } } } }, responses: { 200: { description: 'OK', content: { 'application/json': { schema: S } } } } },
+      delete: { tags: ['soporte-controller'], operationId: 'eliminar', security: sec, parameters: [id], responses: { 200: { description: 'OK' } } },
+    },
+  },
+  components: {
+    securitySchemes: { basicAuth: { type: 'http', scheme: 'basic' } },
+    schemas: { Soporte: { type: 'object', required: ['usuario', 'descripcion', 'estado'], properties: { id: { type: 'integer', format: 'int64' }, usuario: { type: 'string' }, descripcion: { type: 'string' }, estado: { type: 'string' } } } },
+  },
+}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> o usa <b>Authorize</b> con HTTP Basic.', basicLogin('user', PASS))
 </script></body></html>

@@ -1,48 +1,107 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestor de Finanzas · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
-<body><div class="app"><aside class="side"><div class="brand"><i>$</i>Mis Finanzas</div><nav class="nav"></nav></aside><main></main></div>
-<script src="../_base/demo.js"></script><script>
-const CATS = ['Alimentación', 'Transporte', 'Vivienda', 'Ocio', 'Servicios', 'Sueldo', 'Freelance']
-const movs = store('fi-movs', [
-  { id: 1, f: '2026-12-01', d: 'Sueldo diciembre', c: 'Sueldo', t: 'ingreso', m: 3800 },
-  { id: 2, f: '2026-12-02', d: 'Alquiler', c: 'Vivienda', t: 'gasto', m: 1200 },
-  { id: 3, f: '2026-12-05', d: 'Mercado', c: 'Alimentación', t: 'gasto', m: 320 },
-  { id: 4, f: '2026-12-08', d: 'Proyecto web cliente', c: 'Freelance', t: 'ingreso', m: 900 },
-  { id: 5, f: '2026-12-09', d: 'Luz y agua', c: 'Servicios', t: 'gasto', m: 180 },
-  { id: 6, f: '2026-12-11', d: 'Cine', c: 'Ocio', t: 'gasto', m: 60 },
-  { id: 7, f: '2026-12-12', d: 'Pasajes', c: 'Transporte', t: 'gasto', m: 95 },
-])
-const pres = store('fi-pres', { Alimentación: 600, Transporte: 200, Vivienda: 1200, Ocio: 150, Servicios: 250 })
-const sum = (t) => movs.get().filter((x) => x.t === t).reduce((a, x) => a + x.m, 0)
-const gastoCat = (c) => movs.get().filter((x) => x.t === 'gasto' && x.c === c).reduce((a, x) => a + x.m, 0)
-nav({
-  dash: { label: '📊 Resumen', render(m) {
-    const ing = sum('ingreso'), gas = sum('gasto')
-    m.innerHTML = `<h1>Resumen de diciembre</h1><p class="sub">Tu estado financiero en un vistazo.</p>
-    <div class="cards"><div class="card"><small>Ingresos</small><strong style="color:var(--ok)">${money(ing)}</strong></div><div class="card"><small>Gastos</small><strong style="color:var(--bad)">${money(gas)}</strong></div><div class="card"><small>Balance</small><strong>${money(ing - gas)}</strong></div><div class="card"><small>Ahorro</small><strong>${ing ? Math.round(((ing - gas) / ing) * 100) : 0}%</strong></div></div>
-    <h3>Presupuesto por categoría</h3>${table(['Categoría', 'Gastado', 'Presupuesto', 'Uso'], Object.entries(pres.get()).map(([c, p]) => { const g = gastoCat(c), u = Math.min(100, Math.round((g / p) * 100)); return [c, money(g), money(p), `<div class="bar" style="width:160px"><i style="width:${u}%;background:${u >= 100 ? 'var(--bad)' : u > 75 ? 'var(--warn)' : 'var(--ok)'}"></i></div> ${u}%`] }))}`
-  } },
-  movs: { label: '💳 Movimientos', render(m) {
-    const draw = () => {
-      m.innerHTML = `<h1>Movimientos</h1><p class="sub">Registra ingresos y gastos.</p>
-      <div class="row"><div><label>Descripción</label><input id="d" placeholder="Ej. Almuerzo"></div><div><label>Tipo</label><select id="t"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select></div><div><label>Categoría</label><select id="c">${CATS.map((c) => `<option>${c}</option>`).join('')}</select></div><div><label>Monto</label><input id="mo" type="number" value="25"></div><button class="btn" id="add">Registrar</button></div>
-      ${table(['Fecha', 'Descripción', 'Categoría', 'Monto', ''], movs.get().slice().reverse().map((x) => [x.f, esc(x.d), x.c, `<span style="color:${x.t === 'gasto' ? 'var(--bad)' : 'var(--ok)'}">${x.t === 'gasto' ? '−' : '+'} ${money(x.m)}</span>`, `<button class="btn sm ghost" data-del="${x.id}">Eliminar</button>`]))}`
-      $('#add', m).onclick = () => { const d = $('#d', m).value.trim(), mo = +$('#mo', m).value; if (!d || !(mo > 0)) return toast('Completa descripción y monto'); movs.set([...movs.get(), { id: Date.now(), f: today(), d, c: $('#c', m).value, t: $('#t', m).value, m: mo }]); toast('Movimiento registrado'); draw() }
-    }
-    m.onclick = (e) => { const id = e.target.dataset.del; if (id) { movs.set(movs.get().filter((x) => x.id !== +id)); toast('Eliminado'); draw() } }
-    draw()
-  } },
-  pres: { label: '🎯 Presupuestos', render(m) {
-    const P = pres.get()
-    m.innerHTML = `<h1>Presupuestos</h1><p class="sub">Define cuánto quieres gastar por categoría.</p>${Object.entries(P).map(([c, v]) => `<div class="row"><div><label>${c}</label><input type="number" data-c="${c}" value="${v}"></div></div>`).join('')}<button class="btn" id="sv">Guardar</button>`
-    $('#sv', m).onclick = () => { const n = {}; $$('[data-c]', m).forEach((i) => (n[i.dataset.c] = +i.value)); pres.set(n); toast('Presupuestos guardados') }
-  } },
-  api: { label: '🧩 API REST', render(m) {
-    apiExplorer(m, [
-      { m: 'GET', p: '/api/movimientos', run: () => [200, movs.get()] },
-      { m: 'POST', p: '/api/movimientos', body: { descripcion: 'Café', tipo: 'gasto', categoria: 'Alimentación', monto: 12.5 }, run: (b) => { if (!b.descripcion || !(b.monto > 0)) return [400, { error: 'descripcion y monto son obligatorios' }]; const n = { id: Date.now(), f: today(), d: b.descripcion, c: b.categoria || 'Ocio', t: b.tipo === 'ingreso' ? 'ingreso' : 'gasto', m: +b.monto }; movs.set([...movs.get(), n]); return [201, n] } },
-      { m: 'GET', p: '/api/resumen?mes=2026-12', run: () => [200, { ingresos: sum('ingreso'), gastos: sum('gasto'), balance: sum('ingreso') - sum('gasto') }] },
-      { m: 'GET', p: '/api/presupuestos', run: () => [200, Object.entries(pres.get()).map(([categoria, limite]) => ({ categoria, limite, gastado: gastoCat(categoria) }))] },
-    ], 'API REST (Spring Boot)')
-  } },
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinanTrack API · Swagger UI (demo simulada)</title>
+<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
+<body><div id="swagger-ui"></div>
+<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<script>
+const now = () => new Date().toISOString().slice(0, 19)
+const ok = (data, message = null) => ({ success: true, message, data, timestamp: now() })
+const fail = (status, message, data = null) => { const e = new Error(message); e.status = status; e.body = { success: false, message, data, timestamp: now() }; return e }
+function d(daysAgo) { const t = new Date(); t.setDate(t.getDate() - daysAgo); return t.toISOString().slice(0, 10) }
+const TX = [
+  ['INCOME', 4200, 'Salario', 'Sueldo mensual', 25], ['EXPENSE', 1200, 'Vivienda', 'Alquiler departamento', 24], ['EXPENSE', 186.4, 'Servicios', 'Luz, agua e internet', 22],
+  ['EXPENSE', 342.9, 'Alimentación', 'Compras del supermercado', 20], ['EXPENSE', 89.5, 'Transporte', 'Recarga tarjeta y taxis', 18], ['INCOME', 650, 'Freelance', 'Landing page para cliente', 15],
+  ['EXPENSE', 129.9, 'Entretenimiento', 'Cine y streaming', 12], ['EXPENSE', 210, 'Salud', 'Consulta médica', 9], ['EXPENSE', 78.3, 'Alimentación', 'Delivery fin de semana', 6],
+  ['EXPENSE', 500, 'Ahorro', 'Transferencia a cuenta de ahorro', 4], ['EXPENSE', 64, 'Transporte', 'Gasolina', 2], ['INCOME', 120, 'Otros', 'Venta de libro usado', 1],
+]
+MockAPI({
+  key: 'finantrack-v1',
+  secured: (p) => !p.startsWith('/api/auth/') && p !== '/error',
+  unauthorizedBody: () => ({ success: false, message: 'Full authentication is required to access this resource', data: null, timestamp: now() }),
+  seed: () => ({
+    users: [{ id: 1, name: 'Camila Torres', email: 'camila@finantrack.dev', password: 'Demo2024!' }],
+    tx: TX.map(([type, amount, category, description, ago], i) => ({ id: i + 1, userId: 1, type, amount, category, description, date: d(ago), createdAt: d(ago) + 'T10:00:00' })),
+    seq: { u: 1, t: TX.length },
+  }),
+  routes: [
+    ['POST', '/api/auth/register', ({ body, db, token }) => {
+      const errs = {}
+      if (!body?.name || body.name.length < 2) errs.name = 'Name must be between 2 and 100 characters'
+      if (!body?.email || !/^\S+@\S+\.\S+$/.test(body.email)) errs.email = 'Email must be valid'
+      if (!body?.password || body.password.length < 6) errs.password = 'Password must be at least 6 characters'
+      if (Object.keys(errs).length) throw fail(400, 'Validation failed', errs)
+      if (db.users.some((u) => u.email === body.email)) throw fail(409, 'Email already registered: ' + body.email)
+      const u = { id: ++db.seq.u, name: body.name, email: body.email, password: body.password }; db.users.push(u)
+      return [201, ok({ token: token({ sub: u.email, uid: u.id }), type: 'Bearer', id: u.id, name: u.name, email: u.email }, 'User registered successfully')]
+    }, { auth: false }],
+    ['POST', '/api/auth/login', ({ body, db, token }) => {
+      const u = db.users.find((x) => x.email === body?.email && x.password === body?.password)
+      if (!u) throw fail(401, 'Invalid email or password')
+      return [200, ok({ token: token({ sub: u.email, uid: u.id }), type: 'Bearer', id: u.id, name: u.name, email: u.email }, 'Login successful')]
+    }, { auth: false }],
+    ['GET', '/api/auth/ping', () => [200, 'OK'], { auth: false }],
+    ['GET', '/api/transactions', ({ db, user }) => [200, ok(db.tx.filter((t) => t.userId === user.uid).sort((a, b) => b.date.localeCompare(a.date)).map(out))]],
+    ['POST', '/api/transactions', ({ db, user, body }) => { valid(body); const t = { id: ++db.seq.t, userId: user.uid, ...pick(body), createdAt: now() }; db.tx.push(t); return [201, ok(out(t), 'Transaction created')] }],
+    ['PUT', '/api/transactions/{id}', ({ db, user, body, params }) => { const t = own(db, user, params.id); valid(body); Object.assign(t, pick(body)); return [200, ok(out(t), 'Transaction updated')] }],
+    ['DELETE', '/api/transactions/{id}', ({ db, user, params }) => { own(db, user, params.id); db.tx = db.tx.filter((x) => x.id != params.id); return [200, ok(null, 'Transaction deleted')] }],
+    ['GET', '/api/dashboard/api/summary', ({ db, user }) => {
+      const mine = db.tx.filter((t) => t.userId === user.uid), sum = (k) => +mine.filter((t) => t.type === k).reduce((a, t) => a + +t.amount, 0).toFixed(2)
+      const inc = sum('INCOME'), exp = sum('EXPENSE'); return [200, ok({ totalBalance: +(inc - exp).toFixed(2), totalIncome: inc, totalExpense: exp })]
+    }],
+    ['GET', '/api/dashboard/api/charts', ({ db, user }) => {
+      const m = {}; db.tx.filter((t) => t.userId === user.uid && t.type === 'EXPENSE').forEach((t) => { m[t.category] = +((m[t.category] || 0) + +t.amount).toFixed(2) }); return [200, ok({ expensesByCategory: m })]
+    }],
+  ],
 })
+function pick(b) { return { type: b.type, amount: +(+b.amount).toFixed(2), category: b.category, description: b.description ?? null, date: b.date } }
+function valid(b) {
+  const e = {}
+  if (!['INCOME', 'EXPENSE'].includes(b?.type)) e.type = 'Transaction type is required'
+  if (!(+b?.amount >= 0.01)) e.amount = 'Amount must be greater than 0'
+  if (!b?.category) e.category = 'Category is required'
+  if (!b?.date) e.date = 'Date is required'
+  if (Object.keys(e).length) throw fail(400, 'Validation failed', e)
+}
+function own(db, user, id) { const t = db.tx.find((x) => x.id == id); if (!t) throw fail(404, 'Transaction not found with id: ' + id); if (t.userId !== user.uid) throw fail(403, 'You do not have permission to modify this transaction'); return t }
+function out(t) { return { id: t.id, type: t.type, amount: t.amount, category: t.category, description: t.description, date: t.date, createdAt: t.createdAt } }
+
+const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
+const R = (n) => ({ $ref: '#/components/schemas/' + n })
+const wrap = (schema) => ({ type: 'object', properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: schema, timestamp: { type: 'string', format: 'date-time' } } })
+const res = (code, desc, schema) => ({ [code]: { description: desc, content: { 'application/json': { schema: wrap(schema) } } } })
+const body = (n, example) => ({ required: true, content: { 'application/json': { schema: R(n), example } } })
+const sec = [{ bearerAuth: [] }]
+const txEx = { type: 'EXPENSE', amount: 45.9, category: 'Alimentación', description: 'Almuerzo con el equipo', date: new Date().toISOString().slice(0, 10) }
+startDemo({
+  openapi: '3.0.1',
+  info: { title: 'FinanTrack API', version: '1.0', description: 'API REST de finanzas personales con Spring Boot 3, Spring Security y JWT. Cada usuario solo ve sus propias transacciones.\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba y luego *Execute* en cualquier endpoint. También puedes registrarte en `POST /api/auth/register` o iniciar sesión en `POST /api/auth/login` y pegar el token en **Authorize**.' },
+  servers: [{ url: 'http://localhost:8080', description: 'Servidor local' }],
+  tags: [{ name: 'auth-controller' }, { name: 'transaction-controller' }, { name: 'dashboard-controller' }],
+  paths: {
+    '/api/auth/register': { post: { tags: ['auth-controller'], operationId: 'register', requestBody: body('RegisterRequest', { name: 'Tu nombre', email: 'tu.correo@ejemplo.com', password: 'secreto123' }), responses: { ...res(201, 'Created', R('AuthResponse')), ...res(409, 'Email ya registrado', { type: 'object' }) } } },
+    '/api/auth/login': { post: { tags: ['auth-controller'], operationId: 'login', requestBody: body('LoginRequest', { email: '', password: '' }), responses: { ...res(200, 'OK', R('AuthResponse')), ...res(401, 'Invalid email or password', { type: 'object' }) } } },
+    '/api/auth/ping': { get: { tags: ['auth-controller'], operationId: 'ping', responses: { 200: { description: 'OK', content: { 'text/plain': { schema: { type: 'string' } } } } } } },
+    '/api/transactions': {
+      get: { tags: ['transaction-controller'], operationId: 'getAll', security: sec, responses: res(200, 'OK', { type: 'array', items: R('TransactionResponse') }) },
+      post: { tags: ['transaction-controller'], operationId: 'create', security: sec, requestBody: body('TransactionRequest', txEx), responses: res(201, 'Created', R('TransactionResponse')) },
+    },
+    '/api/transactions/{id}': {
+      put: { tags: ['transaction-controller'], operationId: 'update', security: sec, parameters: [id], requestBody: body('TransactionRequest', { ...txEx, amount: 52.5 }), responses: { ...res(200, 'OK', R('TransactionResponse')), ...res(403, 'No es el dueño', { type: 'object' }) } },
+      delete: { tags: ['transaction-controller'], operationId: 'delete', security: sec, parameters: [id], responses: res(200, 'OK', { type: 'object', nullable: true }) },
+    },
+    '/api/dashboard/api/summary': { get: { tags: ['dashboard-controller'], operationId: 'getSummary', security: sec, responses: res(200, 'OK', R('SummaryResponse')) } },
+    '/api/dashboard/api/charts': { get: { tags: ['dashboard-controller'], operationId: 'getCharts', security: sec, responses: res(200, 'OK', R('ChartResponse')) } },
+  },
+  components: {
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+    schemas: {
+      RegisterRequest: { type: 'object', required: ['name', 'email', 'password'], properties: { name: { type: 'string', minLength: 2, maxLength: 100 }, email: { type: 'string', format: 'email' }, password: { type: 'string', minLength: 6 } } },
+      LoginRequest: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', format: 'email' }, password: { type: 'string' } } },
+      AuthResponse: { type: 'object', properties: { token: { type: 'string' }, type: { type: 'string', example: 'Bearer' }, id: { type: 'integer', format: 'int64' }, name: { type: 'string' }, email: { type: 'string' } } },
+      TransactionRequest: { type: 'object', required: ['type', 'amount', 'category', 'date'], properties: { type: { type: 'string', enum: ['INCOME', 'EXPENSE'] }, amount: { type: 'number', minimum: 0.01 }, category: { type: 'string', maxLength: 100 }, description: { type: 'string', maxLength: 255 }, date: { type: 'string', format: 'date' } } },
+      TransactionResponse: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, type: { type: 'string', enum: ['INCOME', 'EXPENSE'] }, amount: { type: 'number' }, category: { type: 'string' }, description: { type: 'string' }, date: { type: 'string', format: 'date' }, createdAt: { type: 'string', format: 'date-time' } } },
+      SummaryResponse: { type: 'object', properties: { totalBalance: { type: 'number' }, totalIncome: { type: 'number' }, totalExpense: { type: 'number' } } },
+      ChartResponse: { type: 'object', properties: { expensesByCategory: { type: 'object', additionalProperties: { type: 'number' } } } },
+    },
+  },
+}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> o inicia sesión en <code>POST /api/auth/login</code> y pega el token en <b>Authorize</b>.', bearerLogin('/api/auth/login', { email: 'camila@finantrack.dev', password: 'Demo2024!' }, (r) => r.data.token))
 </script></body></html>

@@ -1,58 +1,112 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Biblioteca API · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
-<body><div class="app"><aside class="side"><div class="brand"><i>📚</i>Biblioteca</div><nav class="nav"></nav></aside><main></main></div>
-<script src="../_base/demo.js"></script><script>
-const libros = store('bi-libros', [
-  { id: 1, t: 'Cien años de soledad', a: 'Gabriel García Márquez', g: 'Novela', disp: 2 },
-  { id: 2, t: 'La ciudad y los perros', a: 'Mario Vargas Llosa', g: 'Novela', disp: 1 },
-  { id: 3, t: 'Clean Code', a: 'Robert C. Martin', g: 'Programación', disp: 3 },
-  { id: 4, t: 'Los ríos profundos', a: 'José María Arguedas', g: 'Novela', disp: 0 },
-  { id: 5, t: 'Spring in Action', a: 'Craig Walls', g: 'Programación', disp: 2 },
-  { id: 6, t: 'Sapiens', a: 'Yuval Noah Harari', g: 'Historia', disp: 1 },
-])
-const prest = store('bi-prest', [{ id: 1, libro: 4, u: 'Camila Rojas', f: '2026-12-10', dev: '2026-12-24' }])
-const notifs = store('bi-notif', ['Recordatorio: "Los ríos profundos" vence el 2026-12-24 (Camila Rojas)'])
-const notify = (t) => notifs.set([t, ...notifs.get()].slice(0, 20))
-const plus14 = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)
-function prestar(id, u) {
-  const L = libros.get(), b = L.find((x) => x.id === id)
-  if (!b) return [404, { error: 'Libro no encontrado' }]
-  if (b.disp < 1) return [409, { error: 'No hay ejemplares disponibles' }]
-  b.disp--; libros.set(L)
-  const p = { id: Date.now(), libro: id, u, f: today(), dev: plus14() }
-  prest.set([...prest.get(), p]); notify(`Préstamo: "${b.t}" a ${u}, devolver el ${p.dev}`)
-  return [201, p]
-}
-function devolver(pid) {
-  const p = prest.get().find((x) => x.id === pid); if (!p) return [404, { error: 'Préstamo no encontrado' }]
-  const L = libros.get(), b = L.find((x) => x.id === p.libro); b.disp++; libros.set(L)
-  prest.set(prest.get().filter((x) => x.id !== pid)); notify(`Devuelto: "${b.t}" por ${p.u}`)
-  return [200, { mensaje: 'Libro devuelto', libro: b.t }]
-}
-nav({
-  cat: { label: '🔎 Catálogo', render(m) {
-    const draw = () => {
-      const q = ($('#q', m)?.value || '').toLowerCase(), g = $('#g', m)?.value || ''
-      $('#tb', m).innerHTML = table(['Título', 'Autor', 'Género', 'Disponibles', ''], libros.get().filter((b) => (b.t + b.a).toLowerCase().includes(q) && (!g || b.g === g)).map((b) => [esc(b.t), esc(b.a), b.g, `<span class="tag ${b.disp ? 'ok' : 'bad'}">${b.disp}</span>`, `<button class="btn sm" data-p="${b.id}" ${b.disp ? '' : 'disabled'}>Prestar</button>`]))
-    }
-    m.innerHTML = `<h1>Catálogo</h1><p class="sub">Busca libros y préstalos.</p><div class="row"><div><input id="q" placeholder="Título o autor"></div><div><select id="g"><option value="">Todos los géneros</option><option>Novela</option><option>Programación</option><option>Historia</option></select></div></div><div id="tb"></div>`
-    m.oninput = draw
-    m.onclick = (e) => { const id = +e.target.dataset.p; if (!id) return; modal(`<h3>Prestar libro</h3><label>Usuario</label><input id="u" value="Bryan Ramos"><br><br><button class="btn" id="ok">Confirmar préstamo</button> <button class="btn ghost" data-close>Cancelar</button>`, (md) => { $('#ok', md).onclick = () => { const [s, r] = prestar(id, $('#u', md).value || 'Usuario'); md.remove(); toast(s === 201 ? 'Préstamo registrado, devolver el ' + r.dev : r.error); draw() } }) }
-    draw()
-  } },
-  pre: { label: '📖 Préstamos', render(m) {
-    const draw = () => { m.innerHTML = `<h1>Préstamos activos</h1><p class="sub">Registra devoluciones.</p>${table(['Libro', 'Usuario', 'Desde', 'Devolver', ''], prest.get().map((p) => [esc(libros.get().find((b) => b.id === p.libro)?.t), esc(p.u), p.f, p.dev, `<button class="btn sm ghost" data-d="${p.id}">Devolver</button>`]))}` }
-    m.onclick = (e) => { const id = +e.target.dataset.d; if (id) { devolver(id); toast('Devolución registrada'); draw() } }
-    draw()
-  } },
-  not: { label: '🔔 Notificaciones', render(m) { m.innerHTML = `<h1>Notificaciones</h1><p class="sub">Avisos que la API envía a los usuarios.</p>${table(['Mensaje'], notifs.get().map((n) => [esc(n)]))}` } },
-  api: { label: '🧩 API REST', render(m) {
-    apiExplorer(m, [
-      { m: 'GET', p: '/api/libros', run: () => [200, libros.get()] },
-      { m: 'GET', p: '/api/libros?autor=Vargas', run: () => [200, libros.get().filter((b) => b.a.includes('Vargas'))] },
-      { m: 'POST', p: '/api/libros', body: { titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', genero: 'Novela', ejemplares: 2 }, run: (b) => { if (!b.titulo) return [400, { error: 'titulo es obligatorio' }]; const n = { id: Date.now(), t: b.titulo, a: b.autor || 'Anónimo', g: b.genero || 'Novela', disp: +b.ejemplares || 1 }; libros.set([...libros.get(), n]); return [201, n] } },
-      { m: 'POST', p: '/api/prestamos', body: { libroId: 3, usuario: 'Bryan Ramos' }, run: (b) => prestar(+b.libroId, b.usuario || 'Usuario') },
-      { m: 'GET', p: '/api/prestamos', run: () => [200, prest.get()] },
-    ], 'API REST (Spring Boot)')
-  } },
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Biblioteca API · Swagger UI (demo simulada)</title>
+<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
+<body><div id="swagger-ui"></div>
+<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<script>
+const HASH = '$2a$10$7EqJtq98hPqEX7fNZaFWoO5rFqk7hJ9Kx3u1QzY0pW2bq8e9b1yKa'
+MockAPI({
+  key: 'biblioteca-v1',
+  secured: (p) => p.startsWith('/api/'),
+  seed: () => ({
+    usuarios: [
+      { id: 1, username: 'admin', email: 'admin@biblioteca.com', password: 'admin123', activo: true, roles: ['ROLE_ADMIN', 'ROLE_USER'] },
+      { id: 2, username: 'user', email: 'user@biblioteca.com', password: 'user123', activo: true, roles: ['ROLE_USER'] },
+    ],
+    libros: [
+      { id: 1, titulo: 'Cien años de soledad', autor: 'Gabriel García Márquez', anio: 1967, usuarioId: 1 },
+      { id: 2, titulo: 'La ciudad y los perros', autor: 'Mario Vargas Llosa', anio: 1963, usuarioId: 1 },
+      { id: 3, titulo: 'Clean Code', autor: 'Robert C. Martin', anio: 2008, usuarioId: 1 },
+      { id: 4, titulo: 'Los ríos profundos', autor: 'José María Arguedas', anio: 1958, usuarioId: 1 },
+    ],
+    prestamos: [{ id: 1, usuarioId: 2, libroId: 4, fechaPrestamo: '2026-12-10', fechaDevolucion: null, devuelto: false }],
+    seq: { u: 2, l: 4, p: 1 },
+  }),
+  routes: [
+    ['POST', '/auth/login', ({ body, db, token }) => {
+      const u = db.usuarios.find((x) => x.username === body?.username && x.password === body?.password)
+      if (!u) return [401, { error: 'Credenciales inválidas' }]
+      return [200, { token: token({ sub: u.username, uid: u.id, roles: u.roles }), username: u.username }]
+    }],
+    ['POST', '/auth/registro', ({ body, db, token }) => {
+      if (!body?.username || !body?.password) return [400, { error: 'username y password son obligatorios' }]
+      if (db.usuarios.some((x) => x.username === body.username)) return [400, { error: 'El usuario ya existe' }]
+      const u = { id: ++db.seq.u, username: body.username, email: body.email || '', password: body.password, activo: true, roles: ['ROLE_USER'] }
+      db.usuarios.push(u)
+      return [200, { token: token({ sub: u.username, uid: u.id, roles: u.roles }), username: u.username, email: u.email }]
+    }],
+    ['GET', '/', () => [200, 'Servidor funcionando!']],
+    ['GET', '/api/libros', ({ db }) => [200, db.libros]],
+    ['GET', '/api/libros/{id}', ({ db, params }) => { const l = db.libros.find((x) => x.id == params.id); if (!l) throw mockErr(404, 'Libro no encontrado con id ' + params.id); return [200, l] }],
+    ['POST', '/api/libros', ({ db, body, user }) => { if (!body?.titulo) throw mockErr(400, 'El título es obligatorio'); const l = { id: ++db.seq.l, titulo: body.titulo, autor: body.autor || '', anio: +body.anio || 0, usuarioId: body.usuarioId ?? user.uid }; db.libros.push(l); return [201, l] }],
+    ['PUT', '/api/libros/{id}', ({ db, params, body }) => { const l = db.libros.find((x) => x.id == params.id); if (!l) throw mockErr(404, 'Libro no encontrado con id ' + params.id); Object.assign(l, { titulo: body.titulo ?? l.titulo, autor: body.autor ?? l.autor, anio: body.anio ?? l.anio }); return [200, l] }],
+    ['DELETE', '/api/libros/{id}', ({ db, params }) => { if (!db.libros.some((x) => x.id == params.id)) throw mockErr(404, 'Libro no encontrado con id ' + params.id); db.libros = db.libros.filter((x) => x.id != params.id); return [204, null] }],
+    ['POST', '/api/prestamos/registrar', ({ db, query }) => {
+      const u = db.usuarios.find((x) => x.id == query.usuarioId), l = db.libros.find((x) => x.id == query.libroId)
+      if (!u) throw mockErr(404, 'Usuario no encontrado'); if (!l) throw mockErr(404, 'Libro no encontrado')
+      if (db.prestamos.some((p) => p.libroId == l.id && !p.devuelto)) throw mockErr(400, 'El libro ya está prestado')
+      const p = { id: ++db.seq.p, usuarioId: u.id, libroId: l.id, fechaPrestamo: new Date().toISOString().slice(0, 10), fechaDevolucion: null, devuelto: false }
+      db.prestamos.push(p); return [200, out(p)]
+    }],
+    ['POST', '/api/prestamos/devolver/{prestamoId}', ({ db, params, today }) => { const p = db.prestamos.find((x) => x.id == params.prestamoId); if (!p) throw mockErr(404, 'Préstamo no encontrado'); if (p.devuelto) throw mockErr(400, 'El préstamo ya fue devuelto'); p.devuelto = true; p.fechaDevolucion = today(); return [200, out(p)] }],
+    ['GET', '/api/prestamos', ({ db }) => [200, db.prestamos.map(out)]],
+    ['GET', '/api/prestamos/{id}', ({ db, params }) => { const p = db.prestamos.find((x) => x.id == params.id); if (!p) throw mockErr(404, 'Préstamo no encontrado'); return [200, out(p)] }],
+    ['GET', '/api/prestamos/usuario/{usuarioId}', ({ db, params }) => [200, db.prestamos.filter((x) => x.usuarioId == params.usuarioId).map(out)]],
+    ['GET', '/api/usuarios', ({ db }) => [200, db.usuarios.map(uout)], { role: 'ROLE_ADMIN' }],
+    ['GET', '/api/usuarios/email', ({ db, query }) => { const u = db.usuarios.find((x) => x.email === query.email); if (!u) throw mockErr(404, 'Usuario no encontrado'); return [200, uout(u)] }, { role: 'ROLE_ADMIN' }],
+    ['GET', '/api/usuarios/{id}', ({ db, params }) => { const u = db.usuarios.find((x) => x.id == params.id); if (!u) throw mockErr(404, 'Usuario no encontrado'); return [200, uout(u)] }, { role: 'ROLE_ADMIN' }],
+    ['POST', '/api/usuarios', ({ db, body }) => { if (!body?.username || !body?.email) throw mockErr(400, 'username y email son obligatorios'); const u = { id: ++db.seq.u, username: body.username, email: body.email, password: body.password || '123456', activo: body.activo ?? true, roles: body.roles?.length ? body.roles : ['ROLE_USER'] }; db.usuarios.push(u); return [200, uout(u)] }, { role: 'ROLE_ADMIN' }],
+    ['DELETE', '/api/usuarios/{id}', ({ db, params }) => { db.usuarios = db.usuarios.filter((x) => x.id != params.id); return [204, null] }, { role: 'ROLE_ADMIN' }],
+  ].map((r) => (r[1].startsWith('/auth') || r[1] === '/' ? [...r.slice(0, 3), { auth: false }] : r)),
 })
+function out(p) { return { id: p.id, fechaPrestamo: p.fechaPrestamo, fechaDevolucion: p.fechaDevolucion, devuelto: p.devuelto } }
+function uout(u) { return { id: u.id, username: u.username, email: u.email, password: HASH, activo: u.activo, roles: u.roles } }
+
+const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
+const json = (ref) => ({ content: { 'application/json': { schema: ref } } })
+const R = (n) => ({ $ref: '#/components/schemas/' + n })
+const arr = (n) => ({ type: 'array', items: R(n) })
+const sec = [{ bearerAuth: [] }]
+startDemo({
+  openapi: '3.0.1',
+  info: { title: 'API Biblioteca Digital', version: '1.0', description: 'API RESTful con Spring Boot para gestionar libros, préstamos y usuarios con autenticación JWT.\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba y luego *Try it out* en cualquier endpoint. También puedes iniciar sesión tú mismo en `POST /auth/login` (usuario `admin`, clave `admin123`) y pegar el token en **Authorize**.' },
+  servers: [{ url: 'http://localhost:8080', description: 'Servidor local' }],
+  tags: [{ name: 'auth-controller' }, { name: 'libro-controller' }, { name: 'prestamo-controller' }, { name: 'usuario-controller' }, { name: 'home-controller' }],
+  paths: {
+    '/auth/login': { post: { tags: ['auth-controller'], operationId: 'login', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', additionalProperties: { type: 'string' } }, example: { username: 'admin', password: 'admin123' } } } }, responses: { 200: { description: 'OK', ...json({ type: 'object' }) } } } },
+    '/auth/registro': { post: { tags: ['auth-controller'], operationId: 'register', requestBody: { required: true, content: { 'application/json': { schema: R('Usuario'), example: { username: 'lector1', email: 'lector1@biblioteca.com', password: 'lector123' } } } }, responses: { 200: { description: 'OK', ...json({ type: 'object' }) } } } },
+    '/api/libros': {
+      get: { tags: ['libro-controller'], operationId: 'listar', security: sec, responses: { 200: { description: 'OK', ...json(arr('LibroDto')) } } },
+      post: { tags: ['libro-controller'], operationId: 'crear', security: sec, requestBody: { required: true, content: { 'application/json': { schema: R('LibroDto'), example: { titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', anio: 1943 } } } }, responses: { 201: { description: 'Created', ...json(R('LibroDto')) } } },
+    },
+    '/api/libros/{id}': {
+      get: { tags: ['libro-controller'], operationId: 'obtener', security: sec, parameters: [id], responses: { 200: { description: 'OK', ...json(R('LibroDto')) } } },
+      put: { tags: ['libro-controller'], operationId: 'actualizar', security: sec, parameters: [id], requestBody: { required: true, content: { 'application/json': { schema: R('LibroDto'), example: { titulo: 'Cien años de soledad (edición aniversario)', autor: 'Gabriel García Márquez', anio: 2017 } } } }, responses: { 200: { description: 'OK', ...json(R('LibroDto')) } } },
+      delete: { tags: ['libro-controller'], operationId: 'eliminar', security: sec, parameters: [id], responses: { 204: { description: 'No Content' } } },
+    },
+    '/api/prestamos/registrar': { post: { tags: ['prestamo-controller'], operationId: 'registrarPrestamo', security: sec, parameters: [{ name: 'usuarioId', in: 'query', required: true, schema: { type: 'integer', format: 'int64', example: 2 } }, { name: 'libroId', in: 'query', required: true, schema: { type: 'integer', format: 'int64', example: 3 } }], responses: { 200: { description: 'OK', ...json(R('Prestamo')) } } } },
+    '/api/prestamos/devolver/{prestamoId}': { post: { tags: ['prestamo-controller'], operationId: 'registrarDevolucion', security: sec, parameters: [{ ...id, name: 'prestamoId' }], responses: { 200: { description: 'OK', ...json(R('Prestamo')) } } } },
+    '/api/prestamos': { get: { tags: ['prestamo-controller'], operationId: 'listar_1', security: sec, responses: { 200: { description: 'OK', ...json(arr('Prestamo')) } } } },
+    '/api/prestamos/{id}': { get: { tags: ['prestamo-controller'], operationId: 'obtener_1', security: sec, parameters: [id], responses: { 200: { description: 'OK', ...json(R('Prestamo')) } } } },
+    '/api/prestamos/usuario/{usuarioId}': { get: { tags: ['prestamo-controller'], operationId: 'listarPorUsuario', security: sec, parameters: [{ ...id, name: 'usuarioId' }], responses: { 200: { description: 'OK', ...json(arr('Prestamo')) } } } },
+    '/api/usuarios': {
+      get: { tags: ['usuario-controller'], operationId: 'listar_2', security: sec, description: 'Requiere rol ADMIN', responses: { 200: { description: 'OK', ...json(arr('UsuarioDto')) } } },
+      post: { tags: ['usuario-controller'], operationId: 'registrar', security: sec, description: 'Requiere rol ADMIN', requestBody: { required: true, content: { 'application/json': { schema: R('UsuarioDto'), example: { username: 'bibliotecario', email: 'biblio@biblioteca.com', password: 'biblio123', activo: true, roles: ['ROLE_USER'] } } } }, responses: { 200: { description: 'OK', ...json(R('UsuarioDto')) } } },
+    },
+    '/api/usuarios/{id}': {
+      get: { tags: ['usuario-controller'], operationId: 'obtenerPorId', security: sec, description: 'Requiere rol ADMIN', parameters: [id], responses: { 200: { description: 'OK', ...json(R('UsuarioDto')) } } },
+      delete: { tags: ['usuario-controller'], operationId: 'eliminar_1', security: sec, description: 'Requiere rol ADMIN', parameters: [id], responses: { 204: { description: 'No Content' } } },
+    },
+    '/api/usuarios/email': { get: { tags: ['usuario-controller'], operationId: 'obtenerPorEmail', security: sec, description: 'Requiere rol ADMIN', parameters: [{ name: 'email', in: 'query', required: true, schema: { type: 'string', example: 'user@biblioteca.com' } }], responses: { 200: { description: 'OK', ...json(R('UsuarioDto')) } } } },
+    '/': { get: { tags: ['home-controller'], operationId: 'home', responses: { 200: { description: 'OK', content: { 'text/plain': { schema: { type: 'string' } } } } } } },
+  },
+  components: {
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+    schemas: {
+      LibroDto: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, titulo: { type: 'string' }, autor: { type: 'string' }, anio: { type: 'integer', format: 'int32' }, usuarioId: { type: 'integer', format: 'int64' } } },
+      Prestamo: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, fechaPrestamo: { type: 'string', format: 'date' }, fechaDevolucion: { type: 'string', format: 'date' }, devuelto: { type: 'boolean' } } },
+      UsuarioDto: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, username: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' }, activo: { type: 'boolean' }, roles: { type: 'array', items: { type: 'string' }, uniqueItems: true } } },
+      Usuario: { type: 'object', properties: { username: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' } } },
+    },
+  },
+}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> o inicia sesión en <code>POST /auth/login</code> y pega el token en <b>Authorize</b>.', bearerLogin('/auth/login', { username: 'admin', password: 'admin123' }))
 </script></body></html>

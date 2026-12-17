@@ -1,38 +1,131 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestión de Soporte Técnico · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
-<body><div class="app"><aside class="side"><div class="brand"><i>🛠</i>HelpDesk</div><nav class="nav"></nav></aside><main></main></div>
-<script src="../_base/demo.js"></script><script>
-const EST = ['Abierto', 'En progreso', 'En espera', 'Resuelto'], TECS = ['Sin asignar', 'Bryan R.', 'Carla M.', 'Diego P.']
-const tks = store('sp-tk', [
-  { id: 101, t: 'No imprime la impresora del 2do piso', pr: 'Media', st: 'Abierto', tec: 'Sin asignar', u: 'Contabilidad' },
-  { id: 102, t: 'Correo no sincroniza en el celular', pr: 'Baja', st: 'En progreso', tec: 'Carla M.', u: 'Ventas' },
-  { id: 103, t: 'Servidor de archivos lento', pr: 'Alta', st: 'En progreso', tec: 'Bryan R.', u: 'TI' },
-  { id: 104, t: 'Instalar Office en laptop nueva', pr: 'Baja', st: 'En espera', tec: 'Diego P.', u: 'RR.HH.' },
-  { id: 105, t: 'Restablecer contraseña de VPN', pr: 'Media', st: 'Resuelto', tec: 'Carla M.', u: 'Gerencia' },
-])
-const prTag = (p) => `<span class="tag ${p === 'Alta' ? 'bad' : p === 'Media' ? 'warn' : 'blue'}">${p}</span>`
-const move = (id, d) => { tks.set(tks.get().map((t) => t.id === id ? { ...t, st: EST[Math.max(0, Math.min(3, EST.indexOf(t.st) + d))] } : t)) }
-nav({
-  kan: { label: '🗂 Tablero', render(m) {
-    const draw = () => { const T = tks.get(); m.innerHTML = `<h1>Tickets</h1><p class="sub">Asigna técnicos y mueve los tickets entre estados.</p><div class="row"><button class="btn" id="nv">+ Nuevo ticket</button></div>
-    <div class="kan">${EST.map((s, k) => `<div><h4>${s} (${T.filter((t) => t.st === s).length})</h4>${T.filter((t) => t.st === s).map((t) => `<div class="tk"><small class="muted">#${t.id} · ${esc(t.u)}</small><div>${esc(t.t)}</div><div class="row">${prTag(t.pr)}<select data-as="${t.id}" style="width:auto;padding:3px 6px;font-size:12px">${TECS.map((x) => `<option ${x === t.tec ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="row">${k ? `<button class="btn sm ghost" data-mv="${t.id}" data-d="-1">←</button>` : ''}${k < 3 ? `<button class="btn sm" data-mv="${t.id}" data-d="1">${k === 2 ? 'Resolver' : 'Avanzar'} →</button>` : ''}</div></div>`).join('')}</div>`).join('')}</div>` }
-    m.onclick = (e) => { const d = e.target.dataset
-      if (d.mv) { move(+d.mv, +d.d); toast(+d.d > 0 ? 'Ticket avanzado' : 'Ticket regresado'); draw() }
-      if (e.target.id === 'nv') modal(`<h3>Nuevo ticket</h3><label>Problema</label><input id="t" placeholder="Describe la incidencia"><div class="row" style="margin-top:10px"><div><label>Prioridad</label><select id="p"><option>Baja</option><option selected>Media</option><option>Alta</option></select></div><div><label>Área</label><input id="u" value="Operaciones"></div></div><button class="btn" id="ok">Crear</button> <button class="btn ghost" data-close>Cancelar</button>`, (md) => { $('#ok', md).onclick = () => { const t = $('#t', md).value.trim(); if (!t) return toast('Describe el problema'); tks.set([...tks.get(), { id: Math.max(...tks.get().map((x) => x.id)) + 1, t, pr: $('#p', md).value, st: 'Abierto', tec: 'Sin asignar', u: $('#u', md).value }]); md.remove(); toast('Ticket creado'); draw() } }) }
-    m.onchange = (e) => { const id = +e.target.dataset.as; if (id) { tks.set(tks.get().map((t) => t.id === id ? { ...t, tec: e.target.value } : t)); toast('Asignado a ' + e.target.value) } }
-    draw()
-  } },
-  rep: { label: '📊 Métricas', render(m) {
-    const T = tks.get()
-    m.innerHTML = `<h1>Métricas</h1><p class="sub">Carga por estado y por técnico.</p><div class="cards">${EST.map((s) => `<div class="card"><small>${s}</small><strong>${T.filter((t) => t.st === s).length}</strong></div>`).join('')}</div>
-    ${table(['Técnico', 'Tickets activos', 'Resueltos'], TECS.slice(1).map((x) => [x, T.filter((t) => t.tec === x && t.st !== 'Resuelto').length, T.filter((t) => t.tec === x && t.st === 'Resuelto').length]))}`
-  } },
-  api: { label: '🧩 API REST', render(m) {
-    apiExplorer(m, [
-      { m: 'GET', p: '/api/tickets?estado=Abierto', run: () => [200, tks.get().filter((t) => t.st === 'Abierto')] },
-      { m: 'POST', p: '/api/tickets', body: { titulo: 'Pantalla parpadea', prioridad: 'Alta', area: 'Diseño' }, run: (b) => { if (!b.titulo) return [400, { error: 'titulo es obligatorio' }]; const n = { id: Math.max(...tks.get().map((x) => x.id)) + 1, t: b.titulo, pr: b.prioridad || 'Media', st: 'Abierto', tec: 'Sin asignar', u: b.area || 'General' }; tks.set([...tks.get(), n]); return [201, n] } },
-      { m: 'PUT', p: '/api/tickets/101/asignar', body: { tecnico: 'Bryan R.' }, run: (b) => { tks.set(tks.get().map((t) => t.id === 101 ? { ...t, tec: b.tecnico } : t)); return [200, tks.get().find((t) => t.id === 101)] } },
-      { m: 'PATCH', p: '/api/tickets/101/estado', body: { estado: 'Resuelto' }, run: (b) => { if (!EST.includes(b.estado)) return [422, { error: 'Estado no válido', permitidos: EST }]; tks.set(tks.get().map((t) => t.id === 101 ? { ...t, st: b.estado } : t)); return [200, tks.get().find((t) => t.id === 101)] } },
-    ], 'API REST (Spring Boot)')
-  } },
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SupportAPI · Swagger UI (demo simulada)</title>
+<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
+<body><div id="swagger-ui"></div>
+<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<script>
+const ESTADOS = ['PENDIENTE', 'EN_PROCESO', 'RESUELTA', 'CANCELADA']
+MockAPI({
+  key: 'soporte-v1',
+  unauthorizedMessage: 'Se requiere autenticación HTTP Basic. Pulsa Authorize e ingresa admin / admin123.',
+  basicUsers: { admin: { password: 'admin123', roles: ['ADMIN'] }, tecnico: { password: 'tec123', roles: ['TECNICO'] }, cliente: { password: 'cli123', roles: ['CLIENTE'] } },
+  secured: (p) => !['/api/auth/register/cliente', '/api/auth/login'].includes(p),
+  seed: () => ({
+    clientes: [
+      { id: 1, nombre: 'Juan Pérez', correo: 'juan.perez@email.com', password: '1234', telefono: '987654321' },
+      { id: 2, nombre: 'María Gómez', correo: 'maria.gomez@email.com', password: 'abcd', telefono: '912345678' },
+    ],
+    tecnicos: [
+      { id: 1, nombre: 'Carlos Ruiz', correo: 'carlos.ruiz@empresa.com', password: '123456', especialidad: 'Soporte técnico' },
+      { id: 2, nombre: 'Ana Torres', correo: 'ana.torres@empresa.com', password: '123456', especialidad: 'Hardware' },
+    ],
+    solicitudes: [
+      { id: 1, titulo: 'Error en inicio de sesión', descripcion: 'No puedo acceder con mis credenciales.', clienteId: 1, tecnicoId: 1, estado: 'PENDIENTE' },
+      { id: 2, titulo: 'Falla en impresora', descripcion: 'La impresora no responde.', clienteId: 2, tecnicoId: 2, estado: 'EN_PROCESO' },
+    ],
+    admins: [{ id: 1, nombre: 'Administrador General', correo: 'admin@empresa.com', password: 'admin123' }],
+    seq: { c: 2, t: 2, s: 2, a: 1 },
+  }),
+  routes: [
+    ['POST', '/api/auth/register/cliente', ({ db, body }) => {
+      const e = valCliente(body); if (e) return [400, { error: e }]
+      if (db.clientes.some((c) => c.correo === body.correo)) return [400, { error: 'El correo ya está registrado' }]
+      const c = { id: ++db.seq.c, nombre: body.nombre, correo: body.correo, password: body.password, telefono: body.telefono }
+      db.clientes.push(c); return [200, { mensaje: 'Cliente registrado exitosamente', cliente: c }]
+    }],
+    ['POST', '/api/auth/login', ({ db, body }) => {
+      const c = db.clientes.find((x) => x.correo === body?.correo && x.password === body?.password)
+      if (!c) return [401, { error: 'Credenciales incorrectas o usuario no encontrado' }]
+      return [200, { mensaje: 'Login exitoso', rol: 'CLIENTE', usuario: c }]
+    }],
+    ['POST', '/api/auth/register/tecnico', ({ db, body }) => {
+      if (!body?.nombre || !body?.especialidad) return [400, { error: 'El nombre y la especialidad son obligatorios' }]
+      const t = { id: ++db.seq.t, nombre: body.nombre, correo: body.correo || '', password: body.password || '', especialidad: body.especialidad }
+      db.tecnicos.push(t); return [200, { mensaje: 'Técnico registrado exitosamente', tecnico: t }]
+    }, { role: 'ADMIN' }],
+    ['GET', '/api/auth/clientes', ({ db }) => [200, db.clientes], { roles: ['ADMIN', 'TECNICO'] }],
+    ['GET', '/api/auth/tecnicos', ({ db }) => [200, db.tecnicos], { role: 'ADMIN' }],
+    ['GET', '/api/clientes/{id}', ({ db, params }) => { const c = db.clientes.find((x) => x.id == params.id); return c ? [200, dto(c)] : [404, null] }, { roles: ['ADMIN', 'TECNICO'] }],
+    ['PUT', '/api/clientes/{id}', ({ db, params, body }) => { const c = db.clientes.find((x) => x.id == params.id); if (!c) return [404, null]; Object.assign(c, { nombre: body.nombre ?? c.nombre, correo: body.correo ?? c.correo, telefono: body.telefono ?? c.telefono }); return [200, dto(c)] }, { roles: ['ADMIN', 'TECNICO'] }],
+    ['DELETE', '/api/clientes/{id}', ({ db, params }) => { db.clientes = db.clientes.filter((x) => x.id != params.id); return [204, null] }, { roles: ['ADMIN', 'TECNICO'] }],
+    ['GET', '/api/tecnico/{id}', ({ db, params }) => { const t = db.tecnicos.find((x) => x.id == params.id); return t ? [200, t] : [404, null] }, { role: 'TECNICO' }],
+    ['PUT', '/api/tecnico/{id}', ({ db, params, body }) => { const t = db.tecnicos.find((x) => x.id == params.id); if (!t) return [404, null]; Object.assign(t, body, { id: t.id }); return [200, t] }, { role: 'TECNICO' }],
+    ['POST', '/api/solicitudes', ({ db, body }) => {
+      const e = valSol(body); if (e) throw mockErr(400, e)
+      const s = { id: ++db.seq.s, titulo: body.titulo, descripcion: body.descripcion, clienteId: +body.clienteId, tecnicoId: +body.tecnicoId, estado: body.estado }
+      db.solicitudes.push(s); return [201, s]
+    }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
+    ['GET', '/api/solicitudes', ({ db }) => db.solicitudes.length ? [200, db.solicitudes] : [204, null], { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
+    ['GET', '/api/solicitudes/cliente/{clienteId}', ({ db, params }) => { const l = db.solicitudes.filter((s) => s.clienteId == params.clienteId); return l.length ? [200, l] : [204, null] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
+    ['GET', '/api/solicitudes/{id}', ({ db, params }) => { const s = db.solicitudes.find((x) => x.id == params.id); return s ? [200, s] : [404, null] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
+    ['PUT', '/api/solicitudes/{id}', ({ db, params, body }) => { const s = db.solicitudes.find((x) => x.id == params.id); if (!s) return [404, null]; const e = valSol(body); if (e) throw mockErr(400, e); Object.assign(s, { titulo: body.titulo, descripcion: body.descripcion, clienteId: +body.clienteId, tecnicoId: +body.tecnicoId, estado: body.estado }); return [200, s] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
+    ['DELETE', '/api/solicitudes/{id}', ({ db, params }) => { if (!db.solicitudes.some((x) => x.id == params.id)) return [404, null]; db.solicitudes = db.solicitudes.filter((x) => x.id != params.id); return [204, null] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
+    ['GET', '/api/admi', ({ db }) => [200, db.admins]],
+    ['GET', '/api/admi/{id}', ({ db, params }) => { const a = db.admins.find((x) => x.id == params.id); return a ? [200, a] : [404, null] }],
+    ['POST', '/api/admi', ({ db, body }) => { const a = { id: ++db.seq.a, nombre: body.nombre, correo: body.correo, password: body.password }; db.admins.push(a); return [200, a] }],
+    ['PUT', '/api/admi/{id}', ({ db, params, body }) => { const a = db.admins.find((x) => x.id == params.id); if (!a) return [404, null]; Object.assign(a, body, { id: a.id }); return [200, a] }],
+    ['DELETE', '/api/admi/{id}', ({ db, params }) => { db.admins = db.admins.filter((x) => x.id != params.id); return [204, null] }],
+  ],
 })
+function dto(c) { return { id: c.id, nombre: c.nombre, correo: c.correo, telefono: c.telefono } }
+function valCliente(b) { if (!b?.nombre || b.nombre.length < 3) return 'El nombre debe tener entre 3 y 50 caracteres'; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.correo || '')) return 'El formato del correo electrónico no es válido'; if (!b.password || b.password.length < 6) return 'La contraseña debe tener entre 6 y 100 caracteres'; if (!b.telefono || b.telefono.length < 6) return 'El teléfono debe tener entre 6 y 20 caracteres' }
+function valSol(b) { if (!b?.titulo) return 'El título no puede estar vacío'; if (!b.descripcion) return 'La descripción es obligatoria'; if (b.clienteId == null) return 'Debe indicar un ID de cliente'; if (b.tecnicoId == null) return 'Debe indicar un ID de técnico'; if (!ESTADOS.includes(b.estado)) return 'Debe especificar un estado de solicitud' }
+
+const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
+const R = (n) => ({ $ref: '#/components/schemas/' + n })
+const J = (s, ex) => ({ content: { 'application/json': { schema: s, ...(ex ? { example: ex } : {}) } } })
+const ok = (s) => ({ 200: { description: 'OK', ...J(s) } })
+const sec = [{ basicAuth: [] }]
+const op = (tag, summary, description, extra = {}) => ({ tags: [tag], summary, description, security: sec, ...extra })
+const sol = { titulo: 'No funciona el correo', descripcion: 'Outlook no sincroniza desde ayer.', clienteId: 1, tecnicoId: 1, estado: 'PENDIENTE' }
+startDemo({
+  openapi: '3.0.1',
+  info: { title: 'SupportAPI - Gestión de Clientes,Solicitudes,Tecnicos', version: '1.0.0', description: 'API RESTful desarrollada en Spring Boot para la gestión de clientes, autenticación y solicitudes de soporte técnico.\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba (entra como ADMIN) y prueba los endpoints con *Try it out*. Para ver los permisos de otro rol usa **Authorize** con `tecnico` / `tec123` o `cliente` / `cli123`.', contact: { name: 'Equipo de Desarrollo - SupportAPI', email: 'soporte@empresa.com' }, license: { name: 'Apache 2.0', url: 'http://springdoc.org' } },
+  servers: [{ url: 'http://localhost:8080', description: 'Generated server url' }],
+  tags: [{ name: 'Autenticación y Registro', description: 'Controlador para la gestión de inicio de sesión y registro de usuarios (clientes, técnicos y administradores).' }, { name: 'solicitud-controller', description: 'Operaciones de gestión de solicitudes de soporte técnico' }, { name: 'Cliente', description: 'Operaciones del cliente (perfil propio)' }, { name: 'Técnico', description: 'Operaciones del rol Técnico (perfil propio)' }, { name: 'Administrador', description: 'Operaciones del rol Administrador: gestión de administradores del sistema' }],
+  paths: {
+    '/api/auth/register/cliente': { post: { tags: ['Autenticación y Registro'], summary: 'Registrar cliente', description: 'Permite registrar un nuevo cliente en el sistema. Este endpoint es público y no requiere autenticación.', requestBody: { required: true, ...J(R('Cliente'), { nombre: 'Lucía Fernández', correo: 'lucia@gmail.com', password: '123456', telefono: '955111222' }) }, responses: ok({ type: 'object' }) } },
+    '/api/auth/register/tecnico': { post: op('Autenticación y Registro', 'Registrar técnico', 'Permite registrar un nuevo técnico en el sistema. Solo puede ser ejecutado por un usuario con rol ADMIN.', { requestBody: { required: true, ...J(R('Tecnico'), { nombre: 'Diego Paredes', correo: 'diego@empresa.com', password: '123456', especialidad: 'Redes' }) }, responses: ok({ type: 'object' }) }) },
+    '/api/auth/login': { post: { tags: ['Autenticación y Registro'], summary: 'Iniciar sesión (Cliente)', description: 'Permite que un cliente inicie sesión en el sistema proporcionando su correo y contraseña.', requestBody: { required: true, ...J({ type: 'object', additionalProperties: { type: 'string' } }, { correo: 'juan.perez@email.com', password: '1234' }) }, responses: ok({ type: 'object' }) } },
+    '/api/auth/clientes': { get: op('Autenticación y Registro', 'Listar clientes', 'Devuelve la lista completa de clientes registrados. Solo accesible por ADMIN o TÉCNICO.', { responses: ok({ type: 'array', items: R('Cliente') }) }) },
+    '/api/auth/tecnicos': { get: op('Autenticación y Registro', 'Listar técnicos', 'Devuelve la lista completa de técnicos registrados. Solo accesible por ADMIN.', { responses: ok({ type: 'array', items: R('Tecnico') }) }) },
+    '/api/solicitudes': {
+      get: op('solicitud-controller', 'Listar todas las solicitudes', 'Obtiene una lista con todas las solicitudes registradas en el sistema.', { responses: ok({ type: 'array', items: R('Solicitud') }) }),
+      post: op('solicitud-controller', 'Registrar una nueva solicitud', 'Permite al cliente registrar una nueva solicitud de soporte técnico para ser atendida por un técnico.', { requestBody: { required: true, ...J(R('Solicitud'), sol) }, responses: { 201: { description: 'Created', ...J(R('Solicitud')) } } }),
+    },
+    '/api/solicitudes/cliente/{clienteId}': { get: op('solicitud-controller', 'Listar solicitudes por cliente', 'Devuelve todas las solicitudes registradas por un cliente específico según su ID.', { parameters: [{ ...id, name: 'clienteId' }], responses: ok({ type: 'array', items: R('Solicitud') }) }) },
+    '/api/solicitudes/{id}': {
+      get: op('solicitud-controller', 'Obtener una solicitud por su ID', 'Devuelve los detalles de una solicitud específica según su identificador único.', { parameters: [id], responses: ok(R('Solicitud')) }),
+      put: op('solicitud-controller', 'Actualizar una solicitud existente', 'Permite modificar los datos de una solicitud ya registrada, identificada por su ID.', { parameters: [id], requestBody: { required: true, ...J(R('Solicitud'), { ...sol, titulo: 'Error en inicio de sesión', estado: 'RESUELTA' }) }, responses: ok(R('Solicitud')) }),
+      delete: op('solicitud-controller', 'Eliminar una solicitud por su ID', 'Elimina permanentemente una solicitud del sistema si existe el registro correspondiente.', { parameters: [id], responses: { 204: { description: 'No Content' } } }),
+    },
+    '/api/clientes/{id}': {
+      get: op('Cliente', 'Obtener los datos del cliente por su ID', '', { parameters: [id], responses: ok(R('ClienteDTO')) }),
+      put: op('Cliente', 'Actualizar los datos del cliente (solo su cuenta)', '', { parameters: [id], requestBody: { required: true, ...J(R('ClienteDTO'), { nombre: 'Juan Pérez', correo: 'juan.perez@email.com', telefono: '999888777' }) }, responses: ok(R('ClienteDTO')) }),
+      delete: op('Cliente', 'Eliminar la cuenta del cliente (solo su propia cuenta)', '', { parameters: [id], responses: { 204: { description: 'No Content' } } }),
+    },
+    '/api/tecnico/{id}': {
+      get: op('Técnico', 'Obtener los datos del técnico por su ID', '', { parameters: [id], responses: ok(R('Tecnico')) }),
+      put: op('Técnico', 'Actualizar los datos del técnico (solo su cuenta)', '', { parameters: [id], requestBody: { required: true, ...J(R('Tecnico'), { nombre: 'Carlos Ruiz', correo: 'carlos.ruiz@empresa.com', password: '123456', especialidad: 'Redes y servidores' }) }, responses: ok(R('Tecnico')) }),
+    },
+    '/api/admi': {
+      get: op('Administrador', 'Listar todos los administradores', 'Obtiene una lista completa de los administradores registrados en el sistema.', { responses: ok({ type: 'array', items: R('Admin') }) }),
+      post: op('Administrador', 'Registrar un nuevo administrador', 'Permite crear un nuevo administrador con los datos proporcionados en el cuerpo de la solicitud.', { requestBody: { required: true, ...J(R('Admin'), { nombre: 'Rosa Díaz', correo: 'rosa@empresa.com', password: 'admin456' }) }, responses: ok(R('Admin')) }),
+    },
+    '/api/admi/{id}': {
+      get: op('Administrador', 'Obtener administrador por ID', 'Devuelve los datos del administrador correspondiente al ID proporcionado.', { parameters: [id], responses: ok(R('Admin')) }),
+      put: op('Administrador', 'Actualizar los datos de un administrador', 'Permite modificar los datos de un administrador existente identificado por su ID.', { parameters: [id], requestBody: { required: true, ...J(R('Admin'), { nombre: 'Administrador General', correo: 'admin@empresa.com', password: 'admin123' }) }, responses: ok(R('Admin')) }),
+      delete: op('Administrador', 'Eliminar un administrador por su ID', 'Elimina permanentemente el registro de un administrador existente según su identificador.', { parameters: [id], responses: { 204: { description: 'No Content' } } }),
+    },
+  },
+  components: {
+    securitySchemes: { basicAuth: { type: 'http', scheme: 'basic' } },
+    schemas: {
+      Cliente: { type: 'object', description: 'Modelo que representa a un cliente del sistema', required: ['correo', 'nombre', 'password', 'telefono'], properties: { id: { type: 'integer', format: 'int64', description: 'ID del cliente', example: 1 }, nombre: { type: 'string', maxLength: 50, minLength: 3, example: 'María Rodríguez' }, correo: { type: 'string', example: 'maria@gmail.com' }, password: { type: 'string', maxLength: 100, minLength: 6, example: '123456' }, telefono: { type: 'string', maxLength: 20, minLength: 6, example: '987654321' } } },
+      ClienteDTO: { type: 'object', description: 'Datos públicos del cliente (sin contraseña)', properties: { id: { type: 'integer', format: 'int64' }, nombre: { type: 'string' }, correo: { type: 'string' }, telefono: { type: 'string' } } },
+      Tecnico: { type: 'object', description: 'Modelo de técnico', required: ['correo', 'especialidad', 'nombre', 'password'], properties: { id: { type: 'integer', format: 'int64', example: 1 }, nombre: { type: 'string', example: 'Juan Pérez' }, correo: { type: 'string', example: 'juan.perez@mail.com' }, password: { type: 'string', example: '123456' }, especialidad: { type: 'string', example: 'Soporte técnico' } } },
+      Solicitud: { type: 'object', required: ['clienteId', 'descripcion', 'estado', 'tecnicoId', 'titulo'], properties: { id: { type: 'integer', format: 'int64' }, titulo: { type: 'string' }, descripcion: { type: 'string' }, clienteId: { type: 'integer', format: 'int64' }, tecnicoId: { type: 'integer', format: 'int64' }, estado: { type: 'string', enum: ESTADOS } } },
+      Admin: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, nombre: { type: 'string' }, correo: { type: 'string' }, password: { type: 'string' } } },
+    },
+  },
+}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> (rol ADMIN) o usa <b>Authorize</b> con otro rol.', basicLogin('admin', 'admin123'))
 </script></body></html>
