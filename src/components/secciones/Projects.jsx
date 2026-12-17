@@ -9,7 +9,7 @@ import Tilt from '../ui/Tilt'
 
 const ease = [0.19, 1, 0.22, 1]
 const pad = (n) => String(n).padStart(2, '0')
-const SELECTED = [10, 11, 4, 1, 2].map((id) => projects.find((p) => p.id === id))
+const SELECTED = [1, 2, 3, 5, 6].map((id) => projects.find((p) => p.id === id))
 const st = (p) => (p.status === 'ACTIVO' ? 'Activo' : 'Completado')
 const CAT_NAMES = { TODOS: 'Todos', DEVOPS: 'DevOps', 'BACKEND-API': 'Backend-api' }
 const cat = (c) => CAT_NAMES[c] || c.charAt(0) + c.slice(1).toLowerCase()
@@ -213,7 +213,7 @@ function Archive({ list, onOpen, bar }) {
       </div>
 
       <div className="more">
-        <a className="btn-o" href="https://github.com/alexis20010211" target="_blank" rel="noopener noreferrer"><FaGithub /> Ver más en GitHub <ArrowUR /></a>
+        <a className="btn-o" href="https://github.com/Veyqora-alexis" target="_blank" rel="noopener noreferrer"><FaGithub /> Ver más en GitHub <ArrowUR /></a>
       </div>
     </div>
   )

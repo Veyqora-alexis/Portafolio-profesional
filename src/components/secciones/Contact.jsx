@@ -11,7 +11,7 @@ const Plane = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" 
 const WORDS = ['Encendámosla.', 'Construyámosla.', 'Hablemos.', 'Empecemos.']
 const TOPICS = ['Web completa', 'API REST', 'Análisis de datos', 'Freelance', 'Trabajo full-time', 'Otro']
 const SOCIAL = [
-  { Ic: FaGithub, k: 'GitHub', v: '@alexis20010211', href: profile.github, c: '#F4F4F2' },
+  { Ic: FaGithub, k: 'GitHub', v: '@Veyqora-alexis', href: profile.github, c: '#F4F4F2' },
   { Ic: FaInstagram, k: 'Instagram', v: '@alexis_borjas_11', href: profile.instagram, c: '#E4405F', ig: true },
   { Ic: FaFacebook, k: 'Facebook', v: 'Perfil', href: profile.facebook, c: '#1877F2' },
   { Ic: FaWhatsapp, k: 'WhatsApp', v: profile.phone, href: profile.whatsapp, c: '#25D366' },

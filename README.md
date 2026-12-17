@@ -69,5 +69,5 @@ El repositorio está conectado a Vercel. Cada cambio que se sube a la rama `main
 
 ## Contacto
 
-- GitHub: [@alexis20010211](https://github.com/alexis20010211)
+- GitHub: [@Veyqora-alexis](https://github.com/Veyqora-alexis)
 - El correo, WhatsApp y redes están en la sección **Contacto** del portafolio.
