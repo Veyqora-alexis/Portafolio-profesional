@@ -9,7 +9,8 @@ import Tilt from '../ui/Tilt'
 
 const ease = [0.19, 1, 0.22, 1]
 const pad = (n) => String(n).padStart(2, '0')
-const SELECTED = [1, 2, 3, 5, 6].map((id) => projects.find((p) => p.id === id))
+// En "Todos" el carrusel muestra los 13 proyectos, en el orden de data.js
+const SELECTED = projects
 const st = (p) => (p.status === 'ACTIVO' ? 'Activo' : 'Completado')
 const CAT_NAMES = { TODOS: 'Todos', DEVOPS: 'DevOps', 'BACKEND-API': 'Backend-api' }
 const cat = (c) => CAT_NAMES[c] || c.charAt(0) + c.slice(1).toLowerCase()
@@ -154,7 +155,7 @@ function Reel({ items, onOpen, bar }) {
           ))}
           <div className="wk__ring" style={{ '--sub': (a + 1) / n }}>
             <svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="29" pathLength="1" /><circle className="wk__arc" cx="31" cy="31" r="29" pathLength="1" /></svg>
-            <span className="wk__roll" style={{ '--i': a }}>{SELECTED.map((x, i) => <span key={i}>{pad(i + 1)}</span>)}</span>
+            <span className="wk__roll" style={{ '--i': a }}>{SELECTED.map((x, i) => <span key={i} style={{ '--n': i }}>{pad(i + 1)}</span>)}</span>
           </div>
           {n > 1 && <div className="wk__dots" role="tablist" aria-label="Elegir proyecto">
               {SELECTED.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === a} aria-label={x.title} onClick={() => { if (i !== a) { setDir(i > a ? 'down' : 'up'); setA(i) } }} />)}
