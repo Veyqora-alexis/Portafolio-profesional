@@ -1,45 +1,529 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Andes Aventura · demo simulada</title><link rel="stylesheet" href="../_base/demo.css">
-<style>body{background:#0b1220}.stage{display:grid;place-items:center;padding:24px}.phone{width:340px;height:680px;border-radius:40px;background:#0a0a0a;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 2px #333}.scr{height:100%;border-radius:30px;overflow:hidden;background:#f6f7f9;color:#111;display:flex;flex-direction:column;position:relative}
-.top{background:#1b5e20;color:#fff;padding:22px 16px 14px}.top h2{margin:0;font-size:18px}.top small{opacity:.8}.body{flex:1;overflow:auto;padding:12px}.pk{background:#fff;border-radius:14px;margin-bottom:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}.pk .im{height:90px;display:flex;align-items:end;padding:8px;color:#fff;font-weight:800;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.5)}.pk .in{padding:8px 10px;font-size:12px;color:#444}
-.tabs{display:flex;border-top:1px solid #ddd;background:#fff}.tabs button{flex:1;border:0;background:none;padding:10px;font:600 12px system-ui;color:#666}.tabs button.on{color:#1b5e20}
-.f input{background:#fff;color:#111;border:1px solid #ccc;margin-bottom:8px}.b{width:100%;background:#1b5e20;color:#fff;border:0;border-radius:10px;padding:11px;font:700 14px system-ui;cursor:pointer}.st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}.side-note{max-width:320px;color:#9aa3b2;font-size:13px}</style></head>
-<body><div class="stage"><div class="phone"><div class="scr" id="s"></div></div><p class="side-note">App Android nativa (Kotlin + Firebase) mostrada aquí como simulación web. Inicia sesión con cualquier correo.</p></div>
-<script src="../_base/demo.js"></script><script>
-const PK = [
-  { id: 1, n: 'Camino Inca 4D/3N', p: 1890, c: 'linear-gradient(135deg,#2e7d32,#795548)', d: 'Trekking clásico hasta Machu Picchu.', pt: 'Plaza de Armas, Cusco', x: 46, y: 40 },
-  { id: 2, n: 'Montaña de 7 Colores', p: 180, c: 'linear-gradient(135deg,#e91e63,#ff9800,#3f51b5)', d: 'Full day a Vinicunca, 5200 m.', pt: 'Av. El Sol 520', x: 60, y: 62 },
-  { id: 3, n: 'Laguna Humantay', p: 150, c: 'linear-gradient(135deg,#00897b,#4fc3f7)', d: 'Lago turquesa al pie del Salkantay.', pt: 'Plaza San Francisco', x: 30, y: 55 },
-  { id: 4, n: 'Rafting río Urubamba', p: 220, c: 'linear-gradient(135deg,#1565c0,#26a69a)', d: 'Rápidos clase III con guías certificados.', pt: 'Terminal Cusco–Urubamba', x: 70, y: 30 },
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Andes Aventura · App Android (demo simulada)</title>
+<link rel="icon" href="img/logo_andes.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+:root{--verde:#1B5E20;--verde-osc:#003300;--verde-2:#2E7D32;--verde-claro:#C8E6C9;--naranja:#E65100;--naranja-claro:#FFE0B2;--fondo:#F6F7F2;--texto:#1C1B1F;--sec:#5F6368;--pend:#F9A825;--conf:#2E7D32;--fin:#546E7A}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;background:#16181b radial-gradient(circle at 30% 20%,#1f3a22 0,#16181b 60%);color:var(--texto);display:flex;align-items:center;justify-content:center;gap:40px;min-height:100vh}
+.side{color:#e8eae6;max-width:300px;font-size:14px;line-height:1.55}
+.side h1{font-size:22px;margin-bottom:8px}.side p{color:#b9beb7;margin-bottom:10px}.side b{color:#fff}
+.side .tag{display:inline-block;background:#E65100;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:12px}
+.phone{width:390px;height:min(844px,calc(100vh - 32px));background:#000;border-radius:46px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 2px #2b2d31 inset;position:relative;flex-shrink:0}
+.screen{width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative;background:var(--fondo)}
+@media (max-width:760px){body{display:block;background:#000}.side{display:none}.phone{width:100%;height:100vh;height:100dvh;border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}}
+.status{position:absolute;top:0;left:0;right:0;height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:500;z-index:50;color:#fff;pointer-events:none}
+.status.dark{color:var(--texto)}
+.status svg{width:15px;height:15px;fill:currentColor;margin-left:4px}
+.navbar{position:absolute;bottom:0;left:0;right:0;height:22px;display:flex;align-items:center;justify-content:center;z-index:50;pointer-events:none}
+.navbar i{width:120px;height:4px;border-radius:4px;background:rgba(0,0,0,.55)}
+.navbar.light i{background:rgba(255,255,255,.8)}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--fondo);animation:in .28s ease}
+.view.back{animation:inb .25s ease}
+@keyframes in{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes inb{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:28px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+svg.i{width:24px;height:24px;fill:currentColor;flex-shrink:0}
+/* toolbar */
+.toolbar{height:86px;padding:30px 8px 0;background:var(--verde);color:#fff;display:flex;align-items:center;gap:6px;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:5}
+.toolbar h2{font-size:20px;font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:none;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ib:active{background:rgba(255,255,255,.15)}
+/* splash */
+.splash{background:#0d2a10 url(img/img_montana_colores.jpg) center/cover;color:#fff;align-items:center;justify-content:center;text-align:center}
+.splash:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,40,22,.55),rgba(27,94,32,.82))}
+.splash>*{position:relative}
+.splash img{width:150px;animation:pop .7s ease}
+.splash .line{width:56px;height:3px;background:var(--naranja);border-radius:3px;margin:34px auto 18px}
+.splash .prog{position:absolute;bottom:52px;left:48px;right:48px;height:4px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden}
+.splash .prog i{display:block;height:100%;width:0;background:var(--naranja);animation:load 2s ease forwards}
+@keyframes load{to{width:100%}}@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+/* login */
+.loginh{background:linear-gradient(135deg,var(--verde-osc),var(--verde));color:#fff;text-align:center;padding:56px 20px 56px;flex-shrink:0}
+.loginh img{width:150px;animation:pop .6s ease}
+.loginh p{margin-top:24px;font-size:15px;opacity:.95;animation:fade .6s .25s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card-login{flex:1;background:var(--fondo);border-radius:32px 32px 0 0;margin-top:-28px;padding:28px 24px;animation:up .7s .15s cubic-bezier(.2,.8,.2,1) both;overflow-y:auto}
+@keyframes up{from{transform:translateY(220px);opacity:0}to{transform:none;opacity:1}}
+.card-login h1{font-size:27px;color:var(--verde);font-weight:700}
+.card-login .sub{color:var(--sec);font-size:14px;margin:4px 0 22px}
+.field{position:relative;margin-bottom:14px}
+.field .box{display:flex;align-items:center;gap:12px;border:1px solid #79747E;border-radius:14px;padding:0 14px;height:56px;background:#fff;transition:border .15s}
+.field .box:focus-within{border:2px solid var(--verde);padding:0 13px}
+.field.err .box{border:2px solid #B3261E;padding:0 13px}
+.field .box svg{color:var(--verde)}
+.field.err .box svg.lead{color:#B3261E}
+.field input,.field select,.field textarea{flex:1;border:0;outline:0;font:inherit;font-size:16px;background:none;color:var(--texto);min-width:0;height:100%}
+.field textarea{padding:16px 0;resize:none;height:110px}
+.field .box.ta{height:auto;align-items:flex-start}.field .box.ta svg{margin-top:16px}
+.field .msg{color:#B3261E;font-size:12px;margin:4px 0 0 16px;display:none}
+.field.err .msg{display:block}
+.field label{position:absolute;left:50px;top:-8px;background:#fff;padding:0 4px;font-size:12px;color:var(--verde);display:none}
+.btn{height:52px;border:0;border-radius:16px;font:inherit;font-size:16px;font-weight:700;color:#fff;background:var(--naranja);width:100%;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.15);position:relative}
+.btn svg.i{position:absolute;left:22px;width:22px;height:22px}
+.btn:active{filter:brightness(.92)}.btn:disabled{opacity:.6}
+.btn.verde{background:var(--verde)}
+.btn.out{background:#fff;color:var(--verde);border:1.5px solid var(--verde);box-shadow:none}
+.link{display:block;text-align:center;color:var(--verde);font-weight:600;font-size:14px;margin-top:22px;cursor:pointer;background:none;border:0;width:100%;font-family:inherit}
+.demo-enter{margin-top:22px;border-top:1px dashed #cfd3c9;padding-top:18px;text-align:center}
+.demo-enter small{display:block;color:var(--sec);font-size:12px;margin-bottom:8px}
+/* home */
+.homeh{background:linear-gradient(180deg,var(--verde),var(--verde-2));color:#fff;padding:22px 22px 70px;border-radius:0 0 32px 32px;display:flex;align-items:center;gap:12px}
+.homeh .t{flex:1}.homeh .s{font-size:14px;opacity:.85}.homeh .n{font-size:28px;font-weight:700;margin:2px 0}.homeh .e{font-size:14px;opacity:.85}
+.avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.stats{margin:-48px 18px 0;background:#fff;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;align-items:center;padding:16px 6px;position:relative}
+.stats div{flex:1;text-align:center}.stats b{display:block;font-size:28px;color:var(--verde)}.stats div:nth-child(3) b{color:var(--pend)}.stats div:nth-child(5) b{color:var(--conf)}
+.stats span{font-size:12px;color:var(--sec)}.stats hr{width:1px;height:36px;background:var(--verde-claro);border:0}
+.sect{font-size:18px;font-weight:700;margin:24px 20px 12px;display:flex;justify-content:space-between;align-items:center}
+.sect a{font-size:14px;color:var(--naranja);cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px}
+.qa{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer;transition:transform .12s}
+.qa:active{transform:scale(.97)}
+.qa .c{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.qa .c.v{background:var(--verde-claro);color:var(--verde)}.qa .c.n{background:var(--naranja-claro);color:var(--naranja)}
+.qa b{display:block;font-size:16px}.qa span{font-size:12px;color:var(--sec)}
+.hlist{display:flex;gap:14px;overflow-x:auto;padding:2px 18px 8px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.hlist::-webkit-scrollbar{display:none}
+.dest{flex:0 0 220px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;scroll-snap-align:start}
+.dest .im{height:120px;background:center/cover;position:relative}
+.dest .chip{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.dest .b{padding:12px 14px}.dest h4{font-size:17px}.dest p{font-size:13px;color:var(--sec);margin:2px 0 6px}.dest .p{font-size:18px;font-weight:700;color:var(--naranja)}
+/* drawer */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:300px;background:#fff;z-index:21;transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);border-radius:0 22px 22px 0;overflow:hidden;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .hd{background:linear-gradient(135deg,var(--verde-osc),var(--verde));color:#fff;padding:52px 22px 22px}
+.drawer .hd img{width:54px;margin-bottom:12px}.drawer .hd b{display:block;font-size:18px}.drawer .hd span{font-size:13px;opacity:.85}
+.drawer nav{padding:10px 12px;flex:1}
+.drawer nav a{display:flex;align-items:center;gap:18px;padding:0 16px;height:52px;border-radius:26px;color:#444;font-weight:500;font-size:15px;cursor:pointer}
+.drawer nav a.on{background:var(--verde-claro);color:var(--verde)}
+.drawer nav hr{border:0;border-top:1px solid #e6e8e0;margin:8px 0}
+/* lists */
+.pad{padding:16px}
+.pk{background:#fff;border-radius:16px;padding:12px;display:flex;gap:14px;align-items:center;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);cursor:pointer}
+.pk .im{width:88px;height:88px;border-radius:12px;background:center/cover;flex-shrink:0}
+.pk h4{font-size:17px;font-weight:500}.pk p{color:var(--sec);font-size:14px;margin:3px 0}.pk b{color:var(--verde);font-size:14px}
+.rv{background:#fff;border-radius:20px;display:flex;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);cursor:pointer}
+.rv .bar{width:6px;flex-shrink:0}
+.rv .b{flex:1;padding:14px}
+.rv .top{display:flex;align-items:center;gap:12px}
+.ini{width:44px;height:44px;border-radius:50%;background:var(--verde-claro);color:var(--verde);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0}
+.rv h4{font-size:17px}.rv p{font-size:14px;color:var(--sec)}
+.estado{font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;color:#fff;margin-left:auto}
+.rv .bot{display:flex;align-items:center;gap:6px;border-top:1px solid #00000014;margin-top:12px;padding-top:10px;font-size:13px;color:var(--sec)}
+.rv .bot svg{width:16px;height:16px;color:var(--verde)}.rv .bot span{margin-right:14px}
+.fab{position:absolute;right:20px;bottom:34px;width:56px;height:56px;border-radius:16px;background:var(--naranja);color:#fff;border:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.3);cursor:pointer;z-index:6}
+/* detalle paquete */
+.hero-img{height:220px;background:center/cover;flex-shrink:0}
+.sheet{background:var(--fondo);border-radius:28px 28px 0 0;margin-top:-28px;position:relative;padding:24px 20px}
+.sheet h1{font-size:26px;font-weight:500}.sheet .d{color:var(--sec);font-size:15px;margin:2px 0 16px;display:flex;align-items:center;gap:4px}
+.two{display:flex;gap:12px}
+.mini{flex:1;background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.mini svg{width:22px;height:22px;color:var(--naranja)}.mini span{display:block;font-size:12px;color:var(--sec);margin-top:6px}.mini b{font-size:15px}
+.h3{font-size:16px;font-weight:700;margin:20px 0 8px}
+.txt{font-size:15px;color:#444;line-height:1.5}
+.pe{background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.pe svg{color:var(--naranja)}.pe span{flex:1;font-size:14px}
+.sbtn{border:0;background:var(--verde-claro);color:var(--verde);border-radius:20px;padding:8px 14px;font:inherit;font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.sbtn svg{width:18px;height:18px;color:var(--verde)}
+.bottombar{background:#fff;padding:12px 16px 28px;flex-shrink:0;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+/* detalle reserva / salarios hero */
+.hero{background:linear-gradient(135deg,var(--verde-osc),var(--verde));color:#fff;border-radius:24px;margin:16px;padding:20px}
+.hero .row{display:flex;align-items:center;justify-content:space-between}
+.hero h2{font-size:22px}.hero small{display:block;font-size:12px;opacity:.8;margin-top:14px}.hero .big{font-size:20px;font-weight:700}
+.card{background:#fff;border-radius:20px;margin:0 16px 12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.two.m{margin:0 16px 12px}.two.m .mini{border-radius:20px}
+.cl{display:flex;align-items:center;gap:12px}.cl .ini{width:48px;height:48px;font-size:20px}
+.cl small{font-size:12px;color:var(--sec)}.cl b{display:block;font-size:17px}.cl span{font-size:14px;color:var(--sec)}
+.call{width:44px;height:44px;border-radius:50%;background:var(--verde-claro);color:var(--verde);border:0;display:flex;align-items:center;justify-content:center;margin-left:auto;cursor:pointer}
+.formsec{font-size:14px;font-weight:700;color:var(--verde);margin:6px 0 12px;text-transform:uppercase;letter-spacing:.5px}
+/* map */
+#map{flex:1;background:#dfe7dc}
+.mapcard{position:absolute;left:12px;right:12px;bottom:30px;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 4px 12px rgba(0,0,0,.2);font-size:14px;z-index:500;padding-right:80px;line-height:1.45}
+.mapfab{position:absolute;right:20px;bottom:44px;z-index:600;width:56px;height:56px;border-radius:16px;background:var(--verde);color:#fff;border:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.3);cursor:pointer}
+/* dialog + toast */
+.dlg-scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:28px;animation:fade .15s}
+.dlg{background:#fff;border-radius:28px;padding:24px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.dlg h3{font-size:22px;font-weight:500;margin-bottom:14px}.dlg p{color:#444;font-size:14px;line-height:1.5;white-space:pre-line}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.dlg .acts button{border:0;background:none;color:var(--verde);font:inherit;font-weight:600;font-size:14px;padding:10px 14px;border-radius:20px;cursor:pointer}
+.dlg .opt{padding:14px 4px;font-size:16px;cursor:pointer;border-radius:8px}.dlg .opt:hover{background:#f2f4ef}
+.toast{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:#323232;color:#fff;font-size:14px;padding:12px 18px;border-radius:22px;z-index:90;max-width:85%;text-align:center;animation:fade .2s}
+.res{display:none}.res.on{display:block;animation:up .4s ease}
+.neto{background:linear-gradient(135deg,var(--verde-osc),var(--verde));color:#fff;border-radius:16px;padding:16px;margin-top:14px;font-size:20px;font-weight:700;text-align:center}
+.det{font-size:15px;line-height:1.9;margin-top:12px;border-top:1px solid #E6E8E0;padding-top:12px}
+.det div{display:flex;justify-content:space-between}.det .neg{color:#B3261E}
+.ncard{background:#fff;border-radius:20px;padding:18px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.ncard h4{display:flex;align-items:center;gap:10px;color:var(--verde);font-size:16px;margin-bottom:6px}
+.ncard p{font-size:14px;color:#444;line-height:1.5}
+.cinfo{display:flex;align-items:center;gap:14px;padding:10px 0}.cinfo .c{width:42px;height:42px;border-radius:50%;background:var(--naranja-claro);color:var(--naranja);display:flex;align-items:center;justify-content:center}
+.cinfo small{display:block;font-size:12px;color:var(--sec)}.cinfo b{font-size:15px}
+.banner{position:fixed;right:16px;bottom:16px;z-index:999;background:#1F2023;color:#eee;font:13px system-ui,sans-serif;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.banner b{color:#fff}.banner button{border:0;border-radius:999px;font:inherit;font-weight:700;padding:6px 12px;cursor:pointer}
+.banner .go{background:#E65100;color:#fff}.banner .rs{background:#333;color:#ddd}.banner .x{background:none;color:#aaa;padding:4px}
+@media (max-width:760px){.banner{left:8px;right:8px;bottom:auto;top:8px;justify-content:space-between;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="side">
+  <span class="tag">Demo simulada · datos de ejemplo</span>
+  <h1>Andes Aventura · App Android</h1>
+  <p>Réplica web de la app nativa (Kotlin + Material 3 + Firebase + Google Maps) con sus pantallas, colores, textos e imágenes reales.</p>
+  <p>Aquí <b>Firebase se simula</b> en tu navegador: puedes registrarte, iniciar sesión, crear reservas, cambiar su estado y calcular salarios. Nada sale de tu equipo.</p>
+  <p>¿Sin ganas de registrarte? Usa <b>Entrar a la demo</b> en la pantalla de login.</p>
+</div>
+<div class="phone"><div class="screen" id="screen">
+  <div class="status" id="status"><span id="clock">9:41</span><span><svg viewBox="0 0 24 24"><path d="M2 22h20V2z" opacity=".9"/></svg><svg viewBox="0 0 24 24"><path d="M12 21l3.6-4.8A6 6 0 0 0 12 15a6 6 0 0 0-3.6 1.2zM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9a15 15 0 0 1 18 0l1.8-2.4A18 18 0 0 0 12 3zm0 6a12 12 0 0 0-7.2 2.4l1.8 2.4A9 9 0 0 1 12 12a9 9 0 0 1 5.4 1.8l1.8-2.4A12 12 0 0 0 12 9z"/></svg><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="21" y="10" width="2" height="4" rx="1"/></svg></span></div>
+  <div id="root"></div>
+  <div class="navbar" id="navbar"><i></i></div>
+</div></div>
+<div class="banner" id="banner"><span><b>Demo simulada</b> · datos ficticios</span><button class="go" id="bGo">Entrar a la demo →</button><button class="rs" id="bRs" title="Borra los datos guardados">Reiniciar</button><button class="x" id="bX">✕</button></div>
+
+<script src="leaflet/leaflet.js"></script>
+<script>
+/* ---------- datos reales del repositorio (Repositorios.kt) ---------- */
+const PAQUETES = [
+  {id:1,nombre:'Camino Inca',destino:'Machu Picchu, Cusco',descripcion:'Trekking clásico de 4 días por senderos incas hasta la ciudadela de Machu Picchu.',duracion:'4 días / 3 noches',precio:1850,puntoEncuentro:'Plaza de Armas del Cusco',lat:-13.5167,lng:-71.9781,img:'img_camino_inca'},
+  {id:2,nombre:'Montaña de 7 Colores',destino:'Vinicunca, Cusco',descripcion:'Caminata de alta montaña hasta los 5 200 m.s.n.m. con vistas al nevado Ausangate.',duracion:'1 día',precio:180,puntoEncuentro:'Plaza San Francisco, Cusco',lat:-13.5186,lng:-71.9806,img:'img_montana_colores'},
+  {id:3,nombre:'Cañón del Colca',destino:'Chivay, Arequipa',descripcion:'Recorrido por uno de los cañones más profundos del mundo y avistamiento de cóndores.',duracion:'2 días / 1 noche',precio:420,puntoEncuentro:'Plaza de Armas de Arequipa',lat:-16.3989,lng:-71.537,img:'img_canon_colca'},
+  {id:4,nombre:'Sandboarding Huacachina',destino:'Huacachina, Ica',descripcion:'Tubulares en las dunas del desierto y sandboarding al atardecer en el oasis.',duracion:'1 día',precio:150,puntoEncuentro:'Plaza de Armas de Ica',lat:-14.0639,lng:-75.7292,img:'img_huacachina'},
+  {id:5,nombre:'Laguna 69',destino:'Huascarán, Áncash',descripcion:'Caminata en la Cordillera Blanca hasta la laguna turquesa al pie del Chacraraju.',duracion:'1 día',precio:120,puntoEncuentro:'Plaza de Armas de Huaraz',lat:-9.5277,lng:-77.5287,img:'img_laguna_69'},
+  {id:6,nombre:'Canotaje en Lunahuaná',destino:'Lunahuaná, Lima',descripcion:'Descenso en balsa por los rápidos del río Cañete con guías certificados.',duracion:'1 día',precio:95,puntoEncuentro:'Plaza de Armas de Lunahuaná',lat:-12.9614,lng:-76.1408,img:'img_lunahuana'},
 ]
-const user = store('andes-user', null), res = store('andes-res', [])
-const S = $('#s')
-const stc = { Pendiente: '#fff3cd;color:#8a6d00', Confirmada: '#d1fae5;color:#065f46', Cancelada: '#fee2e2;color:#991b1b' }
-function login() {
-  S.innerHTML = `<div class="top" style="padding:60px 20px 30px"><h2>Andes Aventura</h2><small>Turismo de aventura en Cusco</small></div><div class="body f"><p style="font-weight:700">Iniciar sesión</p><input id="em" placeholder="Correo" value="cliente@correo.com"><input type="password" placeholder="Contraseña" value="••••••"><button class="b" id="go">Entrar</button><p style="font-size:11px;color:#777">Autenticación con Firebase (simulada)</p></div>`
-  $('#go').onclick = () => { user.set({ em: $('#em').value }); home('pk') }
+const TRABAJADORES = [
+  {nombre:'Miguel Huamán',cargo:'Guía de alta montaña',base:2800,bono:400},
+  {nombre:'Rosa Condori',cargo:'Guía bilingüe',base:2500,bono:300},
+  {nombre:'Jorge Salas',cargo:'Conductor',base:1800,bono:150},
+  {nombre:'Valeria Ríos',cargo:'Ejecutiva de reservas',base:2200,bono:200},
+  {nombre:'Diego Paredes',cargo:'Administrador',base:3500,bono:500},
+]
+const TASA_AFP = 0.13, PAGO_HORA_EXTRA = 15
+const SEED_RESERVAS = [
+  {id:1,cliente:'Lucía Quispe',telefono:'984123456',destino:'Camino Inca',fecha:'15/11/2026',personas:2,estado:'CONFIRMADO',pe:'Plaza de Armas del Cusco',lat:-13.5167,lng:-71.9781},
+  {id:2,cliente:'Carlos Mendoza',telefono:'987654321',destino:'Sandboarding Huacachina',fecha:'20/11/2026',personas:4,estado:'PENDIENTE',pe:'Plaza de Armas de Ica',lat:-14.0639,lng:-75.7292},
+  {id:3,cliente:'Ana Torres',telefono:'912345678',destino:'Laguna 69',fecha:'02/10/2026',personas:1,estado:'FINALIZADO',pe:'Plaza de Armas de Huaraz',lat:-9.5277,lng:-77.5287},
+]
+const COLOR_ESTADO = {PENDIENTE:'var(--pend)',CONFIRMADO:'var(--conf)',FINALIZADO:'var(--fin)'}
+
+/* ---------- "Firebase" simulado en localStorage ---------- */
+const K = {users:'andes-demo-users',session:'andes-demo-session',reservas:'andes-demo-reservas',contactos:'andes-demo-contactos'}
+const load = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch(e) { return d } }
+const save = (k,v) => localStorage.setItem(k, JSON.stringify(v))
+const DEMO_USER = {nombre:'Viajero Demo',correo:'demo@andesaventura.pe',telefono:'999888777',clave:'andes2026'}
+const users = () => load(K.users, [DEMO_USER])
+const reservas = () => load(K.reservas, SEED_RESERVAS)
+const session = () => load(K.session, null)
+const fakeNet = () => new Promise(r => setTimeout(r, 450 + Math.random()*350))
+const Auth = {
+  async signIn(correo, clave){ await fakeNet(); const u = users().find(x => x.correo.toLowerCase()===correo.toLowerCase() && x.clave===clave); if(!u) throw new Error('The supplied auth credential is incorrect, malformed or has expired.'); save(K.session,{nombre:u.nombre,correo:u.correo}); return u },
+  async create(d){ await fakeNet(); const us = users(); if(us.some(x => x.correo.toLowerCase()===d.correo.toLowerCase())) throw new Error('The email address is already in use by another account.'); us.push(d); save(K.users,us); save(K.session,{nombre:d.nombre,correo:d.correo}) },
+  signOut(){ localStorage.removeItem(K.session) },
 }
-function home(tab) {
-  S.innerHTML = `<div class="top"><h2>${tab === 'pk' ? 'Paquetes' : 'Mis reservas'}</h2><small>${esc(user.get().em)}</small></div><div class="body" id="b"></div><div class="tabs"><button data-t="pk" class="${tab === 'pk' ? 'on' : ''}">🏔️ Paquetes</button><button data-t="rs" class="${tab === 'rs' ? 'on' : ''}">📋 Reservas</button><button data-t="out">↩ Salir</button></div>`
-  $('.tabs').onclick = (e) => { const t = e.target.dataset.t; if (t === 'out') { user.set(null); login() } else if (t) home(t) }
-  const b = $('#b')
-  if (tab === 'pk') {
-    b.innerHTML = PK.map((p) => `<div class="pk" data-id="${p.id}"><div class="im" style="background:${p.c}">${p.n}</div><div class="in">${p.d}<br><b>S/ ${p.p}</b> por persona</div></div>`).join('')
-    b.onclick = (e) => { const c = e.target.closest('.pk'); if (c) detail(PK.find((p) => p.id == c.dataset.id)) }
-  } else {
-    const R = res.get()
-    b.innerHTML = R.length ? R.map((r, i) => `<div class="pk" style="cursor:default"><div class="in"><b style="font-size:14px;color:#111">${r.n}</b><br>${r.f} · ${r.pax} persona(s)<br><span class="st" style="background:${stc[r.st]}">${r.st}</span><div style="margin-top:8px;display:flex;gap:6px">${r.st === 'Pendiente' ? `<button class="b" style="padding:6px" data-c="${i}">Confirmar</button>` : ''}${r.st !== 'Cancelada' ? `<button class="b" style="padding:6px;background:#b91c1c" data-x="${i}">Cancelar</button>` : ''}</div></div></div>`).join('') : '<p style="color:#777">Aún no tienes reservas.</p>'
-    b.onclick = (e) => {
-      const c = e.target.dataset.c, x = e.target.dataset.x
-      if (c != null || x != null) { const R2 = res.get(); R2[c ?? x].st = c != null ? 'Confirmada' : 'Cancelada'; res.set(R2); toast('Estado actualizado'); home('rs') }
+
+/* ---------- iconos (pathData de res/drawable) ---------- */
+const P = {
+  menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z', back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  terrain:'M14,6l-3.75,5 2.85,3.8 -1.6,1.2C9.81,13.75 7,10 7,10l-6,8h22L14,6z',
+  list:'M3,13h2v-2H3v2zM3,17h2v-2H3v2zM3,9h2V7H3v2zM7,13h14v-2H7v2zM7,17h14v-2H7v2zM7,7v2h14V7H7z',
+  map:'M20.5,3l-0.16,0.03L15,5.1 9,3 3.36,4.9c-0.21,0.07 -0.36,0.25 -0.36,0.48V20.5c0,0.28 0.22,0.5 0.5,0.5l0.16,-0.03L9,18.9l6,2.1 5.64,-1.9c0.21,-0.07 0.36,-0.25 0.36,-0.48V3.5c0,-0.28 -0.22,-0.5 -0.5,-0.5zM15,19l-6,-2.11V5l6,2.11V19z',
+  money:'M11.8,10.9c-2.27,-0.59 -3,-1.2 -3,-2.15 0,-1.09 1.01,-1.85 2.7,-1.85 1.78,0 2.44,0.85 2.5,2.1h2.21c-0.07,-1.72 -1.12,-3.3 -3.21,-3.81V3h-3v2.16c-1.94,0.42 -3.5,1.68 -3.5,3.610 0,2.31 1.91,3.46 4.7,4.13 2.5,0.6 3,1.48 3,2.41 0,0.69 -0.49,1.79 -2.7,1.79 -2.06,0 -2.870,-0.92 -2.98,-2.1h-2.2c0.12,2.19 1.76,3.42 3.68,3.83V21h3v-2.15c1.95,-0.37 3.5,-1.5 3.5,-3.55 0,-2.84 -2.43,-3.81 -4.7,-4.4z',
+  home:'M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z',
+  info:'M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-6h2v6zM13,9h-2L11,7h2v2z',
+  phone:'M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24 1.12,0.37 2.33,0.57 3.57,0.57 0.55,0 1,0.45 1,1V20c0,0.55 -0.45,1 -1,1 -9.39,0 -17,-7.61 -17,-17 0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z',
+  login:'M11,7L9.6,8.4l2.6,2.6H2v2h10.2l-2.6,2.6L11,17l5,-5L11,7zM20,19h-8v2h8c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2h-8v2h8V19z',
+  logout:'M17,7l-1.41,1.41L18.17,11H8v2h10.17l-2.58,2.58L17,17l5,-5zM4,5h8V3H4c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h8v-2H4V5z',
+  calendar:'M17,12h-5v5h5v-5zM16,1v2H8V1H6v2H5c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2h-1V1h-2zM19,19H5V8h14v11z',
+  group:'M16,11c1.66,0 2.99,-1.34 2.99,-3S17.66,5 16,5c-1.66,0 -3,1.34 -3,3s1.34,3 3,3zM8,11c1.66,0 2.99,-1.34 2.99,-3S9.66,5 8,5C6.34,5 5,6.34 5,8s1.34,3 3,3zM8,13c-2.33,0 -7,1.17 -7,3.5V19h14v-2.5c0,-2.33 -4.67,-3.5 -7,-3.5zM16,13c-0.29,0 -0.62,0.02 -0.97,0.05 1.16,0.84 1.97,1.97 1.97,3.45V19h6v-2.5c0,-2.33 -4.67,-3.5 -7,-3.5z',
+  place:'M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z',
+  schedule:'M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.990,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z',
+  person:'M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z',
+  email:'M20,4H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM20,8l-8,5 -8,-5V6l8,5 8,-5v2z',
+  lock:'M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM12,17c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2z',
+  work:'M20,6h-4V4c0,-1.11 -0.89,-2 -2,-2h-4c-1.11,0 -2,0.89 -2,2v2H4c-1.11,0 -1.99,0.89 -1.99,2L2,19c0,1.11 0.89,2 2,2h16c1.11,0 2,-0.89 2,-2V8c0,-1.11 -0.89,-2 -2,-2zM14,6h-4V4h4v2z',
+  add:'M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z', send:'M2.01,21L23,12 2.01,3 2,10l15,2 -15,2z',
+  myloc:'M12,8c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4zM20.94,11c-0.46,-4.17 -3.77,-7.48 -7.94,-7.94V1h-2v2.06C6.83,3.52 3.52,6.83 3.06,11H1v2h2.06c0.46,4.17 3.77,7.48 7.94,7.94V23h2v-2.06c4.17,-0.46 7.48,-3.77 7.94,-7.94H23v-2h-2.06zM12,19c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z',
+  eye:'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+  down:'M7 10l5 5 5-5z',
+}
+const ic = (n, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const soles = n => 'S/ ' + Number(n).toFixed(2)
+const $ = (s, el=document) => el.querySelector(s)
+const root = $('#root')
+
+/* ---------- navegación tipo Activity stack ---------- */
+let stack = [], drawerSel = 'inicio'
+function go(name, arg, {replace=false, clear=false}={}){ if(clear) stack=[]; else if(replace) stack.pop(); stack.push({name,arg}); render() }
+function back(){ if(stack.length>1){ stack.pop(); render(true) } }
+function render(isBack){
+  const {name,arg} = stack[stack.length-1]
+  root.innerHTML = ''
+  const v = SCREENS[name](arg)
+  v.classList.add('view'); if(isBack) v.classList.add('back')
+  root.appendChild(v)
+  const dark = ['splash','login','registro'].includes(name)
+  $('#status').classList.toggle('dark', false)
+  $('#navbar').classList.toggle('light', name==='splash')
+  v.querySelectorAll('[data-back]').forEach(b => b.onclick = back)
+  v._after && v._after()
+}
+function el(html){ const t=document.createElement('div'); t.innerHTML=html.trim(); return t.firstChild }
+function toolbar(title, conRetroceso=true, extra=''){ return `<div class="toolbar">${conRetroceso?`<button class="ib" data-back aria-label="Atrás">${ic('back')}</button>`:`<button class="ib" id="btnMenu" aria-label="Abrir menú">${ic('menu')}</button>`}<h2>${esc(title)}</h2>${extra}</div>` }
+function toast(msg){ document.querySelectorAll('.toast').forEach(t=>t.remove()); const t=el(`<div class="toast">${esc(msg)}</div>`); $('#screen').appendChild(t); setTimeout(()=>t.remove(), 2800) }
+function dialog({title, msg='', items, ok='Aceptar', cancel, onOk, onItem}){
+  const d = el(`<div class="dlg-scrim"><div class="dlg"><h3>${esc(title)}</h3>${msg?`<p>${esc(msg)}</p>`:''}${items?items.map((x,i)=>`<div class="opt" data-i="${i}">${esc(x)}</div>`).join(''):''}<div class="acts">${cancel?`<button data-c>${esc(cancel)}</button>`:''}${items?'':`<button data-o>${esc(ok)}</button>`}</div></div></div>`)
+  $('#screen').appendChild(d)
+  d.onclick = e => { if(e.target===d) d.remove() }
+  d.querySelector('[data-c]')?.addEventListener('click', ()=>d.remove())
+  d.querySelector('[data-o]')?.addEventListener('click', ()=>{ d.remove(); onOk && onOk() })
+  d.querySelectorAll('.opt').forEach(o => o.onclick = ()=>{ d.remove(); onItem(+o.dataset.i) })
+}
+function field({id, hint, icon, type='text', value='', trailing='', ta=false, select, ro=false}){
+  const input = ta ? `<textarea id="${id}" placeholder="${esc(hint)}"></textarea>`
+    : select ? `<select id="${id}"><option value="">${esc(hint)}</option>${select.map((o,i)=>`<option value="${i}">${esc(o)}</option>`).join('')}</select>`
+    : `<input id="${id}" type="${type}" placeholder="${esc(hint)}" value="${esc(value)}" ${ro?'readonly':''} autocomplete="off">`
+  return `<div class="field" data-f="${id}"><div class="box${ta?' ta':''}">${ic(icon,'i lead')}${input}${trailing}</div><div class="msg"></div></div>`
+}
+function setErr(v, id, msg){ const f=v.querySelector(`[data-f="${id}"]`); f.classList.toggle('err', !!msg); f.querySelector('.msg').textContent = msg||''; return !msg }
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/* ---------- pantallas ---------- */
+const SCREENS = {
+  splash(){
+    const v = el(`<div class="splash"><img src="img/logo_andes.png" alt="Andes Aventura"><div class="line"></div><p style="font-size:15px">Vive la aventura en el corazón de los Andes</p><div class="prog"><i></i></div></div>`)
+    v._after = () => setTimeout(()=> go(session() ? 'main' : 'login', null, {clear:true}), 2000)
+    return v
+  },
+  login(){
+    const v = el(`<div style="background:var(--fondo)"><div class="loginh"><img src="img/logo_andes.png" alt="Andes Aventura"><p>Vive la aventura en el corazón de los Andes</p></div>
+      <div class="card-login"><h1>¡Bienvenido!</h1><div class="sub">Inicia sesión para ver y gestionar tus reservas</div>
+      ${field({id:'etCorreo',hint:'Correo de usuario',icon:'email',type:'email'})}
+      ${field({id:'etPassword',hint:'Contraseña',icon:'lock',type:'password',trailing:`<button class="ib" id="eye" style="width:36px;height:36px;color:#444">${ic('eye')}</button>`})}
+      <button class="btn" id="btnIngresar" style="margin-top:14px">${ic('login')}Ingresar</button>
+      <button class="link" id="btnIrRegistro">¿No tienes cuenta? Regístrate</button>
+      <div class="demo-enter"><small>¿Solo quieres mirar? Entra sin credenciales con datos de ejemplo.</small><button class="btn out" id="btnDemo">Entrar a la demo →</button></div></div></div>`)
+    v.querySelector('#eye').onclick = () => { const p=v.querySelector('#etPassword'); p.type = p.type==='password'?'text':'password' }
+    v.querySelector('#btnIrRegistro').onclick = () => go('registro')
+    v.querySelector('#btnDemo').onclick = enterDemo
+    const ingresar = async () => {
+      const correo = v.querySelector('#etCorreo').value.trim(), clave = v.querySelector('#etPassword').value
+      setErr(v,'etCorreo'); setErr(v,'etPassword')
+      if(!correo) return setErr(v,'etCorreo','Ingrese su correo')
+      if(!EMAIL.test(correo)) return setErr(v,'etCorreo','Correo no válido')
+      if(clave.length<6) return setErr(v,'etPassword','Mínimo 6 caracteres')
+      const b = v.querySelector('#btnIngresar'); b.disabled = true
+      try { await Auth.signIn(correo, clave); go('main', null, {clear:true}) }
+      catch(e){ b.disabled=false; setErr(v,'etPassword','Usuario o contraseña incorrectos'); toast(e.message) }
     }
-  }
+    v.querySelector('#btnIngresar').onclick = ingresar
+    v.addEventListener('keydown', e => { if(e.key==='Enter') ingresar() })
+    return v
+  },
+  registro(){
+    const v = el(`<div style="background:var(--fondo)"><div class="loginh" style="padding:56px 20px 50px"><img src="img/logo_andes_blanco.png" style="width:74px" alt=""></div>
+      <div class="card-login"><h1>Crear cuenta</h1><div class="sub">Regístrate para gestionar tus reservas</div>
+      ${field({id:'etNombre',hint:'Nombre completo',icon:'person'})}${field({id:'etCorreo',hint:'Correo electrónico',icon:'email',type:'email'})}
+      ${field({id:'etTelefono',hint:'Celular',icon:'phone',type:'tel'})}${field({id:'etPassword',hint:'Contraseña',icon:'lock',type:'password'})}
+      ${field({id:'etConfirmar',hint:'Confirmar contraseña',icon:'lock',type:'password'})}
+      <button class="btn" id="btnRegistrar" style="margin-top:8px">${ic('add')}Registrarme</button>
+      <button class="link" data-back>¿Ya tienes cuenta? Inicia sesión</button></div></div>`)
+    v.querySelector('#btnRegistrar').onclick = async () => {
+      const g = id => v.querySelector('#'+id).value.trim()
+      const nombre=g('etNombre'), correo=g('etCorreo'), telefono=g('etTelefono'), clave=v.querySelector('#etPassword').value, conf=v.querySelector('#etConfirmar').value
+      const ok = [setErr(v,'etNombre', nombre.length<3?'Ingrese su nombre completo':''), setErr(v,'etCorreo', !EMAIL.test(correo)?'Correo no válido':''),
+        setErr(v,'etTelefono', !/^9\d{8}$/.test(telefono)?'Celular de 9 dígitos que empiece en 9':''), setErr(v,'etPassword', clave.length<6?'Mínimo 6 caracteres':''),
+        setErr(v,'etConfirmar', conf!==clave?'Las contraseñas no coinciden':'')].every(Boolean)
+      if(!ok) return
+      const b=v.querySelector('#btnRegistrar'); b.disabled=true
+      try { await Auth.create({nombre,correo,telefono,clave}); toast(`Cuenta creada. ¡Bienvenido, ${nombre}!`); go('main',null,{clear:true}) }
+      catch(e){ b.disabled=false; toast('No se pudo registrar: '+e.message) }
+    }
+    return v
+  },
+  main(){
+    const titles = {inicio:'Inicio',nosotros:'Nosotros',contactos:'Contactos',login:'Login'}
+    const v = el(`<div>${toolbar(titles[drawerSel], false)}<div class="scroll" id="contenedor"></div>
+      <div class="scrim" id="scrim"></div>
+      <div class="drawer" id="drawer"><div class="hd"><img src="img/logo_andes_blanco.png" alt=""><b>Andes Aventura</b><span>Andes Aventura Tours S.A.C.</span></div>
+      <nav>${[['inicio','home','Inicio'],['nosotros','info','Nosotros'],['contactos','phone','Contactos'],['login','login','Login']].map(([k,i,t])=>`<a data-nav="${k}" class="${k===drawerSel?'on':''}">${ic(i)}${t}</a>`).join('')}<hr><a data-nav="salir">${ic('logout')}Cerrar sesión</a></nav></div></div>`)
+    const dr = v.querySelector('#drawer'), sc = v.querySelector('#scrim')
+    const toggle = on => { dr.classList.toggle('on',on); sc.classList.toggle('on',on) }
+    v.querySelector('#btnMenu').onclick = () => toggle(true); sc.onclick = () => toggle(false)
+    v.querySelectorAll('[data-nav]').forEach(a => a.onclick = () => {
+      if(a.dataset.nav==='salir'){ dialog({title:'Cerrar sesión',msg:'¿Deseas cerrar tu sesión?',cancel:'Cancelar',ok:'Cerrar sesión',onOk(){ Auth.signOut(); drawerSel='inicio'; go('login',null,{clear:true}) }}); return }
+      drawerSel = a.dataset.nav; toggle(false); setTimeout(()=>render(), 180)
+    })
+    v._after = () => FRAGMENTS[drawerSel](v.querySelector('#contenedor'))
+    return v
+  },
+  paquetes(){
+    const v = el(`<div>${toolbar('Paquetes turísticos')}<div class="scroll pad">${PAQUETES.map(p=>`<div class="pk" data-id="${p.id}"><div class="im" style="background-image:url(img/${p.img}.jpg)"></div><div><h4>${esc(p.nombre)}</h4><p>${esc(p.destino)}</p><b>${soles(p.precio)} · ${esc(p.duracion)}</b></div></div>`).join('')}</div></div>`)
+    v.querySelectorAll('.pk').forEach(c => c.onclick = () => go('paquete', +c.dataset.id))
+    return v
+  },
+  paquete(id){
+    const p = PAQUETES.find(x=>x.id===id)
+    const v = el(`<div>${toolbar(p.nombre)}<div class="scroll" style="padding-bottom:0"><div class="hero-img" style="background-image:url(img/${p.img}.jpg)"></div>
+      <div class="sheet"><h1>${esc(p.nombre)}</h1><div class="d">${ic('place','i" style="width:16px;height:16px;color:var(--naranja)')}${esc(p.destino)}</div>
+      <div class="two"><div class="mini">${ic('schedule')}<span>Duración</span><b>${esc(p.duracion)}</b></div><div class="mini">${ic('money')}<span>Precio por persona</span><b>${soles(p.precio)}</b></div></div>
+      <div class="h3">Sobre esta aventura</div><div class="txt">${esc(p.descripcion)}</div>
+      <div class="h3">Punto de encuentro</div><div class="pe">${ic('place')}<span>${esc(p.puntoEncuentro)}</span><button class="sbtn" id="btnVerMapa">${ic('map')}Ver mapa</button></div></div></div>
+      <div class="bottombar"><button class="btn" id="fabReservar">${ic('calendar')}Reservar ahora</button></div></div>`)
+    v.querySelector('#btnVerMapa').onclick = () => go('mapa', {titulo:p.puntoEncuentro, lat:p.lat, lng:p.lng})
+    v.querySelector('#fabReservar').onclick = () => go('nuevaReserva', p.id)
+    return v
+  },
+  reservas(){
+    const rs = reservas()
+    const v = el(`<div style="position:relative">${toolbar('Reservas')}<div class="scroll pad">${rs.length? rs.map(r=>`<div class="rv" data-id="${r.id}"><div class="bar" style="background:${COLOR_ESTADO[r.estado]}"></div><div class="b">
+      <div class="top"><div class="ini">${esc(r.cliente.trim()[0]?.toUpperCase()||'?')}</div><div style="min-width:0"><h4>${esc(r.cliente)}</h4><p>${esc(r.destino)}</p></div><span class="estado" style="background:${COLOR_ESTADO[r.estado]}">${r.estado}</span></div>
+      <div class="bot">${ic('calendar')}<span>${esc(r.fecha)}</span>${ic('group')}<span>${r.personas===1?'1 persona':r.personas+' personas'}</span></div></div></div>`).join('') : '<p style="text-align:center;color:var(--sec);margin-top:40px">No hay reservas</p>'}</div>
+      <button class="fab" id="fabNuevaReserva" aria-label="Nueva reserva">${ic('add')}</button></div>`)
+    v.querySelectorAll('.rv').forEach(c => c.onclick = () => go('reserva', +c.dataset.id))
+    v.querySelector('#fabNuevaReserva').onclick = () => go('nuevaReserva')
+    return v
+  },
+  reserva(id){
+    const r = reservas().find(x=>x.id===id)
+    const v = el(`<div>${toolbar('Detalle de reserva')}<div class="scroll">
+      <div class="hero"><div class="row"><h2>Reserva N° ${r.id}</h2><span class="estado" style="background:${COLOR_ESTADO[r.estado]};border:1px solid rgba(255,255,255,.5)">${r.estado}</span></div><small>Destino</small><div class="big">${esc(r.destino)}</div></div>
+      <div class="two m"><div class="mini">${ic('calendar')}<span>Fecha de viaje</span><b style="font-size:16px">${esc(r.fecha)}</b></div><div class="mini">${ic('group')}<span>Personas</span><b style="font-size:16px">${r.personas}</b></div></div>
+      <div class="card"><div class="cl"><div class="ini">${esc(r.cliente.trim()[0]?.toUpperCase()||'?')}</div><div><small>Cliente</small><b>${esc(r.cliente)}</b><span>${esc(r.telefono)}</span></div><button class="call" id="btnLlamar" aria-label="Llamar">${ic('phone')}</button></div></div>
+      <div class="card"><div class="cl" style="margin-bottom:12px">${ic('place','i" style="color:var(--naranja)')}<div><small>Punto de encuentro</small><b style="font-size:16px">${esc(r.pe)}</b></div></div><button class="sbtn" id="btnVerMapa">${ic('map')}Ver en el mapa</button></div>
+      <div style="padding:4px 16px"><button class="btn verde" id="btnCambiarEstado" style="height:56px">${ic('work')}Cambiar estado</button></div></div></div>`)
+    v.querySelector('#btnLlamar').onclick = () => toast(`Llamando a ${r.telefono}… (simulado)`)
+    v.querySelector('#btnVerMapa').onclick = () => go('mapa', {titulo:r.pe, lat:r.lat, lng:r.lng})
+    v.querySelector('#btnCambiarEstado').onclick = () => dialog({title:'Cambiar estado', items:['PENDIENTE','CONFIRMADO','FINALIZADO'], cancel:'Cancelar', onItem(i){
+      const all = reservas(); all.find(x=>x.id===id).estado = ['PENDIENTE','CONFIRMADO','FINALIZADO'][i]; save(K.reservas, all); render(); toast('Estado actualizado') }})
+    return v
+  },
+  nuevaReserva(paqueteId){
+    const v = el(`<div>${toolbar('Nueva reserva')}<div class="scroll pad">
+      <div class="formsec">Datos del cliente</div>${field({id:'etCliente',hint:'Nombre del cliente',icon:'person'})}${field({id:'etTelefono',hint:'Teléfono',icon:'phone',type:'tel'})}
+      <div class="formsec" style="margin-top:12px">Datos del viaje</div>${field({id:'actvDestino',hint:'Destino',icon:'terrain',select:PAQUETES.map(p=>p.nombre)})}
+      ${field({id:'etFecha',hint:'Fecha de viaje',icon:'calendar',type:'date'})}${field({id:'etPersonas',hint:'Cantidad de personas',icon:'group',type:'number'})}
+      <button class="btn verde" id="btnGuardar" style="margin-top:10px">${ic('add')}Registrar reserva</button></div></div>`)
+    if(paqueteId) v.querySelector('#actvDestino').value = String(PAQUETES.findIndex(p=>p.id===paqueteId))
+    const hoy = new Date().toISOString().slice(0,10); v.querySelector('#etFecha').min = hoy
+    v.querySelector('#btnGuardar').onclick = async () => {
+      const g = id => v.querySelector('#'+id).value.trim()
+      const nombre=g('etCliente'), tel=g('etTelefono'), di=g('actvDestino'), f=g('etFecha'), per=parseInt(g('etPersonas'))
+      const ok = [setErr(v,'etCliente', nombre.length<3?'Ingrese el nombre del cliente':''), setErr(v,'etTelefono', !/^9\d{8}$/.test(tel)?'Celular de 9 dígitos que empiece en 9':''),
+        setErr(v,'actvDestino', di===''?'Seleccione un destino':''), setErr(v,'etFecha', !f?'Seleccione la fecha':''), setErr(v,'etPersonas', !(per>=1&&per<=20)?'Entre 1 y 20 personas':'')].every(Boolean)
+      if(!ok) return
+      const b=v.querySelector('#btnGuardar'); b.disabled=true; await fakeNet()
+      const p = PAQUETES[+di], all = reservas(), [y,m,d] = f.split('-')
+      const nueva = {id:(Math.max(0,...all.map(x=>x.id))+1), cliente:nombre, telefono:tel, destino:p.nombre, fecha:`${d}/${m}/${y}`, personas:per, estado:'PENDIENTE', pe:p.puntoEncuentro, lat:p.lat, lng:p.lng}
+      all.push(nueva); save(K.reservas, all); toast(`Reserva N° ${nueva.id} registrada`)
+      stack = stack.filter(s => s.name!=='nuevaReserva' && s.name!=='reservas'); go('reservas')
+    }
+    return v
+  },
+  salarios(){
+    const v = el(`<div>${toolbar('Salarios')}<div class="scroll">
+      <div class="hero"><h2 style="font-size:20px">Consulta de salario</h2><p style="font-size:15px;opacity:.9;margin-top:4px">Elige un trabajador y calcula su sueldo neto del mes.</p></div>
+      <div class="card">${field({id:'actvTrabajador',hint:'Trabajador',icon:'work',select:TRABAJADORES.map(t=>t.nombre)})}${field({id:'etHorasExtra',hint:'Horas extra del mes',icon:'schedule',type:'number'})}
+      <button class="btn verde" id="btnCalcular" style="height:56px">${ic('money')}Ver salario</button></div>
+      <div class="card res" id="cardResultado"></div></div></div>`)
+    v.querySelector('#btnCalcular').onclick = () => {
+      const ti = v.querySelector('#actvTrabajador').value, hs = v.querySelector('#etHorasExtra').value, h = parseInt(hs)
+      const ok = [setErr(v,'actvTrabajador', ti===''?'Seleccione un trabajador':''), setErr(v,'etHorasExtra', (hs===''||!(h>=0&&h<=60))?'Entre 0 y 60 horas':'')].every(Boolean)
+      if(!ok) return
+      const t = TRABAJADORES[+ti], bruto = t.base + t.bono + h*PAGO_HORA_EXTRA, afp = bruto*TASA_AFP
+      const c = v.querySelector('#cardResultado')
+      c.innerHTML = `<div class="cl"><div class="ini">${ic('person')}</div><div><b style="font-size:20px;font-weight:500">${esc(t.nombre)}</b><span>Cargo: ${esc(t.cargo)}</span></div></div>
+        <div class="det"><div><span>Sueldo base</span><span>${soles(t.base)}</span></div><div><span>Bonificación</span><span>${soles(t.bono)}</span></div>
+        <div><span>Horas extra (${h} × S/ 15.00)</span><span>${soles(h*PAGO_HORA_EXTRA)}</span></div><div><b>Sueldo bruto</b><b>${soles(bruto)}</b></div>
+        <div class="neg"><span>Descuento AFP (13%)</span><span>- ${soles(afp)}</span></div></div><div class="neto">Sueldo neto: ${soles(bruto-afp)}</div>`
+      c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); c.scrollIntoView({behavior:'smooth', block:'nearest'})
+    }
+    return v
+  },
+  mapa(arg){
+    const titulo = arg?.titulo || 'Puntos de encuentro'
+    const v = el(`<div style="position:relative">${toolbar(titulo)}<div id="map"></div><div class="mapcard" id="tvUbicacion">Pulsa el botón para ver tu ubicación</div><button class="mapfab" id="fabMiUbicacion" aria-label="Mi ubicación">${ic('myloc')}</button></div>`)
+    v._after = () => {
+      const map = L.map(v.querySelector('#map'), {zoomControl:false, attributionControl:true})
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'© OpenStreetMap'}).addTo(map)
+      const icon = c => L.divIcon({className:'', html:`<svg width="34" height="34" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"><path fill="${c}" stroke="#fff" stroke-width=".8" d="${P.place}"/></svg>`, iconSize:[34,34], iconAnchor:[17,32], popupAnchor:[0,-28]})
+      let destino = null
+      if(arg?.lat){ destino = L.latLng(arg.lat, arg.lng); L.marker(destino,{icon:icon('#E65100')}).addTo(map).bindPopup(`<b>${esc(titulo)}</b>`).openPopup(); map.setView(destino, 14) }
+      else { const g = PAQUETES.map(p => L.marker([p.lat,p.lng],{icon:icon('#E65100')}).addTo(map).bindPopup(`<b>${esc(p.nombre)}</b><br>${esc(p.puntoEncuentro)}`)); map.fitBounds(L.featureGroup(g).getBounds().pad(.2)) }
+      v.querySelector('#fabMiUbicacion').onclick = () => {
+        const pos = L.latLng(-13.5226, -71.9673) // ubicación simulada (Cusco)
+        L.circleMarker(pos,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map)
+        const t = v.querySelector('#tvUbicacion')
+        t.textContent = `Ubicación simulada: ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`
+        if(destino){ t.textContent += `\nDistancia al punto de encuentro: ${(pos.distanceTo(destino)/1000).toFixed(1)} km`; t.style.whiteSpace='pre-line'; map.fitBounds(L.latLngBounds([pos,destino]).pad(.3)) }
+        else map.setView(pos, 13)
+        toast('Permiso denegado: se usa ubicación simulada')
+      }
+    }
+    return v
+  },
 }
-function detail(p) {
-  S.innerHTML = `<div class="im" style="background:${p.c};height:170px;display:flex;align-items:end;padding:14px;color:#fff;font:800 20px system-ui">${p.n}</div><div class="body f"><p>${p.d}</p><p><b>S/ ${p.p}</b> por persona</p>
-  <p style="font-weight:700;margin-bottom:4px">Punto de encuentro</p><div style="position:relative;height:120px;border-radius:12px;background:repeating-linear-gradient(0deg,#e8eef3 0 18px,#dfe7ee 18px 19px),repeating-linear-gradient(90deg,#e8eef3 0 18px,#dfe7ee 18px 19px);background-blend-mode:multiply;overflow:hidden"><div style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-100%);font-size:26px">📍</div><div style="position:absolute;left:8px;bottom:6px;font-size:11px;background:#fff;padding:2px 6px;border-radius:6px">${p.pt}</div></div>
-  <label style="margin-top:10px;color:#555">Fecha</label><input id="f" type="date" value="${today()}"><label style="color:#555">Personas</label><input id="px" type="number" min="1" value="2"><button class="b" id="r">Reservar</button><br><br><button class="b" style="background:#666" id="bk">← Volver</button></div>`
-  $('#bk').onclick = () => home('pk')
-  $('#r').onclick = () => { res.set([...res.get(), { n: p.n, f: $('#f').value, pax: +$('#px').value, st: 'Pendiente' }]); toast('¡Reserva creada!'); home('rs') }
+const FRAGMENTS = {
+  inicio(c){
+    const s = session(), nombre = ((s?.nombre && s.nombre.split(' ')[0]) || (s?.correo||'').split('@')[0] || 'Viajero').replace(/^./, x=>x.toUpperCase())
+    const h = new Date().getHours(), saludo = h>=5&&h<=11 ? 'Buenos días' : h>=12&&h<=18 ? 'Buenas tardes' : 'Buenas noches'
+    const rs = reservas()
+    c.innerHTML = `<div class="homeh"><div class="t"><div class="s">${saludo}</div><div class="n">${esc(nombre)}</div><div class="e">Vive la aventura en el corazón de los Andes</div></div><div class="avatar">${esc(nombre[0])}</div></div>
+      <div class="stats"><div><b>${rs.length}</b><span>Reservas</span></div><hr><div><b>${rs.filter(r=>r.estado==='PENDIENTE').length}</b><span>Pendientes</span></div><hr><div><b>${rs.filter(r=>r.estado==='CONFIRMADO').length}</b><span>Confirmadas</span></div></div>
+      <div class="sect">Accesos rápidos</div>
+      <div class="grid"><div class="qa" data-go="paquetes"><div class="c v">${ic('terrain')}</div><b>Paquetes</b><span>Explora aventuras</span></div>
+      <div class="qa" data-go="reservas"><div class="c n">${ic('list')}</div><b>Reservas</b><span>Gestiona viajes</span></div>
+      <div class="qa" data-go="mapa"><div class="c n">${ic('map')}</div><b>Mapa</b><span>Puntos de encuentro</span></div>
+      <div class="qa" data-go="salarios"><div class="c v">${ic('money')}</div><b>Salarios</b><span>Equipo de trabajo</span></div></div>
+      <div class="sect">Paquetes destacados <a data-go="paquetes">Ver todos</a></div>
+      <div class="hlist">${PAQUETES.slice(0,4).map(p=>`<div class="dest" data-p="${p.id}"><div class="im" style="background-image:url(img/${p.img}.jpg)"><span class="chip">${esc(p.duracion)}</span></div><div class="b"><h4>${esc(p.nombre)}</h4><p>${esc(p.destino)}</p><div class="p">${soles(p.precio)}</div></div></div>`).join('')}</div>`
+    c.querySelectorAll('[data-go]').forEach(x => x.onclick = () => go(x.dataset.go))
+    c.querySelectorAll('[data-p]').forEach(x => x.onclick = () => go('paquete', +x.dataset.p))
+  },
+  nosotros(c){
+    c.innerHTML = `<div class="hero" style="text-align:center"><img src="img/logo_andes_blanco.png" style="width:70px;margin-bottom:10px" alt=""><h2 style="font-size:19px">Andes Aventura Tours S.A.C.</h2><p style="opacity:.85;font-size:14px;margin-top:2px">Desde 2015 · Cusco</p></div>
+      <div class="pad" style="padding-top:0"><p class="txt" style="margin-bottom:14px">Somos una empresa cusqueña de turismo de aventura fundada en 2015. Organizamos caminatas, sandboarding, canotaje y expediciones de alta montaña por todo el Perú con guías certificados y equipos de seguridad.</p>
+      <div class="ncard"><h4>${ic('terrain')}Misión</h4><p>Brindar experiencias de aventura seguras, sostenibles y memorables, conectando a nuestros clientes con la naturaleza y la cultura andina.</p></div>
+      <div class="ncard"><h4>${ic('map')}Visión</h4><p>Ser la agencia de turismo de aventura líder del Perú, reconocida por su seguridad, innovación y compromiso con las comunidades locales.</p></div>
+      <div class="ncard"><h4>${ic('group')}Valores</h4><p>Seguridad, respeto por la naturaleza, puntualidad y pasión por la aventura.</p></div></div>`
+  },
+  contactos(c){
+    c.innerHTML = `<div class="hero"><h2 style="font-size:22px">Contáctanos</h2><p style="opacity:.9;font-size:14px;margin-top:4px">Estamos para ayudarte a planear tu próxima aventura.</p></div>
+      <div class="card"><div class="cinfo"><div class="c">${ic('phone')}</div><div><small>Teléfono</small><b>+51 984 000 111</b></div></div><div class="cinfo"><div class="c">${ic('email')}</div><div><small>Correo</small><b>reservas@andesaventura.pe</b></div></div><div class="cinfo"><div class="c">${ic('place')}</div><div><small>Dirección</small><b>Av. El Sol 345, Cusco - Perú</b></div></div></div>
+      <div class="card"><div class="h3" style="margin-top:0">Envíanos un mensaje</div>${field({id:'etNombre',hint:'Nombre completo',icon:'person'})}${field({id:'etCorreo',hint:'Correo electrónico',icon:'email',type:'email'})}${field({id:'etMensaje',hint:'Mensaje',icon:'send',ta:true})}
+      <button class="btn" id="btnEnviar">${ic('send')}Enviar mensaje</button></div>`
+    c.querySelector('#btnEnviar').onclick = async () => {
+      const g = id => c.querySelector('#'+id).value.trim(), nombre=g('etNombre'), correo=g('etCorreo'), mensaje=g('etMensaje')
+      const ok = [setErr(c,'etNombre', nombre.length<3?'Ingrese su nombre':''), setErr(c,'etCorreo', !EMAIL.test(correo)?'Correo no válido':''), setErr(c,'etMensaje', mensaje.length<10?'Mínimo 10 caracteres':'')].every(Boolean)
+      if(!ok) return
+      const b=c.querySelector('#btnEnviar'); b.disabled=true; await fakeNet(); b.disabled=false
+      const all = load(K.contactos, []); all.push({nombre,correo,mensaje,usuario:session()?.correo,fecha:new Date().toISOString()}); save(K.contactos, all)
+      dialog({title:'Mensaje enviado', msg:`Gracias ${nombre}, te responderemos a ${correo}.\n\nMensaje:\n${mensaje}`})
+      ;['etNombre','etCorreo','etMensaje'].forEach(id => c.querySelector('#'+id).value='')
+    }
+  },
+  login(c){
+    const s = session()
+    c.innerHTML = `<div class="pad"><div class="h3" style="font-size:22px;margin-top:4px">Mi cuenta</div><div class="card" style="margin:12px 0"><div class="cl"><div class="ini">${esc((s?.nombre||'?')[0].toUpperCase())}</div><div><small>Sesión iniciada como:</small><b>${esc(s?.nombre||'')}</b><span>${esc(s?.correo||'')}</span></div></div></div>
+      <button class="btn" id="btnCerrar">${ic('logout')}Cerrar sesión</button></div>`
+    c.querySelector('#btnCerrar').onclick = () => { Auth.signOut(); drawerSel='inicio'; go('login',null,{clear:true}) }
+  },
 }
-user.get() ? home('pk') : login()
-</script></body></html>
+
+/* ---------- banner de demo ---------- */
+function enterDemo(){ save(K.session, {nombre:DEMO_USER.nombre, correo:DEMO_USER.correo}); drawerSel='inicio'; go('main', null, {clear:true}); toast('Sesión de demostración iniciada') }
+$('#bGo').onclick = enterDemo
+$('#bRs').onclick = () => { Object.values(K).forEach(k => localStorage.removeItem(k)); drawerSel='inicio'; go('splash', null, {clear:true}) }
+$('#bX').onclick = () => $('#banner').remove()
+const tick = () => { const d=new Date(); $('#clock').textContent = d.getHours()+':'+String(d.getMinutes()).padStart(2,'0') }; tick(); setInterval(tick, 20000)
+window.addEventListener('keydown', e => { if(e.key==='Escape') back() })
+go('splash')
+</script>
+</body>
+</html>

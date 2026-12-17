@@ -1,48 +1,1553 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Online Retail EDA · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
-<body><div class="app"><aside class="side"><div class="brand"><i>📈</i>Online Retail</div><nav class="nav"></nav></aside><main></main></div>
-<script src="../_base/demo.js"></script><script>
-// Cifras de ejemplo inspiradas en el dataset Online Retail (Reino Unido, 2010-2011)
-const MESES = ['Dic', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov']
-const PAISES = { 'Reino Unido': [498, 442, 355, 467, 409, 550, 523, 485, 497, 793, 860, 1161], Países_Bajos: [8, 24, 20, 25, 6, 24, 30, 22, 33, 30, 28, 20], Irlanda: [21, 18, 14, 25, 14, 25, 25, 18, 21, 33, 30, 28], Alemania: [16, 18, 16, 17, 12, 20, 18, 16, 20, 24, 30, 32], Francia: [13, 14, 10, 15, 8, 18, 14, 13, 14, 25, 23, 24] }
-const TOP = [['WHITE HANGING HEART T-LIGHT HOLDER', 2369], ['REGENCY CAKESTAND 3 TIER', 2200], ['JUMBO BAG RED RETROSPOT', 2159], ['PARTY BUNTING', 1727], ['LUNCH BAG RED RETROSPOT', 1638]]
-const name = (k) => k.replace('_', ' ')
-function bars(data, w = 640, h = 240, color = '#ff6a2b') {
-  const mx = Math.max(...data.map((d) => d[1])), bw = (w - 40) / data.length
-  return `<svg viewBox="0 0 ${w} ${h + 30}" style="width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px">${data.map(([l, v], i) => { const bh = (v / mx) * (h - 20); return `<g><rect x="${30 + i * bw + 4}" y="${h - bh}" width="${bw - 8}" height="${bh}" rx="4" fill="${color}"><title>${l}: ${v}k £</title></rect><text x="${30 + i * bw + bw / 2}" y="${h + 16}" text-anchor="middle">${l}</text></g>` }).join('')}</svg>`
-}
-function line(series, w = 640, h = 240) {
-  const all = series.flatMap((s) => s.v), mx = Math.max(...all), sx = (w - 50) / (MESES.length - 1)
-  const cols = ['#ff6a2b', '#5EEAD4', '#8b5cf6', '#facc15', '#3b82f6']
-  return `<svg viewBox="0 0 ${w} ${h + 30}" style="width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px">${MESES.map((mn, i) => `<text x="${35 + i * sx}" y="${h + 16}" text-anchor="middle">${mn}</text>`).join('')}${series.map((s, k) => `<polyline fill="none" stroke="${cols[k % 5]}" stroke-width="2.5" points="${s.v.map((v, i) => `${35 + i * sx},${h - (v / mx) * (h - 20)}`).join(' ')}"/>`).join('')}</svg>
-  <div class="row" style="margin-top:8px">${series.map((s, k) => `<span class="tag" style="color:${cols[k % 5]}">● ${name(s.n)}</span>`).join('')}</div>`
-}
-nav({
-  pais: { label: '🌍 Ventas por país', render(m) {
-    const draw = (sinUK) => {
-      const d = Object.entries(PAISES).filter(([k]) => !(sinUK && k === 'Reino Unido')).map(([k, v]) => [name(k), v.reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1])
-      $('#ch', m).innerHTML = bars(d)
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>online-retail_II.ipynb · JupyterLab (demo)</title>
+<style>
+:root{--blue:#1976d2;--line:#e0e0e0;--bg:#fff;--side:#f5f5f5;--mut:#616161;--in:#303f9f;--out:#d84315}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:13px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#212121;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:#eee}
+.top{display:flex;align-items:center;gap:18px;height:34px;padding:0 10px;background:#fff;border-bottom:1px solid var(--line);flex-shrink:0}
+.top .logo{display:flex;align-items:center;gap:6px;font-weight:600;color:#f37726}
+.top .logo svg{width:20px;height:20px}
+.menu{display:flex;gap:2px}.menu span{padding:4px 8px;border-radius:3px;color:#424242;cursor:default}.menu span:hover{background:#eee}
+.pill{margin-left:auto;font-size:11px;font-weight:700;background:#E65100;color:#fff;border-radius:999px;padding:3px 10px}
+.wrap{flex:1;display:flex;min-height:0}
+.rail{width:36px;background:#f5f5f5;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:6px;gap:4px}
+.rail i{width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#757575;font-style:normal;cursor:pointer}
+.rail i.on{color:var(--blue);border-left:2px solid var(--blue);border-radius:0}
+.side{width:270px;background:var(--side);border-right:1px solid var(--line);overflow:auto;flex-shrink:0}
+.side h4{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);padding:10px 12px 6px}
+.side .file{display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:13px}.side .file.on{background:#bbdefb}
+.side .file b{color:#f37726;font-size:15px}
+.toc a{display:block;padding:4px 12px 4px 16px;color:#424242;text-decoration:none;font-size:12px;border-left:3px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc a:hover{background:#e8e8e8}.toc a.on{border-left-color:var(--blue);background:#e3f2fd;color:#0d47a1}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
+.tabs{display:flex;height:30px;background:#eeeeee;border-bottom:1px solid var(--line)}
+.tab{display:flex;align-items:center;gap:6px;padding:0 14px;background:#fff;border-right:1px solid var(--line);border-top:2px solid var(--blue);font-size:12px}
+.tab b{color:#f37726}
+.bar{display:flex;align-items:center;gap:4px;height:32px;padding:0 8px;border-bottom:1px solid var(--line);font-size:12px}
+.bar button{border:0;background:none;padding:4px 8px;border-radius:3px;cursor:pointer;color:#424242;font:inherit}
+.bar button:hover{background:#eee}.bar button.pr{background:#E65100;color:#fff;font-weight:600}
+.bar .sp{flex:1}.kern{display:flex;align-items:center;gap:6px;color:var(--mut)}
+.kern i{width:12px;height:12px;border-radius:50%;border:2px solid #616161;display:inline-block}.kern i.busy{background:#616161}
+.nbk{flex:1;overflow:auto;padding:14px 14px 80px 4px;scroll-behavior:smooth}
+.note{margin:0 0 14px 92px;background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:10px 12px;font-size:12.5px;color:#5d4037;max-width:1000px}
+.cell{display:flex;flex-direction:column;padding:4px 6px;border-left:3px solid transparent;margin-bottom:4px;border-radius:2px;max-width:1100px}
+.cell.sel{border-left-color:var(--blue);background:#f5f9ff}
+.inp,.out{display:flex}
+.prompt{width:86px;flex-shrink:0;text-align:right;padding:6px 8px 0 0;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--in)}
+.prompt.o{color:var(--out)}
+.body{flex:1;min-width:0;position:relative}
+pre.code{background:#f7f7f7;border:1px solid var(--line);border-radius:2px;padding:6px 10px 6px 34px;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:auto;white-space:pre}
+.run{position:absolute;left:4px;top:5px;width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:#9e9e9e;cursor:pointer;font-size:11px}
+.cell:hover .run,.cell.sel .run{color:var(--blue)}.run:hover{background:#e3f2fd}
+.outs{min-height:0}
+.obody{flex:1;min-width:0;padding:4px 0}
+pre.stream{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;padding:2px 4px}
+pre.stream.err{background:#ffebee}
+.obody img{max-width:100%;height:auto;display:block}
+.html{overflow:auto}
+.html table{border-collapse:collapse;font-size:12px;margin:4px 0}
+.html th,.html td{padding:4px 10px;text-align:right;border:0}
+.html thead th{border-bottom:1px solid #000;font-weight:700}
+.html tbody tr:nth-child(odd){background:#f5f5f5}.html tbody tr:hover{background:#e1f5fe}
+.cell.running .ec{color:var(--out)}
+.cell.pending .outs{display:none}
+.status{height:24px;border-top:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 10px;font-size:11px;color:var(--mut);background:#fafafa;flex-shrink:0}
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.code .hll { background-color: #ffffcc }
+.code { background: #f8f8f8; }
+.code .c { color: #3D7B7B; font-style: italic } /* Comment */
+.code .err { border: 1px solid #F00 } /* Error */
+.code .k { color: #008000; font-weight: bold } /* Keyword */
+.code .o { color: #666 } /* Operator */
+.code .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.code .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.code .cp { color: #9C6500 } /* Comment.Preproc */
+.code .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.code .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.code .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.code .gd { color: #A00000 } /* Generic.Deleted */
+.code .ge { font-style: italic } /* Generic.Emph */
+.code .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.code .gr { color: #E40000 } /* Generic.Error */
+.code .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.code .gi { color: #008400 } /* Generic.Inserted */
+.code .go { color: #717171 } /* Generic.Output */
+.code .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.code .gs { font-weight: bold } /* Generic.Strong */
+.code .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.code .gt { color: #04D } /* Generic.Traceback */
+.code .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.code .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.code .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.code .kp { color: #008000 } /* Keyword.Pseudo */
+.code .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.code .kt { color: #B00040 } /* Keyword.Type */
+.code .m { color: #666 } /* Literal.Number */
+.code .s { color: #BA2121 } /* Literal.String */
+.code .na { color: #687822 } /* Name.Attribute */
+.code .nb { color: #008000 } /* Name.Builtin */
+.code .nc { color: #00F; font-weight: bold } /* Name.Class */
+.code .no { color: #800 } /* Name.Constant */
+.code .nd { color: #A2F } /* Name.Decorator */
+.code .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.code .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.code .nf { color: #00F } /* Name.Function */
+.code .nl { color: #767600 } /* Name.Label */
+.code .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.code .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.code .nv { color: #19177C } /* Name.Variable */
+.code .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.code .w { color: #BBB } /* Text.Whitespace */
+.code .mb { color: #666 } /* Literal.Number.Bin */
+.code .mf { color: #666 } /* Literal.Number.Float */
+.code .mh { color: #666 } /* Literal.Number.Hex */
+.code .mi { color: #666 } /* Literal.Number.Integer */
+.code .mo { color: #666 } /* Literal.Number.Oct */
+.code .sa { color: #BA2121 } /* Literal.String.Affix */
+.code .sb { color: #BA2121 } /* Literal.String.Backtick */
+.code .sc { color: #BA2121 } /* Literal.String.Char */
+.code .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.code .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.code .s2 { color: #BA2121 } /* Literal.String.Double */
+.code .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.code .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.code .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.code .sx { color: #008000 } /* Literal.String.Other */
+.code .sr { color: #A45A77 } /* Literal.String.Regex */
+.code .s1 { color: #BA2121 } /* Literal.String.Single */
+.code .ss { color: #19177C } /* Literal.String.Symbol */
+.code .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.code .fm { color: #00F } /* Name.Function.Magic */
+.code .vc { color: #19177C } /* Name.Variable.Class */
+.code .vg { color: #19177C } /* Name.Variable.Global */
+.code .vi { color: #19177C } /* Name.Variable.Instance */
+.code .vm { color: #19177C } /* Name.Variable.Magic */
+.code .il { color: #666 } /* Literal.Number.Integer.Long */
+@media (max-width:900px){.side,.rail,.menu{display:none}.prompt{width:54px;font-size:10px}.note{margin-left:54px}}
+</style></head>
+<body>
+<div class="top"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f37726" opacity=".18"/><path fill="#f37726" d="M4 13c2 4 14 4 16 0-2 6-14 6-16 0zm0-2c2-4 14-4 16 0-2-6-14-6-16 0z"/></svg>jupyter</span>
+<div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Run</span><span>Kernel</span><span>Tabs</span><span>Settings</span><span>Help</span></div>
+<span class="pill">Demo · resultados reales de la ejecución</span></div>
+<div class="wrap">
+<div class="rail"><i class="on" title="Archivos">▤</i><i title="Índice">≡</i></div>
+<div class="side">
+<h4>Analisis-de-Datos</h4><div class="file on"><b>◉</b>online-retail_II.ipynb</div>
+<h4 style="margin-top:8px">Índice del notebook</h4><div class="toc" id="toc"><a href="#c1" data-c="c1">Limpiaamos nombres de columnas (BOM, comas y espacios extra)</a><a href="#c2" data-c="c2">PASO 2: Valores nulos por columna</a><a href="#c3" data-c="c3">PASO 3: Unicidad — Registros duplicados</a><a href="#c4" data-c="c4">PASO 4: Valores negativos (devoluciones)</a><a href="#c5" data-c="c5">PASO 5: Resumen general del dataset</a><a href="#c7" data-c="c7">PASO 2: Limpieza de nombres de columnas</a><a href="#c8" data-c="c8">PASO 3: Renombrar columnas al español</a><a href="#c9" data-c="c9">PASO 4: Convertir Price a numérico (decimal europeo)</a><a href="#c10" data-c="c10">PASO 5: Convertir Fecha a datetime</a><a href="#c11" data-c="c11">PASO 6: Eliminar duplicados</a><a href="#c12" data-c="c12">PASO 7: Eliminar devoluciones (Invoice con prefijo &#x27;C&#x27;)</a><a href="#c13" data-c="c13">PASO 8: Filtrar Precio &lt;= 0</a><a href="#c14" data-c="c14">PASO 9: Filtrar Cantidad &lt;= 0</a><a href="#c15" data-c="c15">PASO 10: Eliminar nulos en columnas críticas</a><a href="#c16" data-c="c16">PASO 11: Limpiar campo País</a><a href="#c21" data-c="c21">VARIABLE TOTAL: KPI principal de revenue</a><a href="#c22" data-c="c22">VARIABLES TEMPORALES</a><a href="#c23" data-c="c23">VARIABLE CLIENTEVIP</a><a href="#c24" data-c="c24">ANÁLISIS DESCRIPTIVO COMPLETO</a><a href="#c25" data-c="c25">ANÁLISIS POR CLIENTE: Top 10 clientes VIP</a><a href="#c26" data-c="c26">ANÁLISIS POR PRODUCTO: Top 20 por unidades vendidas</a><a href="#c27" data-c="c27">ANÁLISIS TEMPORAL: Ventas por mes</a><a href="#c28" data-c="c28">Análisis por día de la semana</a><a href="#c30" data-c="c30">PASO 1: Agrupar datos</a><a href="#c31" data-c="c31">Diccionario de traducción</a><a href="#c33" data-c="c33">GRÁFICO 2: DISTRIBUCIÓN DE PRECIOS</a><a href="#c35" data-c="c35">GRÁFICO 3: BOXPLOT DEL TOTAL POR TRANSACCIÓN</a><a href="#c39" data-c="c39">ANÁLISIS POR PAÍS: Top 10 mercados por revenue</a><a href="#c50" data-c="c50">Ver todas las descripciones únicas</a><a href="#c55" data-c="c55">Convertir a texto para evitar errores en Power BI</a></div></div>
+<div class="main">
+<div class="tabs"><div class="tab"><b>◉</b>online-retail_II.ipynb</div></div>
+<div class="bar"><button title="Guardar">💾</button><button title="Insertar celda">＋</button><button title="Cortar">✂</button><button id="runSel" title="Ejecutar la celda seleccionada">▶</button><button title="Detener">■</button><button id="rerun" title="Reiniciar y ejecutar todo">⟳ ▶▶</button>
+<button class="pr" id="runAll">▶▶ Ejecutar todo el análisis</button><span class="sp"></span><span class="kern">Python 3 (ipykernel) <i id="kdot"></i></span></div>
+<div class="nbk" id="nb">
+<div class="note"><b>Notebook real del repositorio</b> <code>Analisis-de-Datos/online-retail_II.ipynb</code>: limpieza y análisis exploratorio del dataset público <i>Online Retail II</i> (UCI, 541 910 transacciones de una tienda online del Reino Unido) con pandas, matplotlib y seaborn. El código y las salidas son los de tu ejecución original; <b>Ejecutar todo</b> los vuelve a mostrar celda por celda como en Jupyter (el CSV de 45 MB no se carga en el navegador).</div>
+<div class="cell code" id="c0" data-ec="1"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">1</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">df_raw</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"C:/Users/BORJAS/Downloads/online-retail_II.csv"</span><span class="p">,</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"ISO-8859-1"</span><span class="p">,</span><span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">)</span>
+</pre></div></div><div class="outs"></div></div><div class="cell code" id="c1" data-ec="2"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">2</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1">#Limpiaamos nombres de columnas (BOM, comas y espacios extra)</span>
+<span class="n">df_raw</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'ï»¿'</span><span class="p">,</span><span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">','</span><span class="p">,</span><span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">df_raw</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'=== SHAPE DEL DATASET RAW ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Filas: </span><span class="si">{</span><span class="n">df_raw</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">  |  Columnas: </span><span class="si">{</span><span class="n">df_raw</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df_raw</span><span class="o">.</span><span class="n">dtypes</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">=== SHAPE DEL DATASET RAW ===
+Filas: 541,910  |  Columnas: 8
+Invoice         object
+StockCode       object
+Description     object
+Quantity       float64
+InvoiceDate     object
+Price           object
+Customer ID    float64
+Country         object
+dtype: object
+</pre></div></div></div></div><div class="cell code" id="c2" data-ec="3"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">3</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 2: Valores nulos por columna</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== VALORES NULOS ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df_raw</span><span class="o">.</span><span class="n">isnull</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Porcentaje de nulos:'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">((</span><span class="n">df_raw</span><span class="o">.</span><span class="n">isnull</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">df_raw</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">
+=== VALORES NULOS ===
+Invoice             0
+StockCode         699
+Description      1456
+Quantity         1239
+InvoiceDate      1239
+Price            1239
+Customer ID    135620
+Country          1239
+dtype: int64
+
+Porcentaje de nulos:
+Invoice         0.00
+StockCode       0.13
+Description     0.27
+Quantity        0.23
+InvoiceDate     0.23
+Price           0.23
+Customer ID    25.03
+Country         0.23
+dtype: float64
+</pre></div></div></div></div><div class="cell code" id="c3" data-ec="4"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">4</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 3: Unicidad — Registros duplicados</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== DUPLICADOS ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Total de duplicados: </span><span class="si">{</span><span class="n">df_raw</span><span class="o">.</span><span class="n">duplicated</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Porcentaje: </span><span class="si">{</span><span class="p">(</span><span class="n">df_raw</span><span class="o">.</span><span class="n">duplicated</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">df_raw</span><span class="p">)</span><span class="o">*</span><span class="mi">100</span><span class="p">)</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">%'</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">
+=== DUPLICADOS ===
+Total de duplicados: 5,268
+Porcentaje: 0.97%
+</pre></div></div></div></div><div class="cell code" id="c4" data-ec="5"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">5</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1">#  PASO 4: Valores negativos (devoluciones) </span>
+<span class="n">df_raw</span><span class="p">[</span><span class="s1">'Price_num'</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">(</span><span class="n">df_raw</span><span class="p">[</span><span class="s1">'Price'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">','</span><span class="p">,</span><span class="s1">'.'</span><span class="p">),</span> <span class="n">errors</span><span class="o">=</span><span class="s1">'coerce'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== VALORES NEGATIVOS Y CERO ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Registros con Quantity &lt; 0:  </span><span class="si">{</span><span class="p">(</span><span class="n">df_raw</span><span class="p">[</span><span class="s2">"Quantity"</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Registros con Price &lt;= 0:    </span><span class="si">{</span><span class="p">(</span><span class="n">df_raw</span><span class="p">[</span><span class="s2">"Price_num"</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Facturas con prefijo C:      </span><span class="si">{</span><span class="n">df_raw</span><span class="p">[</span><span class="s2">"Invoice"</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"C"</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">
+=== VALORES NEGATIVOS Y CERO ===
+Registros con Quantity &lt; 0:  10,620
+Registros con Price &lt;= 0:    2,515
+Facturas con prefijo C:      9,288
+</pre></div></div></div></div><div class="cell code" id="c5" data-ec="6"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">6</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ── PASO 5: Resumen general del dataset</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== RESUMEN GENERAL (df.info()) ==='</span><span class="p">)</span>
+<span class="n">df_raw</span><span class="o">.</span><span class="n">info</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== ESTADÍSTICAS DESCRIPTIVAS ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df_raw</span><span class="o">.</span><span class="n">describe</span><span class="p">())</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">
+=== RESUMEN GENERAL (df.info()) ===
+&lt;class &#x27;pandas.core.frame.DataFrame&#x27;&gt;
+RangeIndex: 541910 entries, 0 to 541909
+Data columns (total 9 columns):
+ #   Column       Non-Null Count   Dtype  
+---  ------       --------------   -----  
+ 0   Invoice      541910 non-null  object 
+ 1   StockCode    541211 non-null  object 
+ 2   Description  540454 non-null  object 
+ 3   Quantity     540671 non-null  float64
+ 4   InvoiceDate  540671 non-null  object 
+ 5   Price        540671 non-null  object 
+ 6   Customer ID  406290 non-null  float64
+ 7   Country      540671 non-null  object 
+ 8   Price_num    540671 non-null  float64
+dtypes: float64(3), object(6)
+memory usage: 37.2+ MB
+
+=== ESTADÍSTICAS DESCRIPTIVAS ===
+            Quantity    Customer ID      Price_num
+count  540671.000000  406290.000000  540671.000000
+mean        9.543112   15287.603539       4.616930
+std       218.306938    1713.622374      96.870445
+min    -80995.000000   12346.000000  -11062.060000
+25%         1.000000   13954.000000       1.250000
+50%         3.000000   15152.000000       2.080000
+75%        10.000000   16791.000000       4.130000
+max     80995.000000   18287.000000   38970.000000
+</pre></div></div></div></div><div class="cell code" id="c6" data-ec="7"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">7</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">df_raw</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+    <span class="s2">"C:/Users/BORJAS/Downloads/online-retail_II.csv"</span><span class="p">,</span>
+    <span class="n">encoding</span><span class="o">=</span><span class="s2">"ISO-8859-1"</span><span class="p">,</span>
+    <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span>
+<span class="p">)</span>
+
+<span class="n">df</span> <span class="o">=</span> <span class="n">df_raw</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>  <span class="c1"># ← esta línea es la que falta</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Registros iniciales: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Registros iniciales: 541,910
+</pre></div></div></div></div><div class="cell code" id="c7" data-ec="8"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">8</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1">#  PASO 2: Limpieza de nombres de columnas </span>
+<span class="n">df</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'ï»¿'</span><span class="p">,</span><span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">','</span><span class="p">,</span><span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Columnas limpias:'</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Columnas limpias: [&#x27;Invoice&#x27;, &#x27;StockCode&#x27;, &#x27;Description&#x27;, &#x27;Quantity&#x27;, &#x27;InvoiceDate&#x27;, &#x27;Price&#x27;, &#x27;Customer ID&#x27;, &#x27;Country&#x27;]
+</pre></div></div></div></div><div class="cell code" id="c8" data-ec="9"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">9</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"> <span class="c1"># PASO 3: Renombrar columnas al español</span>
+<span class="n">df</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span>
+ <span class="s1">'Invoice'</span><span class="p">:</span>     <span class="s1">'Factura'</span><span class="p">,</span>
+<span class="s1">'StockCode'</span><span class="p">:</span>   <span class="s1">'Codigo'</span><span class="p">,</span>
+<span class="s1">'Description'</span><span class="p">:</span> <span class="s1">'Descripcion'</span><span class="p">,</span>
+<span class="s1">'Quantity'</span><span class="p">:</span>    <span class="s1">'Cantidad'</span><span class="p">,</span>
+<span class="s1">'InvoiceDate'</span><span class="p">:</span> <span class="s1">'Fecha'</span><span class="p">,</span>
+<span class="s1">'Price'</span><span class="p">:</span>       <span class="s1">'Precio'</span><span class="p">,</span>
+<span class="s1">'Customer ID'</span><span class="p">:</span> <span class="s1">'Cliente'</span><span class="p">,</span>
+<span class="s1">'Country'</span><span class="p">:</span>     <span class="s1">'Pais'</span>
+<span class="p">},</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Columnas renombradas:'</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Columnas renombradas: [&#x27;Factura&#x27;, &#x27;Codigo&#x27;, &#x27;Descripcion&#x27;, &#x27;Cantidad&#x27;, &#x27;Fecha&#x27;, &#x27;Precio&#x27;, &#x27;Cliente&#x27;, &#x27;Pais&#x27;]
+</pre></div></div></div></div><div class="cell code" id="c9" data-ec="10"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">10</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 4: Convertir Price a numérico (decimal europeo) </span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span> 
+<span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span> 
+<span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">','</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">regex</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> 
+<span class="o">.</span><span class="n">pipe</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s1">'coerce'</span><span class="p">)</span> 
+<span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Dtype Precio:'</span><span class="p">,</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Dtype Precio: float64
+</pre></div></div></div></div><div class="cell code" id="c10" data-ec="11"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">11</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 5: Convertir Fecha a datetime  </span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">],</span> <span class="n">dayfirst</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s1">'coerce'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Dtype Fecha:'</span><span class="p">,</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Dtype Fecha: datetime64[ns]
+</pre></div></div></div></div><div class="cell code" id="c11" data-ec="12"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">12</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 6: Eliminar duplicados </span>
+<span class="n">antes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> 
+<span class="n">df</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Duplicados eliminados: </span><span class="si">{</span><span class="n">antes</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Duplicados eliminados: 5,268
+</pre></div></div></div></div><div class="cell code" id="c12" data-ec="13"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">13</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 7: Eliminar devoluciones (Invoice con prefijo 'C') </span>
+<span class="n">antes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> 
+<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="o">~</span><span class="n">df</span><span class="p">[</span><span class="s1">'Factura'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'C'</span><span class="p">)]</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Devoluciones eliminadas: </span><span class="si">{</span><span class="n">antes</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Devoluciones eliminadas: 9,251
+</pre></div></div></div></div><div class="cell code" id="c13" data-ec="14"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">14</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 8: Filtrar Precio &lt;= 0 </span>
+<span class="n">antes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> 
+<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Filas con Precio &lt;= 0 eliminadas: </span><span class="si">{</span><span class="n">antes</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Filas con Precio &lt;= 0 eliminadas: 3,744
+</pre></div></div></div></div><div class="cell code" id="c14" data-ec="15"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">15</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 9: Filtrar Cantidad &lt;= 0 </span>
+<span class="n">antes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> 
+<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s1">'Cantidad'</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Filas con Cantidad &lt;= 0 eliminadas: </span><span class="si">{</span><span class="n">antes</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Filas con Cantidad &lt;= 0 eliminadas: 0
+</pre></div></div></div></div><div class="cell code" id="c15" data-ec="16"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">16</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 10: Eliminar nulos en columnas críticas  </span>
+<span class="n">antes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> 
+<span class="n">df</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'Descripcion'</span><span class="p">,</span> <span class="s1">'Codigo'</span><span class="p">],</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Filas con nulos críticos eliminadas: </span><span class="si">{</span><span class="n">antes</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Filas con nulos críticos eliminadas: 0
+</pre></div></div></div></div><div class="cell code" id="c16" data-ec="17"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">17</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># PASO 11: Limpiar campo País </span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Pais'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Pais'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">','</span><span class="p">,</span> <span class="s1">''</span><span class="p">,</span> <span class="n">regex</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</pre></div></div><div class="outs"></div></div><div class="cell code" id="c17" data-ec="18"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">18</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="o">.</span><span class="n">shape</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[18]:</div><div class="obody"><pre class="stream">(523647, 8)</pre></div></div></div></div><div class="cell code" id="c18" data-ec="19"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">19</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[19]:</div><div class="obody"><div class="html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
     }
-    m.innerHTML = `<h1>Ventas por país</h1><p class="sub">Total anual en miles de libras. Pasa el mouse sobre una barra.</p><div class="row"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="uk" style="width:auto"> Ocultar Reino Unido para comparar el resto</label></div><div id="ch"></div>
-    <p class="muted" style="margin-top:12px">Hallazgo: el Reino Unido concentra cerca del 84% de las ventas.</p>`
-    $('#uk', m).onchange = (e) => draw(e.target.checked); draw(false)
-  } },
-  mes: { label: '📅 Tendencia mensual', render(m) {
-    m.innerHTML = `<h1>Tendencia mensual</h1><p class="sub">Elige los países a comparar.</p><div class="row">${Object.keys(PAISES).map((k, i) => `<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-k="${k}" ${i < 2 ? 'checked' : ''} style="width:auto">${name(k)}</label>`).join('')}</div><div id="ch"></div><p class="muted">Hallazgo: las ventas suben fuerte de septiembre a noviembre por la temporada navideña.</p>`
-    const draw = () => { const s = $$('[data-k]:checked', m).map((c) => ({ n: c.dataset.k, v: PAISES[c.dataset.k] })); $('#ch', m).innerHTML = s.length ? line(s) : '<p class="muted">Elige al menos un país.</p>' }
-    m.onchange = draw; draw()
-  } },
-  top: { label: '🏆 Productos top', render(m) {
-    m.innerHTML = `<h1>Productos más vendidos</h1><p class="sub">Unidades vendidas en el año.</p>${bars(TOP.map(([p, v], i) => ['#' + (i + 1), v]), 640, 220, '#5EEAD4')}<br>${table(['#', 'Producto', 'Unidades'], TOP.map(([p, v], i) => [i + 1, p, v.toLocaleString('es-PE')]))}`
-  } },
-  code: { label: '🐍 Notebook', render(m) {
-    m.innerHTML = `<h1>Celdas del notebook</h1><p class="sub">Así se limpiaron y agruparon los datos con Pandas.</p>
-    <pre>df = pd.read_excel('Online Retail.xlsx')
-df = df.dropna(subset=['CustomerID'])
-df = df[(df.Quantity > 0) & (df.UnitPrice > 0)]
-df['Total'] = df.Quantity * df.UnitPrice
-ventas_pais = df.groupby('Country')['Total'].sum().sort_values(ascending=False)
-ventas_mes = df.set_index('InvoiceDate').resample('M')['Total'].sum()</pre><br>
-    ${table(['Paso', 'Filas'], [['Datos originales', '541,909'], ['Sin cliente (eliminadas)', '135,080'], ['Devoluciones y precios 0 (eliminadas)', '8,905'], ['Dataset limpio', '397,924']])}`
-  } },
-})
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Factura</th>
+      <th>Codigo</th>
+      <th>Descripcion</th>
+      <th>Cantidad</th>
+      <th>Fecha</th>
+      <th>Precio</th>
+      <th>Cliente</th>
+      <th>Pais</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>536365</td>
+      <td>85123A</td>
+      <td>WHITE HANGING HEART T-LIGHT HOLDER</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.55</td>
+      <td>17850.0</td>
+      <td>United Kingdom</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>536365</td>
+      <td>71053</td>
+      <td>WHITE METAL LANTERN</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>United Kingdom</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>536365</td>
+      <td>84406B</td>
+      <td>CREAM CUPID HEARTS COAT HANGER</td>
+      <td>8.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.75</td>
+      <td>17850.0</td>
+      <td>United Kingdom</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>536365</td>
+      <td>84029G</td>
+      <td>KNITTED UNION FLAG HOT WATER BOTTLE</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>United Kingdom</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>536365</td>
+      <td>84029E</td>
+      <td>RED WOOLLY HOTTIE WHITE HEART.</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>United Kingdom</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div></div></div></div><div class="cell code" id="c19" data-ec="20"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">20</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="o">.</span><span class="n">info</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">&lt;class &#x27;pandas.core.frame.DataFrame&#x27;&gt;
+Index: 523647 entries, 0 to 541909
+Data columns (total 8 columns):
+ #   Column       Non-Null Count   Dtype         
+---  ------       --------------   -----         
+ 0   Factura      523647 non-null  object        
+ 1   Codigo       523647 non-null  object        
+ 2   Descripcion  523647 non-null  object        
+ 3   Cantidad     523647 non-null  float64       
+ 4   Fecha        523647 non-null  datetime64[ns]
+ 5   Precio       523647 non-null  float64       
+ 6   Cliente      392158 non-null  float64       
+ 7   Pais         523647 non-null  object        
+dtypes: datetime64[ns](1), float64(3), object(4)
+memory usage: 36.0+ MB
+</pre></div></div></div></div><div class="cell code" id="c20" data-ec="21"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">21</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== DATASET DESPUÉS DE LIMPIEZA ==='</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Registros finales: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Reducción: </span><span class="si">{</span><span class="p">((</span><span class="mi">541910</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">))</span><span class="o">/</span><span class="mi">541910</span><span class="o">*</span><span class="mi">100</span><span class="p">)</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">% del total original'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Nulos restantes:'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">isnull</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Tipos de datos:'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">dtypes</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">
+=== DATASET DESPUÉS DE LIMPIEZA ===
+Registros finales: 523,647
+Reducción: 3.4% del total original
+
+Nulos restantes:
+Factura             0
+Codigo              0
+Descripcion         0
+Cantidad            0
+Fecha               0
+Precio              0
+Cliente        131489
+Pais                0
+dtype: int64
+
+Tipos de datos:
+Factura                object
+Codigo                 object
+Descripcion            object
+Cantidad              float64
+Fecha          datetime64[ns]
+Precio                float64
+Cliente               float64
+Pais                   object
+dtype: object
+</pre></div></div></div></div><div class="cell code" id="c21" data-ec="22"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">22</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1">#  VARIABLE TOTAL: KPI principal de revenue </span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Cantidad'</span><span class="p">]</span> <span class="o">*</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Total creado. Estadísticas básicas:'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">describe</span><span class="p">())</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Total creado. Estadísticas básicas:
+count    523647.000000
+mean         20.287803
+std         272.006169
+min           0.001000
+25%           3.900000
+50%           9.950000
+75%          17.700000
+max      168469.600000
+Name: Total, dtype: float64
+</pre></div></div></div></div><div class="cell code" id="c22" data-ec="23"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">23</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1">#VARIABLES TEMPORALES </span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Año'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">year</span> 
+<span class="n">df</span><span class="p">[</span><span class="s1">'Mes'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">month</span> 
+<span class="n">df</span><span class="p">[</span><span class="s1">'DiaSemana'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">dayofweek</span> <span class="c1"># 0=Lunes, 6=Domingo </span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Hora'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">hour</span> 
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Variables temporales creadas:'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s1">'Fecha'</span><span class="p">,</span><span class="s1">'Año'</span><span class="p">,</span><span class="s1">'Mes'</span><span class="p">,</span><span class="s1">'DiaSemana'</span><span class="p">,</span><span class="s1">'Hora'</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">))</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Variables temporales creadas:
+                Fecha   Año  Mes  DiaSemana  Hora
+0 2010-12-01 08:26:00  2010   12          2     8
+1 2010-12-01 08:26:00  2010   12          2     8
+2 2010-12-01 08:26:00  2010   12          2     8
+3 2010-12-01 08:26:00  2010   12          2     8
+4 2010-12-01 08:26:00  2010   12          2     8
+</pre></div></div></div></div><div class="cell code" id="c23" data-ec="24"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">24</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># VARIABLE CLIENTEVIP </span>
+<span class="c1"># Solo aplica al dataset con Customer ID no nulo </span>
+<span class="n">df_clientes</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'Cliente'</span><span class="p">])</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> 
+<span class="n">df_clientes</span><span class="p">[</span><span class="s1">'Cliente'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df_clientes</span><span class="p">[</span><span class="s1">'Cliente'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span> 
+<span class="n">revenue_cliente</span> <span class="o">=</span> <span class="n">df_clientes</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Cliente'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> 
+<span class="n">umbral_vip</span> <span class="o">=</span> <span class="n">revenue_cliente</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="mf">0.90</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Umbral VIP (percentil 90): £</span><span class="si">{</span><span class="n">umbral_vip</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+<span class="n">df_clientes</span><span class="p">[</span><span class="s1">'ClienteVIP'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df_clientes</span><span class="p">[</span><span class="s1">'Cliente'</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">revenue_cliente</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">umbral_vip</span> 
+<span class="n">total_clientes</span> <span class="o">=</span> <span class="n">df_clientes</span><span class="p">[</span><span class="s1">'Cliente'</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> 
+<span class="n">clientes_vip</span> <span class="o">=</span> <span class="n">df_clientes</span><span class="p">[</span><span class="n">df_clientes</span><span class="p">[</span><span class="s1">'ClienteVIP'</span><span class="p">]][</span><span class="s1">'Cliente'</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Total clientes únicos: </span><span class="si">{</span><span class="n">total_clientes</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Clientes VIP: </span><span class="si">{</span><span class="n">clientes_vip</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> (</span><span class="si">{</span><span class="n">clientes_vip</span><span class="o">/</span><span class="n">total_clientes</span><span class="o">*</span><span class="mi">100</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">%)'</span><span class="p">)</span> 
+<span class="n">revenue_vip</span> <span class="o">=</span> <span class="n">df_clientes</span><span class="p">[</span><span class="n">df_clientes</span><span class="p">[</span><span class="s1">'ClienteVIP'</span><span class="p">]][</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> 
+<span class="n">revenue_total</span> <span class="o">=</span> <span class="n">df_clientes</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Revenue generado por VIPs: £</span><span class="si">{</span><span class="n">revenue_vip</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1"> (</span><span class="si">{</span><span class="n">revenue_vip</span><span class="o">/</span><span class="n">revenue_total</span><span class="o">*</span><span class="mi">100</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">% del total)'</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Umbral VIP (percentil 90): £3,639.72
+Total clientes únicos: 4,338
+Clientes VIP: 434 (10.0%)
+Revenue generado por VIPs: £5,450,383.47 (61.4% del total)
+</pre></div></div></div></div><div class="cell code" id="c24" data-ec="25"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">25</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ── ANÁLISIS DESCRIPTIVO COMPLETO ────────────────────────────────</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'=== ESTADÍSTICAS DESCRIPTIVAS ==='</span><span class="p">)</span>
+<span class="n">estadisticas</span> <span class="o">=</span> <span class="n">df</span><span class="p">[[</span><span class="s1">'Cantidad'</span><span class="p">,</span><span class="s1">'Precio'</span><span class="p">,</span><span class="s1">'Total'</span><span class="p">]]</span><span class="o">.</span><span class="n">agg</span><span class="p">([</span>
+    <span class="s1">'mean'</span><span class="p">,</span> <span class="s1">'median'</span><span class="p">,</span> <span class="s1">'std'</span><span class="p">,</span> <span class="s1">'min'</span><span class="p">,</span> <span class="s1">'max'</span><span class="p">,</span>
+    <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="mf">0.25</span><span class="p">),</span>
+    <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="mf">0.75</span><span class="p">),</span>
+    <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="o">.</span><span class="n">skew</span><span class="p">()</span>
+<span class="p">])</span>
+<span class="n">estadisticas</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Media'</span><span class="p">,</span><span class="s1">'Mediana'</span><span class="p">,</span><span class="s1">'Desv. Estándar'</span><span class="p">,</span><span class="s1">'Mínimo'</span><span class="p">,</span><span class="s1">'Máximo'</span><span class="p">,</span><span class="s1">'Q1 (25%)'</span><span class="p">,</span><span class="s1">'Q3 (75%)'</span><span class="p">,</span><span class="s1">'Asimetría'</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">estadisticas</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+
+<span class="c1"># Moda de las variables categóricas clave</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== MODA DE VARIABLES CLAVE ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'País más frecuente:     </span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s2">"Pais"</span><span class="p">]</span><span class="o">.</span><span class="n">mode</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Producto más vendido:   </span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s2">"Descripcion"</span><span class="p">]</span><span class="o">.</span><span class="n">mode</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Mes más activo:         </span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s2">"Mes"</span><span class="p">]</span><span class="o">.</span><span class="n">mode</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">=== ESTADÍSTICAS DESCRIPTIVAS ===
+                Cantidad    Precio      Total
+Media              10.61      3.93      20.29
+Mediana             4.00      2.08       9.95
+Desv. Estándar    156.43     36.14     272.01
+Mínimo              1.00      0.00       0.00
+Máximo          80995.00  13541.33  168469.60
+Q1 (25%)            1.00      1.25       3.90
+Q3 (75%)           11.00      4.13      17.70
+Asimetría         469.30    204.85     503.68
+
+=== MODA DE VARIABLES CLAVE ===
+País más frecuente:     United Kingdom
+Producto más vendido:   WHITE HANGING HEART T-LIGHT HOLDER
+Mes más activo:         11
+</pre></div></div></div></div><div class="cell code" id="c25" data-ec="26"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">26</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ── ANÁLISIS POR CLIENTE: Top 10 clientes VIP ────────────────────</span>
+<span class="n">top_clientes</span> <span class="o">=</span> <span class="p">(</span><span class="n">df_clientes</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Cliente'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span>
+                <span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+                <span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s1">'=== TOP 10 CLIENTES POR REVENUE TOTAL ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">top_clientes</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'£</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
+
+<span class="c1"># Análisis de concentración (Pareto)</span>
+<span class="n">top10_revenue</span> <span class="o">=</span> <span class="n">top_clientes</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+<span class="n">total_revenue</span> <span class="o">=</span> <span class="n">top_clientes</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Top 10 clientes representan: £</span><span class="si">{</span><span class="n">top10_revenue</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Del total de: £</span><span class="si">{</span><span class="n">total_revenue</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Porcentaje del revenue: </span><span class="si">{</span><span class="n">top10_revenue</span><span class="o">/</span><span class="n">total_revenue</span><span class="o">*</span><span class="mi">100</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">%'</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">=== TOP 10 CLIENTES POR REVENUE TOTAL ===
+Cliente
+14646    £280,004.42
+18102    £259,657.30
+17450    £194,390.79
+16446    £168,472.50
+14911    £143,660.47
+12415    £124,878.05
+14156    £116,806.88
+17511     £91,031.18
+16029     £80,850.84
+12346     £77,183.60
+Name: Total, dtype: object
+
+Top 10 clientes representan: £1,536,936.03
+Del total de: £8,872,646.82
+Porcentaje del revenue: 17.3%
+</pre></div></div></div></div><div class="cell code" id="c26" data-ec="27"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">27</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1">#  ANÁLISIS POR PRODUCTO: Top 20 por unidades vendidas </span>
+<span class="n">top_productos</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Descripcion'</span><span class="p">)[</span><span class="s1">'Cantidad'</span><span class="p">]</span> 
+<span class="o">.</span><span class="n">sum</span><span class="p">()</span> 
+<span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span> 
+<span class="nb">print</span><span class="p">(</span><span class="s1">'=== TOP 20 PRODUCTOS POR UNIDADES VENDIDAS ==='</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="n">top_productos</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">20</span><span class="p">))</span> 
+<span class="c1"># Top 20 por revenue (diferente del ranking por volumen) </span>
+<span class="n">top_productos_revenue</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Descripcion'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span> 
+<span class="o">.</span><span class="n">sum</span><span class="p">()</span> 
+<span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span> 
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== TOP 10 PRODUCTOS POR REVENUE ==='</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="n">top_productos_revenue</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'£</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">=== TOP 20 PRODUCTOS POR UNIDADES VENDIDAS ===
+Descripcion
+PAPER CRAFT , LITTLE BIRDIE           80995.0
+MEDIUM CERAMIC TOP STORAGE JAR        78033.0
+WORLD WAR 2 GLIDERS ASSTD DESIGNS     54951.0
+JUMBO BAG RED RETROSPOT               48371.0
+WHITE HANGING HEART T-LIGHT HOLDER    37872.0
+POPCORN HOLDER                        36749.0
+PACK OF 72 RETROSPOT CAKE CASES       36396.0
+ASSORTED COLOUR BIRD ORNAMENT         36362.0
+RABBIT NIGHT LIGHT                    30739.0
+MINI PAINT SET VINTAGE                26633.0
+PACK OF 12 LONDON TISSUES             26119.0
+PACK OF 60 PINK PAISLEY CAKE CASES    24820.0
+VICTORIAN GLASS HANGING T-LIGHT       24275.0
+ASSORTED COLOURS SILK FAN             23826.0
+BROCADE RING PURSE                    23020.0
+RED  HARMONICA IN BOX                 21903.0
+JUMBO BAG PINK POLKADOT               21448.0
+SMALL POPCORN HOLDER                  20149.0
+PAPER CHAIN KIT 50&#x27;S CHRISTMAS        19329.0
+LUNCH BAG RED RETROSPOT               19232.0
+Name: Cantidad, dtype: float64
+
+=== TOP 10 PRODUCTOS POR REVENUE ===
+Descripcion
+DOTCOM POSTAGE                        £206,248.77
+REGENCY CAKESTAND 3 TIER              £174,156.54
+PAPER CRAFT , LITTLE BIRDIE           £168,469.60
+WHITE HANGING HEART T-LIGHT HOLDER    £106,236.72
+PARTY BUNTING                          £99,445.23
+JUMBO BAG RED RETROSPOT                £94,159.81
+MEDIUM CERAMIC TOP STORAGE JAR         £81,700.92
+POSTAGE                                £78,119.88
+Manual                                 £77,752.82
+RABBIT NIGHT LIGHT                     £66,870.03
+Name: Total, dtype: object
+</pre></div></div></div></div><div class="cell code" id="c27" data-ec="28"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">28</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ANÁLISIS TEMPORAL: Ventas por mes </span>
+<span class="n">ventas_mes</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s1">'Año'</span><span class="p">,</span><span class="s1">'Mes'</span><span class="p">])[</span><span class="s1">'Total'</span><span class="p">]</span> 
+<span class="o">.</span><span class="n">sum</span><span class="p">()</span> 
+<span class="o">.</span><span class="n">reset_index</span><span class="p">()</span> 
+<span class="o">.</span><span class="n">sort_values</span><span class="p">([</span><span class="s1">'Año'</span><span class="p">,</span><span class="s1">'Mes'</span><span class="p">]))</span> 
+<span class="nb">print</span><span class="p">(</span><span class="s1">'=== VENTAS POR MES Y AÑO ==='</span><span class="p">)</span> 
+<span class="nb">print</span><span class="p">(</span><span class="n">ventas_mes</span><span class="o">.</span><span class="n">to_string</span><span class="p">())</span> 
+<span class="c1"># Identificar el mes peak </span>
+<span class="n">mes_peak</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Mes'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> 
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Mes de mayor revenue: Mes </span><span class="si">{</span><span class="n">mes_peak</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span><span class="si">}</span><span class="s1"> (£</span><span class="si">{</span><span class="n">mes_peak</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">)'</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">=== VENTAS POR MES Y AÑO ===
+     Año  Mes        Total
+0   2010   12   819901.250
+1   2011    1   688708.850
+2   2011    2   521084.430
+3   2011    3   715147.830
+4   2011    4   535621.091
+5   2011    5   767947.020
+6   2011    6   758470.850
+7   2011    7   716555.091
+8   2011    8   756813.550
+9   2011    9  1054328.492
+10  2011   10  1149815.130
+11  2011   11  1501854.130
+12  2011   12   637399.470
+
+Mes de mayor revenue: Mes 11 (£1,501,854.13)
+</pre></div></div></div></div><div class="cell code" id="c28" data-ec="29"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">29</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># Análisis por día de la semana</span>
+<span class="n">ventas_dia</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'DiaSemana'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+<span class="c1"># Asegurar los 7 días (0=Lunes, 6=Domingo)</span>
+<span class="n">ventas_dia</span> <span class="o">=</span> <span class="n">ventas_dia</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">7</span><span class="p">),</span> <span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="n">dias</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Lunes'</span><span class="p">,</span><span class="s1">'Martes'</span><span class="p">,</span><span class="s1">'Miércoles'</span><span class="p">,</span><span class="s1">'Jueves'</span><span class="p">,</span><span class="s1">'Viernes'</span><span class="p">,</span><span class="s1">'Sábado'</span><span class="p">,</span><span class="s1">'Domingo'</span><span class="p">]</span>
+<span class="n">ventas_dia</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">dias</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== VENTAS POR DÍA DE LA SEMANA ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ventas_dia</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'£</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">
+=== VENTAS POR DÍA DE LA SEMANA ===
+Lunes        £1,773,164.54
+Martes       £2,171,764.47
+Miércoles    £1,843,267.46
+Jueves       £2,195,842.87
+Viernes      £1,834,419.28
+Sábado               £0.00
+Domingo        £805,188.56
+Name: Total, dtype: object
+</pre></div></div></div></div><div class="cell code" id="c29" data-ec="30"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">30</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+
+<span class="c1"># Configuración global de estilo profesional</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="s1">'seaborn-v0_8-whitegrid'</span><span class="p">)</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">set_palette</span><span class="p">(</span><span class="s1">'deep'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="p">[</span><span class="s1">'figure.dpi'</span><span class="p">]</span>    <span class="o">=</span> <span class="mi">120</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="p">[</span><span class="s1">'font.family'</span><span class="p">]</span>   <span class="o">=</span> <span class="s1">'sans-serif'</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="p">[</span><span class="s1">'axes.titlesize'</span><span class="p">]</span> <span class="o">=</span> <span class="mi">14</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="p">[</span><span class="s1">'axes.labelsize'</span><span class="p">]</span> <span class="o">=</span> <span class="mi">12</span>
+</pre></div></div><div class="outs"></div></div><div class="cell code" id="c30" data-ec="31"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">31</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ── PASO 1: Agrupar datos ─────────────────────────</span>
+<span class="n">ventas_pais</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Pais'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="c1"># ── GRÁFICO 1: TOP 10 PAÍSES POR VENTAS ───────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+
+<span class="n">ventas_pais</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">sort_values</span><span class="p">()</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+    <span class="n">kind</span><span class="o">=</span><span class="s1">'barh'</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#2E75B6'</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s1">'white'</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Top 10 Países por Ventas Totales (£)'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Ventas Totales (£)'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'País'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">bar</span> <span class="ow">in</span> <span class="n">ax</span><span class="o">.</span><span class="n">patches</span><span class="p">:</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">get_width</span><span class="p">()</span> <span class="o">+</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">bar</span><span class="o">.</span><span class="n">get_y</span><span class="p">()</span> <span class="o">+</span> <span class="n">bar</span><span class="o">.</span><span class="n">get_height</span><span class="p">()</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s1">'£</span><span class="si">{</span><span class="n">bar</span><span class="o">.</span><span class="n">get_width</span><span class="p">()</span><span class="si">:</span><span class="s1">,.0f</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">va</span><span class="o">=</span><span class="s1">'center'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'grafico1_paises.png'</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">'tight'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-01.png" alt="Gráfico 1 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c31" data-ec="32"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">32</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># Diccionario de traducción</span>
+<span class="n">paises_es</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">'United Kingdom'</span><span class="p">:</span> <span class="s1">'Reino Unido'</span><span class="p">,</span>
+    <span class="s1">'Germany'</span><span class="p">:</span> <span class="s1">'Alemania'</span><span class="p">,</span>
+    <span class="s1">'France'</span><span class="p">:</span> <span class="s1">'Francia'</span><span class="p">,</span>
+    <span class="s1">'EIRE'</span><span class="p">:</span> <span class="s1">'Irlanda'</span><span class="p">,</span>
+    <span class="s1">'Spain'</span><span class="p">:</span> <span class="s1">'España'</span><span class="p">,</span>
+    <span class="s1">'Netherlands'</span><span class="p">:</span> <span class="s1">'Países Bajos'</span><span class="p">,</span>
+    <span class="s1">'Belgium'</span><span class="p">:</span> <span class="s1">'Bélgica'</span><span class="p">,</span>
+    <span class="s1">'Switzerland'</span><span class="p">:</span> <span class="s1">'Suiza'</span><span class="p">,</span>
+    <span class="s1">'Portugal'</span><span class="p">:</span> <span class="s1">'Portugal'</span><span class="p">,</span>
+    <span class="s1">'Australia'</span><span class="p">:</span> <span class="s1">'Australia'</span><span class="p">,</span>
+    <span class="s1">'Norway'</span><span class="p">:</span> <span class="s1">'Noruega'</span><span class="p">,</span>
+    <span class="s1">'Italy'</span><span class="p">:</span> <span class="s1">'Italia'</span><span class="p">,</span>
+    <span class="s1">'Finland'</span><span class="p">:</span> <span class="s1">'Finlandia'</span><span class="p">,</span>
+    <span class="s1">'Channel Islands'</span><span class="p">:</span> <span class="s1">'Islas del Canal'</span><span class="p">,</span>
+    <span class="s1">'Denmark'</span><span class="p">:</span> <span class="s1">'Dinamarca'</span><span class="p">,</span>
+    <span class="s1">'Japan'</span><span class="p">:</span> <span class="s1">'Japón'</span><span class="p">,</span>
+    <span class="s1">'Sweden'</span><span class="p">:</span> <span class="s1">'Suecia'</span><span class="p">,</span>
+    <span class="s1">'Austria'</span><span class="p">:</span> <span class="s1">'Austria'</span><span class="p">,</span>
+    <span class="s1">'Poland'</span><span class="p">:</span> <span class="s1">'Polonia'</span><span class="p">,</span>
+    <span class="s1">'USA'</span><span class="p">:</span> <span class="s1">'Estados Unidos'</span>
+<span class="p">}</span>
+
+<span class="c1"># Aplicar cambio</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Pais'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Pais'</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">paises_es</span><span class="p">)</span>
+</pre></div></div><div class="outs"></div></div><div class="cell code" id="c32" data-ec="33"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">33</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># Estilo limpio</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"white"</span><span class="p">)</span>
+
+<span class="c1"># ── Datos ─────────────────────────</span>
+<span class="n">ventas_pais</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Pais'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">top10</span> <span class="o">=</span> <span class="n">ventas_pais</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">sort_values</span><span class="p">()</span>
+
+<span class="n">total_global</span> <span class="o">=</span> <span class="n">ventas_pais</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+<span class="n">porcentajes</span> <span class="o">=</span> <span class="p">(</span><span class="n">top10</span> <span class="o">/</span> <span class="n">total_global</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span>
+
+<span class="c1"># ── Colores primarios + contraste ─────────────────────────</span>
+<span class="n">colors</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'#1f77b4'</span><span class="p">,</span>  <span class="c1"># azul</span>
+          <span class="s1">'#ff7f0e'</span><span class="p">,</span>  <span class="c1"># naranja</span>
+          <span class="s1">'#2ca02c'</span><span class="p">,</span>  <span class="c1"># verde</span>
+          <span class="s1">'#d62728'</span><span class="p">,</span>  <span class="c1"># rojo</span>
+          <span class="s1">'#9467bd'</span><span class="p">,</span>  <span class="c1"># morado</span>
+          <span class="s1">'#8c564b'</span><span class="p">,</span>  <span class="c1"># marrón</span>
+          <span class="s1">'#e377c2'</span><span class="p">,</span>  <span class="c1"># rosa</span>
+          <span class="s1">'#7f7f7f'</span><span class="p">,</span>  <span class="c1"># gris</span>
+          <span class="s1">'#bcbd22'</span><span class="p">,</span>  <span class="c1"># amarillo</span>
+          <span class="s1">'#17becf'</span><span class="p">]</span>  <span class="c1"># celeste</span>
+
+<span class="c1"># Destacar el TOP 1</span>
+<span class="n">colors</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'#FFD700'</span>  <span class="c1"># dorado</span>
+
+<span class="c1"># ── Gráfico ─────────────────────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
+
+<span class="n">bars</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">barh</span><span class="p">(</span><span class="n">top10</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">top10</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s1">'black'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">1.2</span><span class="p">)</span>
+
+<span class="c1"># ── Título SIN emoji ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Top 10 Países por Ventas Totales'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Ventas Totales (£)'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'País'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+
+<span class="c1"># ── Etiquetas ─────────────────────────</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">top10</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">porcentajes</span><span class="p">)):</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">v</span> <span class="o">*</span> <span class="mf">1.01</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s1">'£</span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s1">,.0f</span><span class="si">}</span><span class="se">\n</span><span class="s1">(</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">%)'</span><span class="p">,</span>
+            <span class="n">va</span><span class="o">=</span><span class="s1">'center'</span><span class="p">,</span>
+            <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+            <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">)</span>
+
+<span class="c1"># ── Línea de promedio ─────────────────────────</span>
+<span class="n">promedio</span> <span class="o">=</span> <span class="n">top10</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">promedio</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'black'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">promedio</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">top10</span><span class="p">)</span><span class="o">-</span><span class="mf">0.5</span><span class="p">,</span>
+        <span class="s1">'Promedio'</span><span class="p">,</span>
+        <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+        <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">)</span>
+
+<span class="c1"># ── Estética ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">despine</span><span class="p">(</span><span class="n">left</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">bottom</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_facecolor</span><span class="p">(</span><span class="s1">'#f9f9f9'</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'grafico1_paises_pro_color.png'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">'tight'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-02.png" alt="Gráfico 2 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c33" data-ec="34"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">34</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ── GRÁFICO 2: DISTRIBUCIÓN DE PRECIOS ──────────────────────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+
+<span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">][</span><span class="s1">'Precio'</span><span class="p">]</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span>
+    <span class="n">bins</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#D4720A'</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s1">'white'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+
+<span class="n">mediana</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span><span class="o">.</span><span class="n">median</span><span class="p">()</span>
+<span class="n">media</span>   <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">mediana</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'navy'</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+           <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Mediana: £</span><span class="si">{</span><span class="n">mediana</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">media</span><span class="p">,</span>   <span class="n">color</span><span class="o">=</span><span class="s1">'red'</span><span class="p">,</span>  <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+           <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Media: £</span><span class="si">{</span><span class="n">media</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Distribución de Precios Unitarios (filtro &lt; £20)'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Precio (£)'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Frecuencia'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[34]:</div><div class="obody"><pre class="stream">&lt;matplotlib.legend.Legend at 0x1ae4cfa4050&gt;</pre></div></div><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-03.png" alt="Gráfico 3 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c34" data-ec="35"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">35</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+
+<span class="c1"># Estilo moderno</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"whitegrid"</span><span class="p">)</span>
+
+<span class="c1"># ── Filtrar datos ─────────────────────────</span>
+<span class="n">data</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">500</span><span class="p">]</span>
+
+<span class="c1"># ── Gráfico ─────────────────────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+
+<span class="n">sns</span><span class="o">.</span><span class="n">boxplot</span><span class="p">(</span>
+    <span class="n">y</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">],</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span>
+    <span class="n">color</span><span class="o">=</span><span class="s1">'#4C9AFF'</span><span class="p">,</span>  <span class="c1"># azul más moderno</span>
+    <span class="n">width</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
+    <span class="n">fliersize</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">)</span>
+
+<span class="c1"># ── Título ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Distribución del Total por Transacción (&lt; £500)'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Total por Transacción (£)'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
+
+<span class="c1"># ── Líneas de referencia ─────────────────────────</span>
+<span class="n">mediana</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">median</span><span class="p">()</span>
+<span class="n">media</span>   <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">mediana</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#FF7F0E'</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+           <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Mediana: £</span><span class="si">{</span><span class="n">mediana</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">media</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#D62728'</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+           <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Media: £</span><span class="si">{</span><span class="n">media</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+<span class="c1"># ── Leyenda ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+
+<span class="c1"># ── Mejora visual ─────────────────────────</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">despine</span><span class="p">(</span><span class="n">left</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s1">'y'</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'grafico3_boxplot_pro.png'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">'tight'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-04.png" alt="Gráfico 4 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c35" data-ec="36"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">36</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ── GRÁFICO 3: BOXPLOT DEL TOTAL POR TRANSACCIÓN ────────────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+
+<span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">500</span><span class="p">]</span><span class="o">.</span><span class="n">boxplot</span><span class="p">(</span>
+    <span class="n">column</span><span class="o">=</span><span class="s1">'Total'</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span>
+    <span class="n">boxprops</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="s1">'#2E75B6'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span>
+    <span class="n">medianprops</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="s1">'#D4720A'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">2.5</span><span class="p">),</span>
+    <span class="n">whiskerprops</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="s1">'#2E75B6'</span><span class="p">),</span>
+    <span class="n">capprops</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="s1">'#2E75B6'</span><span class="p">),</span>
+    <span class="n">flierprops</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">markerfacecolor</span><span class="o">=</span><span class="s1">'gray'</span><span class="p">,</span> <span class="n">markersize</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">))</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Distribución del Total por Transacción (&lt; £500)'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Total por Transacción (£)'</span><span class="p">)</span>
+
+<span class="n">mediana_total</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">median</span><span class="p">()</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">1.15</span><span class="p">,</span> <span class="n">mediana_total</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'  Mediana: £</span><span class="si">{</span><span class="n">mediana_total</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+        <span class="n">va</span><span class="o">=</span><span class="s1">'center'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#D4720A'</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'grafico3_boxplot.png'</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">'tight'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-05.png" alt="Gráfico 5 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c36" data-ec="37"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">37</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+
+<span class="c1"># Estilo moderno</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"whitegrid"</span><span class="p">)</span>
+
+<span class="c1"># ── Datos ─────────────────────────</span>
+<span class="n">ventas_mes_plot</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span>
+    <span class="n">df</span><span class="p">[</span><span class="s1">'Fecha'</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">to_period</span><span class="p">(</span><span class="s1">'M'</span><span class="p">)</span>
+<span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+<span class="c1"># Convertir a datetime para mejor eje X</span>
+<span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">to_timestamp</span><span class="p">()</span>
+
+<span class="c1"># ── Gráfico ─────────────────────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+
+<span class="c1"># Línea principal</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+        <span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#1f77b4'</span><span class="p">)</span>
+
+<span class="c1"># Área sombreada</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">fill_between</span><span class="p">(</span><span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+                <span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+                <span class="n">alpha</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#1f77b4'</span><span class="p">)</span>
+
+<span class="c1"># ── Título ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Evolución Mensual de Ventas Totales'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Ventas (£)'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Fecha'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+
+<span class="c1"># ── Formato eje Y en £ ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">set_major_formatter</span><span class="p">(</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">FuncFormatter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">_</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'£</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s1">,.0f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="c1"># ── Identificar pico ─────────────────────────</span>
+<span class="n">max_val</span> <span class="o">=</span> <span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+<span class="n">max_date</span> <span class="o">=</span> <span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">max_date</span><span class="p">,</span> <span class="n">max_val</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'red'</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Máximo</span><span class="se">\n</span><span class="s1">£</span><span class="si">{</span><span class="n">max_val</span><span class="si">:</span><span class="s1">,.0f</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+            <span class="n">xy</span><span class="o">=</span><span class="p">(</span><span class="n">max_date</span><span class="p">,</span> <span class="n">max_val</span><span class="p">),</span>
+            <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="n">max_date</span><span class="p">,</span> <span class="n">max_val</span> <span class="o">*</span> <span class="mf">0.85</span><span class="p">),</span>
+            <span class="n">arrowprops</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">arrowstyle</span><span class="o">=</span><span class="s1">'-&gt;'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'red'</span><span class="p">),</span>
+            <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'red'</span><span class="p">)</span>
+
+<span class="c1"># ── Línea de promedio ─────────────────────────</span>
+<span class="n">promedio</span> <span class="o">=</span> <span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">promedio</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'gray'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.6</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">ventas_mes_plot</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">promedio</span><span class="p">,</span>
+        <span class="s1">'Promedio'</span><span class="p">,</span>
+        <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'gray'</span><span class="p">)</span>
+
+<span class="c1"># ── Estética ─────────────────────────</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">despine</span><span class="p">()</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">xticks</span><span class="p">(</span><span class="n">rotation</span><span class="o">=</span><span class="mi">45</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'grafico4_tendencia_pro.png'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">'tight'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-06.png" alt="Gráfico 6 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c37" data-ec="38"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">38</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+
+<span class="c1"># Estilo limpio</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"white"</span><span class="p">)</span>
+
+<span class="c1"># ── Matriz de correlación ─────────────────────────</span>
+<span class="n">corr_matrix</span> <span class="o">=</span> <span class="n">df</span><span class="p">[[</span><span class="s1">'Cantidad'</span><span class="p">,</span><span class="s1">'Precio'</span><span class="p">,</span><span class="s1">'Total'</span><span class="p">]]</span><span class="o">.</span><span class="n">corr</span><span class="p">()</span>
+
+<span class="c1"># ── Gráfico ─────────────────────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+
+<span class="n">sns</span><span class="o">.</span><span class="n">heatmap</span><span class="p">(</span>
+    <span class="n">corr_matrix</span><span class="p">,</span>
+    <span class="n">annot</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">fmt</span><span class="o">=</span><span class="s1">'.2f'</span><span class="p">,</span>
+    <span class="n">cmap</span><span class="o">=</span><span class="s1">'YlOrRd'</span><span class="p">,</span>  <span class="c1"># 🔥 amarillo → naranja → rojo</span>
+    <span class="n">center</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n">linewidths</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">linecolor</span><span class="o">=</span><span class="s1">'white'</span><span class="p">,</span>
+    <span class="n">annot_kws</span><span class="o">=</span><span class="p">{</span><span class="s1">'size'</span><span class="p">:</span> <span class="mi">12</span><span class="p">,</span> <span class="s1">'weight'</span><span class="p">:</span> <span class="s1">'bold'</span><span class="p">},</span>
+    <span class="n">cbar_kws</span><span class="o">=</span><span class="p">{</span><span class="s1">'label'</span><span class="p">:</span> <span class="s1">'Nivel de correlación'</span><span class="p">}</span>
+<span class="p">)</span>
+
+<span class="c1"># ── Título ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Mapa de Calor de Correlaciones'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'grafico5_heatmap_pro.png'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">'tight'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-07.png" alt="Gráfico 7 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c38" data-ec="39"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">39</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seaborn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sns</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># Estilo</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="s2">"whitegrid"</span><span class="p">)</span>
+
+<span class="c1"># ── Filtrar datos ─────────────────────────</span>
+<span class="n">df_scatter</span> <span class="o">=</span> <span class="n">df</span><span class="p">[(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Cantidad'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">200</span><span class="p">)]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+<span class="c1"># ── Gráfico ─────────────────────────</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+
+<span class="c1"># Scatter con color por densidad</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">scatterplot</span><span class="p">(</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">df_scatter</span><span class="p">,</span>
+    <span class="n">x</span><span class="o">=</span><span class="s1">'Precio'</span><span class="p">,</span>
+    <span class="n">y</span><span class="o">=</span><span class="s1">'Cantidad'</span><span class="p">,</span>
+    <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
+    <span class="n">s</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
+    <span class="n">color</span><span class="o">=</span><span class="s1">'#1f77b4'</span><span class="p">,</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span>
+<span class="p">)</span>
+
+<span class="c1"># ── Línea de tendencia ─────────────────────────</span>
+<span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">df_scatter</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">],</span> <span class="n">df_scatter</span><span class="p">[</span><span class="s1">'Cantidad'</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">poly1d</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+
+<span class="n">x_vals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">df_scatter</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">df_scatter</span><span class="p">[</span><span class="s1">'Precio'</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="mi">100</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x_vals</span><span class="p">,</span> <span class="n">p</span><span class="p">(</span><span class="n">x_vals</span><span class="p">),</span>
+        <span class="n">color</span><span class="o">=</span><span class="s1">'red'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="n">label</span><span class="o">=</span><span class="s1">'Tendencia'</span><span class="p">)</span>
+
+<span class="c1"># ── Título ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Relación entre Precio Unitario y Cantidad'</span><span class="p">,</span>
+             <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s1">'bold'</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Precio (£)'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Cantidad'</span><span class="p">)</span>
+
+<span class="c1"># ── Cuadrícula ─────────────────────────</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="n">sns</span><span class="o">.</span><span class="n">despine</span><span class="p">()</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'grafico6_scatter_pro.png'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">'tight'</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-08.png" alt="Gráfico 8 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c39" data-ec="40"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">40</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># ── ANÁLISIS POR PAÍS: Top 10 mercados por revenue ───────────────</span>
+<span class="n">ventas_pais</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Pais'</span><span class="p">)[</span><span class="s1">'Total'</span><span class="p">]</span>
+               <span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+               <span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s1">'=== TOP 10 PAÍSES POR VENTAS TOTALES ==='</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ventas_pais</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'£</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s1">,.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">))</span>
+
+<span class="c1"># Porcentaje del total</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">=== CONCENTRACIÓN GEOGRÁFICA ==='</span><span class="p">)</span>
+
+<span class="n">pct_uk</span> <span class="o">=</span> <span class="n">ventas_pais</span><span class="p">[</span><span class="s1">'Reino Unido'</span><span class="p">]</span> <span class="o">/</span> <span class="n">ventas_pais</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="mi">100</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'% de ventas en Reino Unido: </span><span class="si">{</span><span class="n">pct_uk</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">%'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'% de ventas fuera de Reino Unido: </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">pct_uk</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">%'</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">=== TOP 10 PAÍSES POR VENTAS TOTALES ===
+Pais
+Reino Unido     £8,984,214.40
+Países Bajos      £285,244.74
+Irlanda           £282,671.32
+Alemania          £228,647.50
+Francia           £209,519.77
+Australia         £138,417.33
+España             £61,542.96
+Suiza              £57,032.20
+Bélgica            £41,172.49
+Suecia             £38,367.83
+Name: Total, dtype: object
+
+=== CONCENTRACIÓN GEOGRÁFICA ===
+% de ventas en Reino Unido: 84.6%
+% de ventas fuera de Reino Unido: 15.4%
+</pre></div></div></div></div><div class="cell code" id="c40" data-ec="41"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">41</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="n">top_paises</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"Pais"</span><span class="p">)[</span><span class="s2">"Total"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+
+<span class="n">top_paises</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"bar"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Top 10 países por ventas"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">"Ventas"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><img src="img/figura-09.png" alt="Gráfico 9 del análisis" loading="lazy"></div></div></div></div><div class="cell code" id="c41" data-ec="42"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">42</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="o">.</span><span class="n">info</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">&lt;class &#x27;pandas.core.frame.DataFrame&#x27;&gt;
+Index: 523647 entries, 0 to 541909
+Data columns (total 13 columns):
+ #   Column       Non-Null Count   Dtype         
+---  ------       --------------   -----         
+ 0   Factura      523647 non-null  object        
+ 1   Codigo       523647 non-null  object        
+ 2   Descripcion  523647 non-null  object        
+ 3   Cantidad     523647 non-null  float64       
+ 4   Fecha        523647 non-null  datetime64[ns]
+ 5   Precio       523647 non-null  float64       
+ 6   Cliente      392158 non-null  float64       
+ 7   Pais         523647 non-null  object        
+ 8   Total        523647 non-null  float64       
+ 9   Año          523647 non-null  int32         
+ 10  Mes          523647 non-null  int32         
+ 11  DiaSemana    523647 non-null  int32         
+ 12  Hora         523647 non-null  int32         
+dtypes: datetime64[ns](1), float64(4), int32(4), object(4)
+memory usage: 47.9+ MB
+</pre></div></div></div></div><div class="cell code" id="c42" data-ec="43"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">43</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="o">.</span><span class="n">shape</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[43]:</div><div class="obody"><pre class="stream">(523647, 13)</pre></div></div></div></div><div class="cell code" id="c43" data-ec="44"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">44</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[44]:</div><div class="obody"><div class="html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Factura</th>
+      <th>Codigo</th>
+      <th>Descripcion</th>
+      <th>Cantidad</th>
+      <th>Fecha</th>
+      <th>Precio</th>
+      <th>Cliente</th>
+      <th>Pais</th>
+      <th>Total</th>
+      <th>Año</th>
+      <th>Mes</th>
+      <th>DiaSemana</th>
+      <th>Hora</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>536365</td>
+      <td>85123A</td>
+      <td>WHITE HANGING HEART T-LIGHT HOLDER</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.55</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>15.30</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>536365</td>
+      <td>71053</td>
+      <td>WHITE METAL LANTERN</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>536365</td>
+      <td>84406B</td>
+      <td>CREAM CUPID HEARTS COAT HANGER</td>
+      <td>8.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.75</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>22.00</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>536365</td>
+      <td>84029G</td>
+      <td>KNITTED UNION FLAG HOT WATER BOTTLE</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>536365</td>
+      <td>84029E</td>
+      <td>RED WOOLLY HOTTIE WHITE HEART.</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div></div></div></div><div class="cell code" id="c44" data-ec="45"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">45</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Registros en df: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> 
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Registros en df: 523647
+</pre></div></div></div></div><div class="cell code" id="c45" data-ec="46"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">46</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">())</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">C:\Users\BORJAS\anaconda_projects\1630fe44-f385-438e-a957-50e6d5c66650
+</pre></div></div></div></div><div class="cell code" id="c46" data-ec="47"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">47</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">(523647, 13)
+  Factura  Codigo                          Descripcion  Cantidad  \
+0  536365  85123A   WHITE HANGING HEART T-LIGHT HOLDER       6.0   
+1  536365   71053                  WHITE METAL LANTERN       6.0   
+2  536365  84406B       CREAM CUPID HEARTS COAT HANGER       8.0   
+3  536365  84029G  KNITTED UNION FLAG HOT WATER BOTTLE       6.0   
+4  536365  84029E       RED WOOLLY HOTTIE WHITE HEART.       6.0   
+
+                Fecha  Precio  Cliente         Pais  Total   Año  Mes  \
+0 2010-12-01 08:26:00    2.55  17850.0  Reino Unido  15.30  2010   12   
+1 2010-12-01 08:26:00    3.39  17850.0  Reino Unido  20.34  2010   12   
+2 2010-12-01 08:26:00    2.75  17850.0  Reino Unido  22.00  2010   12   
+3 2010-12-01 08:26:00    3.39  17850.0  Reino Unido  20.34  2010   12   
+4 2010-12-01 08:26:00    3.39  17850.0  Reino Unido  20.34  2010   12   
+
+   DiaSemana  Hora  
+0          2     8  
+1          2     8  
+2          2     8  
+3          2     8  
+4          2     8  
+</pre></div></div></div></div><div class="cell code" id="c47" data-ec="48"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">48</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="o">.</span><span class="n">shape</span>
+<span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[48]:</div><div class="obody"><div class="html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Factura</th>
+      <th>Codigo</th>
+      <th>Descripcion</th>
+      <th>Cantidad</th>
+      <th>Fecha</th>
+      <th>Precio</th>
+      <th>Cliente</th>
+      <th>Pais</th>
+      <th>Total</th>
+      <th>Año</th>
+      <th>Mes</th>
+      <th>DiaSemana</th>
+      <th>Hora</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>536365</td>
+      <td>85123A</td>
+      <td>WHITE HANGING HEART T-LIGHT HOLDER</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.55</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>15.30</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>536365</td>
+      <td>71053</td>
+      <td>WHITE METAL LANTERN</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>536365</td>
+      <td>84406B</td>
+      <td>CREAM CUPID HEARTS COAT HANGER</td>
+      <td>8.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.75</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>22.00</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>536365</td>
+      <td>84029G</td>
+      <td>KNITTED UNION FLAG HOT WATER BOTTLE</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>536365</td>
+      <td>84029E</td>
+      <td>RED WOOLLY HOTTIE WHITE HEART.</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div></div></div></div><div class="cell code" id="c48" data-ec="49"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">49</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="nb">print</span><span class="p">(</span><span class="s2">"Final:"</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Final: (523647, 13)
+</pre></div></div></div></div><div class="cell code" id="c49" data-ec="50"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">50</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">(523647, 13)
+</pre></div></div><div class="out"><div class="prompt o">Out[50]:</div><div class="obody"><div class="html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Factura</th>
+      <th>Codigo</th>
+      <th>Descripcion</th>
+      <th>Cantidad</th>
+      <th>Fecha</th>
+      <th>Precio</th>
+      <th>Cliente</th>
+      <th>Pais</th>
+      <th>Total</th>
+      <th>Año</th>
+      <th>Mes</th>
+      <th>DiaSemana</th>
+      <th>Hora</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>536365</td>
+      <td>85123A</td>
+      <td>WHITE HANGING HEART T-LIGHT HOLDER</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.55</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>15.30</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>536365</td>
+      <td>71053</td>
+      <td>WHITE METAL LANTERN</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>536365</td>
+      <td>84406B</td>
+      <td>CREAM CUPID HEARTS COAT HANGER</td>
+      <td>8.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>2.75</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>22.00</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>536365</td>
+      <td>84029G</td>
+      <td>KNITTED UNION FLAG HOT WATER BOTTLE</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>536365</td>
+      <td>84029E</td>
+      <td>RED WOOLLY HOTTIE WHITE HEART.</td>
+      <td>6.0</td>
+      <td>2010-12-01 08:26:00</td>
+      <td>3.39</td>
+      <td>17850.0</td>
+      <td>Reino Unido</td>
+      <td>20.34</td>
+      <td>2010</td>
+      <td>12</td>
+      <td>2</td>
+      <td>8</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div></div></div></div><div class="cell code" id="c50" data-ec="51"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">51</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># Ver todas las descripciones únicas</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Descripcion'</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">[&#x27;WHITE HANGING HEART T-LIGHT HOLDER&#x27; &#x27;WHITE METAL LANTERN&#x27;
+ &#x27;CREAM CUPID HEARTS COAT HANGER&#x27; ...
+ &#x27;SET 10 CARDS SWIRLY XMAS TREE 17104&#x27;
+ &#x27;CREAM HANGING HEART T-LIGHT HOLDER&#x27; &#x27;PAPER CRAFT , LITTLE BIRDIE&#x27;]
+</pre></div></div></div></div><div class="cell code" id="c51" data-ec="52"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">52</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Descripcion'</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">())</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">Descripcion
+WHITE HANGING HEART T-LIGHT HOLDER     2311
+JUMBO BAG RED RETROSPOT                2109
+REGENCY CAKESTAND 3 TIER               2007
+PARTY BUNTING                          1699
+LUNCH BAG RED RETROSPOT                1581
+                                       ... 
+IVORY PANTRY HANGING LAMP                 1
+CRYSTAL CHANDELIER T-LIGHT HOLDER         1
+OCEAN SCENT CANDLE JEWELLED DRAWER        1
+FOOD COVER WITH BEADS , SET 2 SIZES       1
+PAPER CRAFT , LITTLE BIRDIE               1
+Name: count, Length: 3988, dtype: int64
+</pre></div></div></div></div><div class="cell code" id="c52" data-ec="53"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">53</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="p">[</span><span class="s2">"Descripcion"</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[53]:</div><div class="obody"><pre class="stream">array([&#x27;WHITE HANGING HEART T-LIGHT HOLDER&#x27;, &#x27;WHITE METAL LANTERN&#x27;,
+       &#x27;CREAM CUPID HEARTS COAT HANGER&#x27;, ...,
+       &#x27;SET 10 CARDS SWIRLY XMAS TREE 17104&#x27;,
+       &#x27;CREAM HANGING HEART T-LIGHT HOLDER&#x27;,
+       &#x27;PAPER CRAFT , LITTLE BIRDIE&#x27;], shape=(3988,), dtype=object)</pre></div></div></div></div><div class="cell code" id="c53" data-ec="54"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">54</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">df</span><span class="p">[</span><span class="s2">"Descripcion"</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[54]:</div><div class="obody"><pre class="stream">array([&#x27;WHITE HANGING HEART T-LIGHT HOLDER&#x27;, &#x27;WHITE METAL LANTERN&#x27;,
+       &#x27;CREAM CUPID HEARTS COAT HANGER&#x27;, ...,
+       &#x27;SET 10 CARDS SWIRLY XMAS TREE 17104&#x27;,
+       &#x27;CREAM HANGING HEART T-LIGHT HOLDER&#x27;,
+       &#x27;PAPER CRAFT , LITTLE BIRDIE&#x27;], shape=(3988,), dtype=object)</pre></div></div></div></div><div class="cell code" id="c54" data-ec="55"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">55</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="n">descripciones</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"Descripcion"</span><span class="p">]</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">()</span>
+<span class="n">descripciones</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o">Out[55]:</div><div class="obody"><pre class="stream">0          WHITE HANGING HEART T-LIGHT HOLDER
+1                         WHITE METAL LANTERN
+2              CREAM CUPID HEARTS COAT HANGER
+3         KNITTED UNION FLAG HOT WATER BOTTLE
+4              RED WOOLLY HOTTIE WHITE HEART.
+                         ...                 
+504104                 SET OF 6 RIBBONS PARTY
+507867         SET 10 CARDS SNOWY ROBIN 17099
+512588    SET 10 CARDS SWIRLY XMAS TREE 17104
+537621     CREAM HANGING HEART T-LIGHT HOLDER
+540421            PAPER CRAFT , LITTLE BIRDIE
+Name: Descripcion, Length: 3988, dtype: object</pre></div></div></div></div><div class="cell code" id="c55" data-ec="56"><div class="inp"><div class="prompt">In&nbsp;[<span class="ec">56</span>]:</div><div class="body"><button class="run" title="Ejecutar celda" aria-label="Ejecutar celda">▶</button><pre class="code"><span class="c1"># Convertir a texto para evitar errores en Power BI</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Factura'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Factura'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Codigo'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Codigo'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Cliente'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Cliente'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>  <span class="c1"># también este por si acaso</span>
+
+<span class="n">df</span><span class="o">.</span><span class="n">to_excel</span><span class="p">(</span>
+    <span class="s2">"C:/Users/BORJAS/Downloads/online_retail_final.xlsx"</span><span class="p">,</span>
+    <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">engine</span><span class="o">=</span><span class="s1">'openpyxl'</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"✅ Exportado correctamente"</span><span class="p">)</span>
+</pre></div></div><div class="outs"><div class="out"><div class="prompt o"></div><div class="obody"><pre class="stream ">✅ Exportado correctamente
+</pre></div></div></div></div>
+</div>
+<div class="status"><span>Simple</span><span>Python 3 (ipykernel) | Idle</span><span id="pos">Modo: Comando</span><span style="margin-left:auto">online-retail_II.ipynb</span></div>
+</div></div>
+<script>
+const nb = document.getElementById('nb'), cells = [...document.querySelectorAll('.cell.code')], kdot = document.getElementById('kdot')
+let running = false, counter = 0
+function select(c){ document.querySelectorAll('.cell.sel').forEach(x => x.classList.remove('sel')); c.classList.add('sel') }
+cells.forEach(c => c.addEventListener('click', () => select(c)))
+const wait = ms => new Promise(r => setTimeout(r, ms))
+async function runCell(c, scroll=true){
+  select(c); c.classList.add('running'); c.querySelector('.ec').textContent = '*'; kdot.classList.add('busy')
+  if(scroll) c.scrollIntoView({block:'center'})
+  await wait(c.querySelector('img') ? 650 : 280 + Math.random()*260)
+  c.querySelector('.ec').textContent = ++counter
+  c.querySelectorAll('.prompt.o').forEach(p => { if(p.textContent.startsWith('Out')) p.textContent = 'Out[' + counter + ']:' })
+  c.classList.remove('running', 'pending'); kdot.classList.remove('busy')
+}
+cells.forEach(c => c.querySelector('.run').addEventListener('click', async e => { e.stopPropagation(); if(!running){ running = true; await runCell(c, false); running = false } }))
+async function runAll(restart){
+  if(running) return; running = true
+  if(restart){ counter = 0; cells.forEach(c => { c.classList.add('pending'); c.querySelector('.ec').textContent = ' ' }); nb.scrollTop = 0; await wait(400) }
+  for(const c of cells){ if(!running) break; await runCell(c) }
+  running = false
+}
+document.getElementById('runAll').onclick = () => runAll(true)
+document.getElementById('rerun').onclick = () => runAll(true)
+document.getElementById('runSel').onclick = async () => { const c = document.querySelector('.cell.sel') || cells[0]; if(!running){ running = true; await runCell(c); running = false; const n = cells[cells.indexOf(c)+1]; n && select(n) } }
+document.addEventListener('keydown', async e => { if(e.shiftKey && e.key==='Enter'){ e.preventDefault(); document.getElementById('runSel').click() } })
+counter = Math.max(...cells.map(c => +c.dataset.ec || 0))
+const links = [...document.querySelectorAll('#toc a')]
+nb.addEventListener('scroll', () => { let cur; for(const a of links){ const el = document.getElementById(a.dataset.c); if(el.offsetTop - nb.offsetTop <= nb.scrollTop + 80) cur = a } links.forEach(a => a.classList.toggle('on', a===cur)) })
+links.forEach(a => a.addEventListener('click', e => { e.preventDefault(); const el = document.getElementById(a.dataset.c); nb.scrollTop = el.offsetTop - nb.offsetTop - 10; select(el) }))
 </script></body></html>

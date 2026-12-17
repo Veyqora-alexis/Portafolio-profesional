@@ -108,7 +108,7 @@ export const projects = [
     year: '2026',
     icon: 'briefcase',
     github: 'https://github.com/Veyqora-alexis/Portafolio-profesional',
-    demo: 'https://portafolio-profesional-liard.vercel.app',
+    demo: 'https://portafolio-profesional-one-rho.vercel.app',
     featured: true,
   },
   {

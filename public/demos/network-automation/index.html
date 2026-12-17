@@ -1,58 +1,283 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DevOps Network Automation · demo simulada</title><link rel="stylesheet" href="../_base/demo.css"></head>
-<body><div class="app"><aside class="side"><div class="brand"><i>N</i>NetAuto</div><nav class="nav"></nav></aside><main></main></div>
-<script src="../_base/demo.js"></script><script>
-const devs = store('na-devs', [
-  { h: 'CORE-SW-01', ip: '10.10.0.1', m: 'Catalyst 9300', os: 'IOS-XE 17.9.4', st: 'up', vlans: 12 },
-  { h: 'DIST-SW-02', ip: '10.10.0.2', m: 'Catalyst 9200', os: 'IOS-XE 17.6.5', st: 'up', vlans: 8 },
-  { h: 'EDGE-RT-01', ip: '10.10.0.254', m: 'ISR 4331', os: 'IOS-XE 17.3.8', st: 'up', vlans: 0 },
-  { h: 'ACC-SW-07', ip: '10.10.1.7', m: 'Catalyst 9200L', os: 'IOS-XE 16.12.10', st: 'down', vlans: 4 },
-  { h: 'WLC-01', ip: '10.10.0.20', m: 'Catalyst 9800', os: 'IOS-XE 17.9.4', st: 'up', vlans: 6 },
-])
-const runs = store('na-runs', [{ t: '2026-12-16 08:00', job: 'Inventario diario', ok: true }])
-const PB = {
-  inv: { n: 'Inventario desde Catalyst Center (API REST)', steps: (d) => ['POST /dna/system/api/v1/auth/token → 200 OK', 'GET /dna/intent/api/v1/network-device → ' + d.length + ' equipos', ...d.map((x) => `  ${x.h.padEnd(12)} ${x.ip.padEnd(13)} ${x.st === 'up' ? 'Reachable' : 'Unreachable'}`), 'Reporte generado en JSON, CSV y YAML'] },
-  vlan: { n: 'Crear VLAN 30 "INVITADOS" con RESTCONF', steps: (d) => d.filter((x) => x.st === 'up' && x.vlans).flatMap((x) => [`PATCH https://${x.ip}/restconf/data/Cisco-IOS-XE-native:native/vlan`, `  ${x.h}: 204 No Content (VLAN 30 creada)`]) },
-  ntp: { n: 'Ansible: configurar NTP y banner (ios_config)', steps: (d) => ['PLAY [Configurar NTP en IOS-XE] ******', ...d.map((x) => x.st === 'up' ? `ok: [${x.h}] => changed=1` : `fatal: [${x.h}]: UNREACHABLE!`), `PLAY RECAP: ok=${d.filter((x) => x.st === 'up').length} unreachable=${d.filter((x) => x.st !== 'up').length}`] },
-  bk: { n: 'Respaldo de running-config con NETCONF', steps: (d) => d.filter((x) => x.st === 'up').map((x) => `<get-config> ${x.h} → backups/${x.h}_${today()}.xml`) },
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>devops-network-automation · Terminal (demo simulada)</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--txt:#c9d1d9;--mut:#8b949e;--grn:#3fb950;--blu:#58a6ff;--yel:#d29922;--red:#f85149;--org:#E65100;--cyan:#39c5cf}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{height:100vh;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:15px;font-weight:600}header h1 span{color:var(--mut);font-weight:400}
+.pill{font-size:12px;font-weight:700;background:var(--org);color:#fff;border-radius:999px;padding:3px 10px}
+.lab{display:flex;gap:10px;margin-left:auto;font-size:12px;color:var(--mut);flex-wrap:wrap}
+.lab b{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grn);margin-right:5px;box-shadow:0 0 6px var(--grn)}
+.lab .off b{background:var(--yel);box-shadow:0 0 6px var(--yel)}
+main{flex:1;display:grid;grid-template-columns:250px 1fr 360px;min-height:0;overflow:hidden}
+aside{border-right:1px solid var(--line);overflow:auto;padding:10px 0;background:#0f141a}
+aside h3,.right h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);padding:6px 14px}
+.tree a{display:flex;gap:7px;align-items:center;padding:3px 14px;color:var(--txt);cursor:pointer;font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.tree a:hover{background:#1f2630}.tree a.on{background:#1f6feb33}
+.tree .d{color:var(--blu)}.tree .new{color:var(--grn)}
+.tree a i{font-style:normal;width:14px;text-align:center;opacity:.8}
+.cmds{padding:4px 10px}
+.cmds button{display:block;width:100%;text-align:left;background:#1c2128;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 10px;margin-bottom:6px;cursor:pointer;font:12px ui-monospace,Menlo,Consolas,monospace;transition:.15s}
+.cmds button:hover{border-color:var(--blu);background:#1f2a3a}
+.cmds button small{display:block;font:11px system-ui,sans-serif;color:var(--mut);margin-bottom:2px}
+.term{display:flex;flex-direction:column;min-width:0;min-height:0;background:#0b0e13}
+.tbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut)}
+.tbar i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.tbar .sp{flex:1}
+.tbar button{background:none;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px}
+.tbar button.pr{background:var(--org);border-color:var(--org);color:#fff;font-weight:600}
+#out{flex:1;overflow:auto;padding:12px 14px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;cursor:text}
+#out .p{color:var(--grn)}#out .p b{color:var(--blu);font-weight:400}
+#out .err{color:var(--red)}#out .mut{color:var(--mut)}#out .ok{color:var(--grn)}#out .y{color:var(--yel)}#out .c{color:var(--cyan)}
+.inl{display:flex}.inl input{flex:1;background:none;border:0;outline:0;color:var(--txt);font:inherit;caret-color:var(--grn)}
+.right{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#0f141a}
+.viewer{flex:1;overflow:auto;padding:0 0 10px}
+.viewer pre{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px 14px;white-space:pre;color:#d2d8de}
+.vt{display:flex;align-items:center;justify-content:space-between;padding:6px 14px;font:12px ui-monospace,Menlo,monospace;color:var(--blu);border-bottom:1px solid var(--line)}
+.kw{color:#ff7b72}.st{color:#a5d6ff}.cm{color:#8b949e;font-style:italic}.nu{color:#79c0ff}.fn{color:#d2a8ff}
+.pipe{padding:10px 14px;border-top:1px solid var(--line)}
+.stages{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.stg{font-size:11px;border-radius:6px;padding:5px 8px;background:#1c2128;border:1px solid var(--line);color:var(--mut)}
+.stg.run{border-color:var(--blu);color:var(--blu);animation:pulse 1s infinite}.stg.ok{border-color:var(--grn);color:var(--grn)}.stg.ko{border-color:var(--red);color:var(--red)}
+@keyframes pulse{50%{opacity:.5}}
+.webex{padding:10px 14px;border-top:1px solid var(--line);max-height:34%;overflow:auto}
+.wmsg{background:#1c2128;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;margin-top:6px;white-space:pre-wrap}
+.wmsg b{color:#fff}.wmsg .who{color:var(--mut);font-size:11px;margin-bottom:4px}
+.loading{position:fixed;inset:0;background:rgba(13,17,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;font-size:14px;color:var(--mut)}
+.loading .bar{width:260px;height:4px;background:#21262d;border-radius:4px;overflow:hidden}.loading .bar i{display:block;height:100%;width:30%;background:var(--org);animation:ld 1.2s ease-in-out infinite}
+@keyframes ld{0%{margin-left:-30%}100%{margin-left:100%}}
+@media (max-width:1100px){main{grid-template-columns:1fr}aside,.right{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <span class="pill">Demo simulada · laboratorio simulado</span>
+  <h1>devops-network-automation <span>· DEVASC VM · Python en el navegador</span></h1>
+  <div class="lab"><span><b></b>Catalyst Center (simulado)</span><span><b></b>IOS-XE cat8k (simulado)</span><span><b></b>Webex (simulado)</span></div>
+</header>
+<main>
+  <aside>
+    <h3>Explorador</h3><div class="tree" id="tree"></div>
+    <h3 style="margin-top:12px">Comandos del README</h3>
+    <div class="cmds" id="cmds"></div>
+  </aside>
+  <section class="term">
+    <div class="tbar"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i><span>devasc@labvm: ~/devops-network-automation</span><span class="sp"></span><button class="pr" id="tour">▶ Demo guiada</button><button id="clr">Limpiar</button><button id="rst" title="Vuelve al estado inicial">Reiniciar</button></div>
+    <div id="out"></div>
+  </section>
+  <section class="right">
+    <div class="vt"><span id="vname">README.md</span><span style="color:var(--mut)">solo lectura</span></div>
+    <div class="viewer"><pre id="view"></pre></div>
+    <div class="pipe"><h3 style="padding:0">Pipeline Jenkins</h3><div class="stages" id="stages"></div></div>
+    <div class="webex"><h3 style="padding:0">Sala de Webex · Inventario</h3><div id="webex"><div class="wmsg" style="color:var(--mut)">Aún no hay mensajes. Ejecuta <code>python3 -m app.webex_notify</code>.</div></div></div>
+  </section>
+</main>
+<div class="loading" id="loading"><div>Iniciando Python 3.12 (Pyodide) y el laboratorio simulado…</div><div class="bar"><i></i></div><div id="lstep" style="font-size:12px"></div></div>
+
+<script>
+const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'
+const HOME = '/home/devasc/devops-network-automation'
+const ENV = {
+  DNAC_URL:'https://catalyst-center.lab.demo', DNAC_USERNAME:'devnetuser', DNAC_PASSWORD:'Lab2026!', DNAC_VERIFY_SSL:'false',
+  IOSXE_HOST:'cat8k.lab.demo', IOSXE_PORT:'443', IOSXE_USERNAME:'admin', IOSXE_PASSWORD:'Lab2026!', IOSXE_VERIFY_SSL:'false', IOSXE_NETCONF_PORT:'830',
+  WEBEX_TOKEN:'demo-bot-token', WEBEX_ROOM_ID:'Y2lzY29zcGFyazovL3VzL1JPT00vZGVtby1yZWQ',
 }
-nav({
-  inv: { label: '🖧 Inventario', render(m) {
-    const D = devs.get()
-    m.innerHTML = `<h1>Inventario de red</h1><p class="sub">Equipos Cisco obtenidos desde Catalyst Center.</p>
-    <div class="cards"><div class="card"><small>Equipos</small><strong>${D.length}</strong></div><div class="card"><small>En línea</small><strong style="color:var(--ok)">${D.filter((d) => d.st === 'up').length}</strong></div><div class="card"><small>Caídos</small><strong style="color:var(--bad)">${D.filter((d) => d.st !== 'up').length}</strong></div><div class="card"><small>VLANs totales</small><strong>${D.reduce((a, d) => a + d.vlans, 0)}</strong></div></div>
-    ${table(['Hostname', 'IP', 'Modelo', 'Sistema', 'Estado', ''], D.map((d) => [d.h, d.ip, d.m, d.os, `<span class="tag ${d.st === 'up' ? 'ok' : 'bad'}">${d.st === 'up' ? 'En línea' : 'Caído'}</span>`, `<button class="btn sm ghost" data-ping="${d.h}">Ping</button>`]))}`
-    m.onclick = (e) => { const h = e.target.dataset.ping; if (!h) return; const d = devs.get().find((x) => x.h === h); toast(d.st === 'up' ? `${h}: 5/5 respuestas, 2 ms` : `${h}: sin respuesta (100% pérdida)`) }
-  } },
-  run: { label: '▶️ Ejecutar tarea', render(m) {
-    m.innerHTML = `<h1>Ejecutar automatización</h1><p class="sub">Elige una tarea. Se simula la salida de Python, RESTCONF, NETCONF y Ansible.</p>
-    <div class="row"><div><select id="pb">${Object.entries(PB).map(([k, p]) => `<option value="${k}">${p.n}</option>`).join('')}</select></div><button class="btn" id="go">Ejecutar</button></div><pre class="term" id="out">$ esperando…</pre>`
-    $('#go', m).onclick = () => {
-      const k = $('#pb', m).value, lines = ['$ python main.py --task ' + k, ...PB[k].steps(devs.get())]
-      const out = $('#out', m), btn = $('#go', m); out.textContent = ''; btn.disabled = true
-      lines.forEach((l, i) => setTimeout(() => { out.textContent += l + '\n'; out.scrollTop = 1e6; if (i === lines.length - 1) {
-        out.textContent += '\n✔ Terminado. Aviso enviado a Webex (simulado).\n'; btn.disabled = false
-        runs.set([{ t: new Date().toLocaleString('es-PE'), job: PB[k].n, ok: !lines.some((x) => x.includes('fatal')) }, ...runs.get()].slice(0, 20))
-      } }, 220 * i))
-    }
-  } },
-  rep: { label: '📄 Reportes', render(m) {
-    const D = devs.get()
-    const fmt = { JSON: () => JSON.stringify(D, null, 2), CSV: () => ['hostname,ip,modelo,os,estado', ...D.map((d) => [d.h, d.ip, d.m, d.os, d.st].join(','))].join('\n'), YAML: () => D.map((d) => `- hostname: ${d.h}\n  ip: ${d.ip}\n  modelo: ${d.m}\n  os: ${d.os}\n  estado: ${d.st}`).join('\n'), XML: () => `<equipos>\n${D.map((d) => `  <equipo hostname="${d.h}" ip="${d.ip}" estado="${d.st}"/>`).join('\n')}\n</equipos>` }
-    m.innerHTML = `<h1>Reportes</h1><p class="sub">El mismo inventario exportado en varios formatos.</p><div class="row">${Object.keys(fmt).map((f) => `<button class="btn ghost" data-f="${f}">${f}</button>`).join('')}</div><pre id="out"></pre>`
-    const show = (f) => { $('#out', m).textContent = fmt[f](); $$('[data-f]', m).forEach((b) => b.classList.toggle('btn', true)) }
-    m.onclick = (e) => { if (e.target.dataset.f) show(e.target.dataset.f) }
-    show('JSON')
-  } },
-  ci: { label: '🔁 Pipeline Jenkins', render(m) {
-    const st = ['Checkout', 'Lint (flake8)', 'Tests (pytest)', 'Build Docker', 'Deploy']
-    m.innerHTML = `<h1>Pipeline CI/CD</h1><p class="sub">Jenkins construye la imagen Docker y la despliega.</p><div class="cards">${st.map((s, i) => `<div class="card" id="s${i}"><small>Etapa ${i + 1}</small><strong style="font-size:15px">${s}</strong><div class="bar" style="margin-top:8px"><i style="width:0"></i></div></div>`).join('')}</div><button class="btn" id="go">Construir ahora</button>
-    <h3>Historial</h3><div id="h"></div>`
-    const hist = () => { $('#h', m).innerHTML = table(['Fecha', 'Tarea', 'Resultado'], runs.get().map((r) => [r.t, esc(r.job), `<span class="tag ${r.ok ? 'ok' : 'warn'}">${r.ok ? 'Éxito' : 'Con avisos'}</span>`])) }
-    hist()
-    $('#go', m).onclick = (e) => {
-      e.target.disabled = true
-      st.forEach((s, i) => setTimeout(() => { $(`#s${i} i`, m).style.cssText = 'width:100%;transition:width .5s;background:var(--ok)'; if (i === st.length - 1) { runs.set([{ t: new Date().toLocaleString('es-PE'), job: 'Pipeline #' + (40 + runs.get().length), ok: true }, ...runs.get()]); hist(); e.target.disabled = false; toast('Build exitoso') } }, 600 * (i + 1)))
-    }
-  } },
-})
-</script></body></html>
+const ENV_FILE = '# Laboratorio simulado de la demo (datos ficticios, no son credenciales reales)\n' + Object.entries(ENV).map(([k,v])=>`${k}=${v}`).join('\n') + '\n'
+const COMMANDS = [
+  ['Pruebas (pytest)', 'python3 -m pytest -v'],
+  ['Inventario de ejemplo', 'python3 -m app.main'],
+  ['Inventario desde archivo', 'python3 -m app.main --source data/devices.yaml'],
+  ['Inventario desde Catalyst Center', 'python3 -m app.main --source api'],
+  ['Estado de la red (tabla)', 'python3 -m app.network_status'],
+  ['RESTCONF: listar', 'python3 -m app.restconf_config get'],
+  ['RESTCONF: crear loopback', 'python3 -m app.restconf_config set --loopback 101 --ip 10.101.1.1'],
+  ['NETCONF: listar', 'python3 -m app.netconf_config get'],
+  ['NETCONF: crear loopback', 'python3 -m app.netconf_config set --loopback 102 --ip 10.102.1.1'],
+  ['Ansible', 'cd ansible && ansible-playbook playbook.yml'],
+  ['Webex', 'python3 -m app.webex_notify'],
+  ['Docker build', 'docker build -t devops-network-automation:1.0 .'],
+  ['Docker run', 'docker run --rm devops-network-automation:1.0'],
+  ['Pipeline Jenkins completo', 'jenkins build'],
+]
+const out = document.getElementById('out')
+let py, cwd = HOME, history = [], hi = 0, busy = false, files = {}, newFiles = new Set()
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
+function write(text, cls){ const s = document.createElement('span'); if(cls) s.className = cls; s.textContent = text; out.insertBefore(s, out.lastChild); out.scrollTop = out.scrollHeight }
+function writeln(text='', cls){ write(text + '\n', cls) }
+function promptHTML(){ const rel = cwd===HOME ? '~/devops-network-automation' : '~/devops-network-automation' + cwd.slice(HOME.length); return `<span class="p">devasc@labvm:<b>${esc(rel)}</b>$ </span>` }
+function newPrompt(){
+  const line = document.createElement('div'); line.className = 'inl'
+  line.innerHTML = promptHTML() + '<input id="cmd" autocomplete="off" spellcheck="false" aria-label="Comando">'
+  out.appendChild(line)
+  const inp = line.querySelector('input'); inp.focus(); out.scrollTop = out.scrollHeight
+  inp.addEventListener('keydown', async e => {
+    if(e.key==='Enter'){ const v = inp.value; line.replaceWith(Object.assign(document.createElement('div'), {innerHTML: promptHTML() + esc(v)})); out.appendChild(document.createElement('span')); await exec(v); newPrompt() }
+    else if(e.key==='ArrowUp'){ if(hi>0){ hi--; inp.value = history[hi] } e.preventDefault() }
+    else if(e.key==='ArrowDown'){ if(hi<history.length){ hi++; inp.value = history[hi]||'' } e.preventDefault() }
+    else if(e.key==='Tab'){ e.preventDefault(); const m = COMMANDS.map(c=>c[1]).find(c => c.startsWith(inp.value) && inp.value); if(m) inp.value = m }
+    else if(e.key==='l' && e.ctrlKey){ e.preventDefault(); clearOut() }
+  })
+}
+function clearOut(){ out.innerHTML = ''; out.appendChild(document.createElement('span')) }
+out.addEventListener('click', () => { if(!getSelection().toString()) document.getElementById('cmd')?.focus() })
+
+/* ---------- archivos del repo ---------- */
+function highlight(name, src){
+  let h = esc(src)
+  if(/\.py$/.test(name)) h = h.replace(/("""[\s\S]*?"""|'[^'\n]*'|"[^"\n]*")|(#[^\n]*)|\b(def|class|import|from|return|if|elif|else|for|in|try|except|raise|with|as|not|and|or|None|True|False|is|lambda|while|pass)\b|\b(\d+(?:\.\d+)?)\b/g,
+    (m,s,c,k,n) => s?`<span class="st">${s}</span>`:c?`<span class="cm">${c}</span>`:k?`<span class="kw">${k}</span>`:`<span class="nu">${n}</span>`)
+  else if(/\.(ya?ml|cfg|example|env)$|Dockerfile|Jenkinsfile|\.txt$/.test(name)) h = h.replace(/(#[^\n]*|\/\/[^\n]*)/g, '<span class="cm">$1</span>')
+  return h
+}
+function show(path){
+  const p = path.replace(/^\.\//,'')
+  let src
+  try { src = py.FS.readFile(HOME + '/' + p, {encoding:'utf8'}) } catch(e){ return false }
+  document.getElementById('vname').textContent = p
+  document.getElementById('view').innerHTML = highlight(p, src)
+  document.querySelectorAll('.tree a').forEach(a => a.classList.toggle('on', a.dataset.p===p))
+  return true
+}
+function walk(dir, base=''){
+  const res = []
+  for(const n of py.FS.readdir(dir).filter(n => !['.','..','__pycache__','.pytest_cache'].includes(n)).sort((a,b)=>a.localeCompare(b))){
+    const full = dir + '/' + n, st = py.FS.stat(full), isDir = py.FS.isDir(st.mode)
+    res.push({path: base + n, isDir, depth: base.split('/').length - 1})
+    if(isDir) res.push(...walk(full, base + n + '/'))
+  }
+  return res
+}
+function renderTree(){
+  const t = document.getElementById('tree')
+  t.innerHTML = walk(HOME).filter(f => !f.path.endsWith('.pyc')).map(f => `<a data-p="${esc(f.path)}" class="${f.isDir?'d':''} ${newFiles.has(f.path)?'new':''}" style="padding-left:${14+f.depth*14}px"><i>${f.isDir?'▸':'·'}</i>${esc(f.path.split('/').pop())}</a>`).join('')
+  t.querySelectorAll('a:not(.d)').forEach(a => a.onclick = () => show(a.dataset.p))
+}
+
+/* ---------- ejecución ---------- */
+async function runPy(code){
+  try { return await py.runPythonAsync(code) }
+  catch(e){ writeln(String(e.message).split('\n').slice(-3).join('\n'), 'err'); return 1 }
+}
+const modArgs = rest => JSON.stringify(rest)
+function splitArgs(s){ const r=[]; s.replace(/"([^"]*)"|'([^']*)'|(\S+)/g, (m,a,b,c)=>r.push(a??b??c)); return r }
+async function snapshotFiles(){ const before = new Set(walk(HOME).map(f=>f.path)); return () => { walk(HOME).forEach(f => { if(!before.has(f.path)) newFiles.add(f.path) }); renderTree() } }
+async function exec(line){
+  line = line.trim(); if(!line) return
+  history.push(line); hi = history.length; busy = true
+  const parts = line.split(/\s*&&\s*/)
+  for(const part of parts){ const code = await exec1(part); if(code) break }
+  busy = false
+}
+async function exec1(line){
+  const a = splitArgs(line), c = a[0]
+  py.runPython(`import os; os.chdir(${JSON.stringify(cwd)})`)
+  const done = await snapshotFiles()
+  let code = 0
+  if(c==='clear'){ clearOut(); return 0 }
+  if(c==='help'){ writeln('Comandos: python3 -m <módulo> [args], python3 -m pytest -v, ls, cat, cd, pwd, tree, env, export, ansible-playbook, docker build/run, jenkins build, clear', 'mut'); return 0 }
+  if(c==='pwd'){ writeln(cwd); return 0 }
+  if(c==='cd'){ const t = a[1]||HOME; const p = t.startsWith('/')?t:(t==='..'?cwd.split('/').slice(0,-1).join('/'):(t==='~'?HOME:cwd+'/'+t)); try { if(py.FS.isDir(py.FS.stat(p).mode) && p.startsWith(HOME)) { cwd = p; return 0 } } catch(e){} writeln(`bash: cd: ${t}: No existe el archivo o el directorio`, 'err'); return 1 }
+  if(c==='ls'){ const p = a.filter(x=>!x.startsWith('-'))[1]; const dir = p ? cwd + '/' + p : cwd; try { writeln(py.FS.readdir(dir).filter(n=>!n.startsWith('.')&&n!=='__pycache__').sort().map(n => py.FS.isDir(py.FS.stat(dir+'/'+n).mode)? n+'/' : n).join('  ')) } catch(e){ writeln(`ls: no se puede acceder a '${p}'`, 'err'); return 2 } return 0 }
+  if(c==='tree'){ walk(HOME).forEach(f => writeln('  '.repeat(f.depth) + (f.isDir?'📁 ':'') + f.path.split('/').pop())); return 0 }
+  if(c==='cat' || c==='less' || c==='head'){ const f = a[a.length-1]; const p = (cwd + '/' + f); try { const s = py.FS.readFile(p, {encoding:'utf8'}); writeln(c==='head' ? s.split('\n').slice(0,10).join('\n') : s.replace(/\n$/,'')); show(p.slice(HOME.length+1)) } catch(e){ writeln(`${c}: ${f}: No existe el archivo o el directorio`, 'err'); return 1 } return 0 }
+  if(c==='env' || c==='printenv'){ const r = await py.runPythonAsync('import os, json; json.dumps(dict(os.environ))'); Object.entries(JSON.parse(r)).filter(([k])=>/^(DNAC|IOSXE|WEBEX)/.test(k)).forEach(([k,v])=>writeln(`${k}=${v}`)); return 0 }
+  if(c==='export'){ const [k,...v] = a.slice(1).join(' ').split('='); py.runPython(`import os; os.environ[${JSON.stringify(k)}] = ${JSON.stringify(v.join('='))}`); return 0 }
+  if(c==='unset'){ py.runPython(`import os; os.environ.pop(${JSON.stringify(a[1]||'')}, None)`); return 0 }
+  if(c==='set' || c==='.' || c==='source' || line.startsWith('set -a')){ loadEnv(); writeln('Variables de config/.env cargadas en la sesión.', 'mut'); return 0 }
+  if(c==='chmod' || c==='nano' || c==='cp' || c==='git'){ writeln(`(${c}: no es necesario en la demo, el laboratorio ya está configurado)`, 'mut'); return 0 }
+  if(c==='pip' || (c==='python3' && a[1]==='-m' && a[2]==='pip')){ writeln('Requirement already satisfied: requests, PyYAML, ncclient, pytest (laboratorio simulado)', 'mut'); return 0 }
+  if((c==='python3'||c==='python') && a[1]==='-m'){
+    const mod = a[2], rest = a.slice(3)
+    if(mod==='pytest'){ code = await runPy(`import demo_cli; demo_cli.run_pytest(${modArgs(rest)})`) }
+    else if(mod==='py_compile'){ code = await runPy(`import demo_cli; demo_cli.py_compile_all()`) }
+    else code = await runPy(`import demo_cli; demo_cli.run_module(${JSON.stringify(mod)}, ${modArgs(rest)})`)
+    if(mod==='app.webex_notify') refreshWebex()
+    done(); return code|0
+  }
+  if(c==='ansible-playbook'){ if(!cwd.endsWith('/ansible')) { writeln('ERROR! the playbook: playbook.yml could not be found', 'err'); return 1 } writeln('[WARNING]: laboratorio simulado: se conecta al cat8k de la demo', 'y'); code = await runPy('import demo_cli; demo_cli.ansible_playbook()'); return code|0 }
+  if(c==='docker'){
+    if(a[1]==='build'){ await runPy('import demo_cli; demo_cli.docker_build()'); return 0 }
+    if(a[1]==='run'){ const i = a.findIndex(x => /^devops-network-automation/.test(x)); const extra = i>=0 ? a.slice(i+1) : []; writeln('(contenedor simulado: python -m app.main ' + (extra.join(' ')||'--source demo') + ')', 'mut'); py.runPython(`import os; os.chdir(${JSON.stringify(HOME)})`); code = await runPy(`import demo_cli; demo_cli.run_module('app.main', ${modArgs(extra.length?extra:['--source','demo'])})`); done(); return code|0 }
+    writeln('docker: comando no soportado en la demo', 'err'); return 1
+  }
+  if(c==='jenkins'){ await pipeline(); done(); return 0 }
+  writeln(`bash: ${c}: orden no encontrada. Escribe help.`, 'err'); return 127
+}
+function loadEnv(){ py.runPython(`import os\n` + Object.entries(ENV).map(([k,v])=>`os.environ[${JSON.stringify(k)}]=${JSON.stringify(v)}`).join('\n')) }
+async function refreshWebex(){
+  const msgs = JSON.parse(await py.runPythonAsync('import lab_state, json; json.dumps(lab_state.WEBEX_MESSAGES)'))
+  if(!msgs.length) return
+  document.getElementById('webex').innerHTML = msgs.slice().reverse().map(m => `<div class="wmsg"><div class="who">inventario-bot@webex.bot</div>${esc(m.markdown).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div>`).join('')
+}
+const STAGES = ['Obtener codigo','Instalar dependencias','Pruebas','Analisis','Construir imagen','Desplegar']
+function drawStages(st={}){ document.getElementById('stages').innerHTML = STAGES.map(s => `<span class="stg ${st[s]||''}">${s}</span>`).join('') }
+async function pipeline(){
+  const st = {}, n = 1 + (+localStorage.getItem('na-build')||0); localStorage.setItem('na-build', n)
+  writeln(`Started by user devasc · Jenkins build #${n} (simulado)`, 'c')
+  const step = async (name, fn) => { st[name]='run'; drawStages(st); writeln(`\n[Pipeline] { (${name})`, 'c'); await new Promise(r=>setTimeout(r,350)); const code = await fn(); st[name] = code ? 'ko' : 'ok'; drawStages(st); writeln('[Pipeline] }', 'c'); return code }
+  py.runPython(`import os; os.chdir(${JSON.stringify(HOME)})`)
+  if(await step('Obtener codigo', async()=>{ writeln('Checking out Revision main (refs/remotes/origin/main)'); return 0 })) return
+  if(await step('Instalar dependencias', async()=>{ writeln('+ pip install --quiet -r requirements.txt'); return 0 })) return
+  if(await step('Pruebas', async()=>{ writeln('+ python3 -m pytest -v'); return await runPy('import demo_cli; demo_cli.run_pytest(["-q"])') })) { writeln('Finished: FAILURE', 'err'); return }
+  if(await step('Analisis', async()=>{ writeln('+ python3 -m py_compile app/*.py'); return await runPy('import demo_cli; demo_cli.py_compile_all()') })) return
+  if(await step('Construir imagen', async()=>{ writeln(`+ docker build -t devops-network-automation:${n} .`); return await runPy(`import demo_cli; demo_cli.docker_build("devops-network-automation:${n}")`) })) return
+  await step('Desplegar', async()=>{ writeln(`+ docker run --rm ... devops-network-automation:${n} --source api`); return await runPy(`import demo_cli; demo_cli.run_module('app.main', ['--source','api'])`) })
+  writeln('[Pipeline] archiveArtifacts: reports/inventory.*', 'c'); writeln('Finished: SUCCESS', 'ok')
+}
+
+/* ---------- arranque ---------- */
+async function boot(){
+  const ls = document.getElementById('lstep')
+  ls.textContent = 'Cargando Pyodide…'
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar Pyodide')); document.head.appendChild(s) })
+  py = await loadPyodide({ indexURL: PYODIDE, stdout: t => writeln(t), stderr: t => writeln(t, 'err') })
+  py.setStdout({ batched: t => writeln(t) }); py.setStderr({ batched: t => writeln(t, 'y') })
+  ls.textContent = 'Instalando PyYAML y pytest…'
+  await py.loadPackage(['pyyaml', 'pytest'])
+  ls.textContent = 'Copiando el repositorio…'
+  const manifest = await (await fetch('manifest.json')).json()
+  for(const [path, url] of Object.entries(manifest)){
+    const txt = await (await fetch('repo/' + url)).text(), full = HOME + '/' + path
+    py.FS.mkdirTree(full.split('/').slice(0,-1).join('/')); py.FS.writeFile(full, txt)
+  }
+  py.FS.writeFile(HOME + '/config/.env', ENV_FILE)
+  for(const f of ['lab_state.py','demo_cli.py','requests/__init__.py','requests/exceptions.py','urllib3/__init__.py','urllib3/exceptions.py','ncclient/__init__.py','ncclient/manager.py']){
+    const full = '/home/devasc/lab/' + f; py.FS.mkdirTree(full.split('/').slice(0,-1).join('/')); py.FS.writeFile(full, await (await fetch('lab/' + f)).text())
+  }
+  py.runPython(`import sys, os\nsys.path.insert(0, '/home/devasc/lab')\nsys.path.insert(0, ${JSON.stringify(HOME)})\nos.chdir(${JSON.stringify(HOME)})\nsys.dont_write_bytecode = True`)
+  loadEnv()
+  renderTree(); show('README.md'); drawStages()
+  document.getElementById('cmds').innerHTML = COMMANDS.map(([t,cmd]) => `<button data-c="${esc(cmd)}"><small>${esc(t)}</small>${esc(cmd)}</button>`).join('')
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => typeRun(b.dataset.c))
+  document.getElementById('loading').remove()
+  clearOut()
+  writeln('Python ' + py.runPython('import sys; sys.version.split()[0]') + ' (Pyodide) · código real del repositorio devops-network-automation', 'mut')
+  writeln('Las llamadas de red van a un laboratorio simulado: Catalyst Center, un router IOS-XE (cat8k) y una sala de Webex con datos ficticios.', 'mut')
+  writeln('config/.env ya está cargado. Prueba los comandos de la izquierda o escribe help.\n', 'mut')
+  newPrompt()
+}
+async function typeRun(cmd){
+  if(busy) return
+  const inp = document.getElementById('cmd'); if(!inp) return
+  inp.value = ''
+  for(const ch of cmd){ inp.value += ch; await new Promise(r=>setTimeout(r, 8)) }
+  inp.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'}))
+}
+document.getElementById('clr').onclick = () => { clearOut(); newPrompt() }
+document.getElementById('rst').onclick = () => location.reload()
+document.getElementById('tour').onclick = async () => {
+  for(const c of ['python3 -m pytest -v','python3 -m app.network_status','python3 -m app.main --source api','python3 -m app.restconf_config set --loopback 101 --ip 10.101.1.1','python3 -m app.netconf_config get','python3 -m app.webex_notify']){
+    while(busy) await new Promise(r=>setTimeout(r,100))
+    await typeRun(c); await new Promise(r=>setTimeout(r,300)); while(busy) await new Promise(r=>setTimeout(r,100)); await new Promise(r=>setTimeout(r,900))
+  }
+}
+boot().catch(e => { document.getElementById('lstep').innerHTML = '<span style="color:#f85149">' + esc(e.message) + '. Revisa tu conexión y recarga la página.</span>' })
+</script>
+</body>
+</html>

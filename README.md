@@ -2,7 +2,7 @@
 
 Portafolio web de **Bryan Ramos Borjas**, desarrollador Full Stack en Lima, Perú. La portada es un mini mundo isométrico donde un personaje camina por un cuarto y cada objeto lleva a una sección del portafolio.
 
-**Ver en vivo:** https://portafolio-profesional-liard.vercel.app
+**Ver en vivo:** https://portafolio-profesional-one-rho.vercel.app
 
 ## Qué incluye
 
@@ -65,7 +65,7 @@ npm run lint       # revisa el código con ESLint
 
 ## Despliegue
 
-El repositorio está conectado a Vercel. Cada cambio que se sube a la rama `main` se publica automáticamente en https://portafolio-profesional-liard.vercel.app.
+El repositorio está conectado a Vercel. Cada cambio que se sube a la rama `main` se publica automáticamente en https://portafolio-profesional-one-rho.vercel.app.
 
 ## Contacto
 

@@ -1,0 +1,23 @@
+{
+"Dockerfile": "Dockerfile",
+"Jenkinsfile": "Jenkinsfile",
+"README.md": "README.md",
+"ansible/ansible.cfg": "ansible/ansible.cfg",
+"ansible/inventory.yml": "ansible/inventory.yml",
+"ansible/playbook.yml": "ansible/playbook.yml",
+"app/formats.py": "app/formats.py",
+"app/main.py": "app/main.py",
+"app/netconf_config.py": "app/netconf_config.py",
+"app/network_status.py": "app/network_status.py",
+"app/restconf_config.py": "app/restconf_config.py",
+"app/webex_notify.py": "app/webex_notify.py",
+"config/.env.example": "config/env.example",
+"data/devices.yaml": "data/devices.yaml",
+"reports/inventory.json": "reports/inventory.json",
+"requirements.txt": "requirements.txt",
+"tests/test_formats.py": "tests/test_formats.py",
+"tests/test_main.py": "tests/test_main.py",
+"tests/test_network_status.py": "tests/test_network_status.py",
+"tests/test_restconf_netconf.py": "tests/test_restconf_netconf.py",
+"tests/test_webex_notify.py": "tests/test_webex_notify.py"
+}
