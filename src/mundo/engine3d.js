@@ -1163,7 +1163,20 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     markM.opacity = 0.9
   }
   // Proyectos: se sienta en su silla, teclea y la cámara entra a la pantalla
-  const CHAIR = { x: -2.15, z: -2.3 }, SCREEN = new THREE.Vector3(-2.2, 1.18, -3.43)
+  const CHAIR = { x: -2.15, z: -2.3 }, STAND = { x: -2.15, z: -1.5 }, SCREEN = new THREE.Vector3(-2.2, 1.18, -3.43)
+  // si el personaje quedó dentro de un mueble, lo saca al punto libre más cercano
+  function unstick() {
+    if (free(ch.x, ch.z)) return
+    for (let r = 0.1; r <= 2; r += 0.1)
+      for (let a = 0; a < 16; a++) {
+        const x = ch.x + Math.sin((a / 16) * Math.PI * 2) * r, z = ch.z + Math.cos((a / 16) * Math.PI * 2) * r
+        if (free(x, z)) {
+          ch.x = x
+          ch.z = z
+          return
+        }
+      }
+  }
   let seq = null
   const seqCam = new THREE.Vector3(), seqLook = new THREE.Vector3(), lookNow = new THREE.Vector3()
   // otros módulos: se gira hacia el objeto, hace un gesto (saluda o usa las manos) y la cámara se acerca
@@ -1239,7 +1252,18 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       }
     } else if (q.phase === 'out') {
       pose = { sit: q.id ? 0 : k(0.5) < 1 ? 1 : 0, type: 0 }
-      if (q.t >= 0.9) seq = null
+      // al levantarse de la silla da un paso al frente, fuera del choque de la silla
+      if (!q.id && q.t > 0.4) {
+        if (q.sx == null) Object.assign(q, { sx: ch.x, sz: ch.z })
+        const e = ease(Math.min(1, (q.t - 0.4) / 0.5))
+        ch.x = q.sx + (STAND.x - q.sx) * e
+        ch.z = q.sz + (STAND.z - q.sz) * e
+        spd = e < 1 ? 0.8 : 0
+      }
+      if (q.t >= 0.9) {
+        seq = null
+        unstick()
+      }
     }
     // cámara: por encima del hombro y luego dentro del monitor
     const over = new THREE.Vector3(CHAIR.x + 1.0, 2.05, CHAIR.z + 1.55)
