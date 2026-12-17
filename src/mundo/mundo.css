@@ -309,3 +309,8 @@ kbd {
   .mw-demo-url { display: none; }
   .mw-demo-bar a { margin-left: auto; }
 }
+/* segundo joystick (cámara) a la derecha; el botón Entrar sube encima */
+.mw-joy.look { left: auto; right: 22px; }
+.mw-joy.look span { background: linear-gradient(135deg, #5EEAD4, #3b82f6); }
+.mw-act { right: 40px; bottom: 214px; width: 76px; height: 76px; }
+@media (max-width: 720px) { .mw-joy { bottom: 226px; width: 104px; height: 104px; } .mw-act { bottom: 346px; right: 36px; width: 70px; height: 70px; } }

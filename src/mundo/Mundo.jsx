@@ -17,7 +17,7 @@ const USE_3D = typeof window !== 'undefined' && new URLSearchParams(window.locat
 if (typeof window !== 'undefined') setFloor(new URLSearchParams(window.location.search).get('piso'))
 const theme = setTheme(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tema') : null)
 
-function Joystick({ onMove }) {
+function Joystick({ onMove, look }) {
   const base = useRef(null)
   const [knob, setKnob] = useState([0, 0])
   const id = useRef(null)
@@ -42,7 +42,7 @@ function Joystick({ onMove }) {
   return (
     <div
       ref={base}
-      className="mw-joy"
+      className={`mw-joy${look ? ' look' : ''}`}
       onPointerDown={(e) => {
         id.current = e.pointerId
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -51,7 +51,7 @@ function Joystick({ onMove }) {
       onPointerMove={(e) => id.current === e.pointerId && move(e)}
       onPointerUp={end}
       onPointerCancel={end}
-      aria-label="Control para caminar"
+      aria-label={look ? 'Control para girar la cámara' : 'Control para caminar'}
     >
       <b className="mw-joy-ar up" />
       <b className="mw-joy-ar down" />
@@ -616,7 +616,7 @@ export default function Mundo({ onEnter, leaving }) {
             <kbd>W</kbd>
             <kbd>A</kbd>
             <kbd>S</kbd>
-            <kbd>D</kbd> o flechas · clic para ir · arrastra para girar · <kbd>E</kbd> para entrar
+            <kbd>D</kbd> o flechas · clic izquierdo y arrastra para girar la cámara · <kbd>E</kbd> para entrar
           </p>
         )}
         <button className="mw-skip" onClick={() => onEnter('inicio')}>
@@ -628,7 +628,7 @@ export default function Mundo({ onEnter, leaving }) {
 
       {hint && (
         <p className="mw-hint">
-          {isTouch ? 'Toca el piso o usa el control para caminar. Desliza para girar la cámara.' : 'Camina hacia los objetos que brillan. Arrastra para girar la cámara 360°.'}
+          {isTouch ? 'Joystick izquierdo para caminar, derecho para girar la cámara.' : 'Camina con WASD hacia los objetos que brillan. Arrastra con clic izquierdo para girar la cámara.'}
         </p>
       )}
 
@@ -643,6 +643,7 @@ export default function Mundo({ onEnter, leaving }) {
       {isTouch && !card && (
         <>
           <Joystick onMove={(x, y) => world.current?.setJoy(x, y)} />
+          <Joystick look onMove={(x, y) => world.current?.setLook?.(x, y)} />
           <button className={`mw-act ${near ? 'on' : ''}`} disabled={!near} onClick={() => world.current?.interact()}>
             {near ? 'Entrar' : '·'}
           </button>

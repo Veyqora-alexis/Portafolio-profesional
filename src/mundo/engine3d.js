@@ -1,16 +1,15 @@
-// Oficina 3D: el mini mundo en versión realista (three.js + avatar Rocketbox, licencia MIT).
+// Oficina 3D: el mini mundo en versión 3D (three.js) con el personaje caricatura de Bryan.
 // Misma API que el motor 2D (engine.js): goTo, interact, setJoy, setPaused, destroy.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { loadAvatar, loadClipSet, clipSetUrl, clipSkeletonFor, AvatarAnimator } from 'rocketbox-threejs'
+import { createChibi } from './chibi'
 import { HOTSPOTS } from './engine'
 
 const BASE = import.meta.env.BASE_URL || './'
 const ORANGE = '#ff6a2b', CYAN = '#5EEAD4'
-const AVATAR = 'Male_Adult_17'
 const RW = 10, RD = 8, RH = 3.4
 const XMIN = -RW / 2 + 0.3, XMAX = RW / 2 - 0.3, ZMIN = -RD / 2 + 0.3, ZMAX = RD / 2 - 0.25
-const SPEED = 1.55, WALK_NAT = 1.45, R = 0.28, NEAR = 0.75, SHOW_DIST = 1.6
+const SPEED = 1.4, R = 0.28, NEAR = 0.75, SHOW_DIST = 1.6
 const YAW0 = 0.72
 
 // Dónde se para el personaje frente a cada módulo (x, z) y hacia dónde mira
@@ -100,7 +99,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   let pr = maxPR
   renderer.setPixelRatio(pr)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.25
+  renderer.toneMappingExposure = 1.05
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.shadowMap.enabled = !mobile
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -257,9 +256,9 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   disposables.push(woodTex, cityTex, vegRug)
 
   /* ── cuarto ── */
-  const wallMat = M('#4a4540', { roughness: 0.9 })
-  const wallMat2 = M('#544d46', { roughness: 0.9 })
-  const darkWood = M('#3b2a20', { roughness: 0.55 })
+  const wallMat = M('#d6cdc1', { roughness: 0.92 })
+  const wallMat2 = M('#c9bfb2', { roughness: 0.92 })
+  const darkWood = M('#6e3526', { roughness: 0.5 })
   const black = M('#16171b', { roughness: 0.4, metalness: 0.3 })
   const metal = M('#9aa0aa', { roughness: 0.3, metalness: 0.9 })
   const floor = add(new THREE.PlaneGeometry(RW, RD), M('#ffffff', { map: woodTex, roughness: 0.38 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false })
@@ -287,6 +286,11 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     add(B(0.2, RH - TOP, b1 - b0), wallMat, XR, (TOP + RH) / 2, (b0 + b1) / 2, { cast: false })
     add(new THREE.PlaneGeometry(b1 - b0, TOP - SILL), glassM, XR, (SILL + TOP) / 2, (b0 + b1) / 2, { ry: Math.PI / 2, cast: false })
     for (let k = 0; k <= 3; k++) add(B(0.1, TOP - SILL, 0.06), black, XR - 0.02, (SILL + TOP) / 2, b0 + ((b1 - b0) * k) / 3, { cast: false })
+    // ciudad de noche detrás de los ventanales
+    const cityM = new THREE.MeshBasicMaterial({ map: cityTex })
+    disposables.push(cityM)
+    add(new THREE.PlaneGeometry(12, 6), cityM, 2.3, 1.6, RD / 2 + 3.5, { ry: Math.PI, cast: false })
+    add(new THREE.PlaneGeometry(12, 6), cityM, RW / 2 + 3.5, 1.6, -1.0, { ry: -Math.PI / 2, cast: false })
     // techo con luces empotradas
     add(new THREE.PlaneGeometry(RW + 0.4, RD + 0.4), M('#d9d2c7', { roughness: 0.95 }), 0, RH + 0.001, 0, { rx: Math.PI / 2, cast: false })
     const dl = new THREE.MeshBasicMaterial({ color: '#fff1d6' })
@@ -298,11 +302,11 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   for (let i = 0; i <= 4; i++) add(B(0.06, 2.5, 0.08), black, i * 1.15, 1.75, -RD / 2 + 0.05)
   add(B(4.7, 0.08, 0.1), black, 2.3, 0.53, -RD / 2 + 0.06)
   add(B(4.7, 0.08, 0.1), black, 2.3, 2.97, -RD / 2 + 0.06)
-  const glowLine = new THREE.MeshBasicMaterial({ color: ORANGE })
-  add(B(RW, 0.05, 0.03), glowLine, 0, 0.04, -RD / 2 + 0.02, { cast: false })
-  add(B(0.03, 0.05, RD), glowLine, -RW / 2 + 0.02, 0.04, 0, { cast: false })
-  add(B(RW, 0.05, 0.03), glowLine, 0, 0.04, RD / 2 - 0.02, { cast: false })
-  add(B(0.03, 0.05, RD), glowLine, RW / 2 - 0.02, 0.04, 0, { cast: false })
+  const glowLine = M('#f1ece4', { roughness: 0.6 })
+  add(B(RW, 0.1, 0.03), glowLine, 0, 0.05, -RD / 2 + 0.02, { cast: false })
+  add(B(0.03, 0.1, RD), glowLine, -RW / 2 + 0.02, 0.05, 0, { cast: false })
+  add(B(RW, 0.1, 0.03), glowLine, 0, 0.05, RD / 2 - 0.02, { cast: false })
+  add(B(0.03, 0.1, RD), glowLine, RW / 2 - 0.02, 0.05, 0, { cast: false })
   // alfombra redonda de Veyqora
   add(new THREE.PlaneGeometry(3.2, 3.2), M('#fff', { map: vegRug, roughness: 1, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }), 0.6, 0.015, 1.05, { rx: -Math.PI / 2, cast: false })
   // neón ALEXIS.DEV
@@ -312,7 +316,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     g.textBaseline = 'middle'
     g.shadowColor = ORANGE
     g.shadowBlur = 30
-    g.fillStyle = '#ffd9c2'
+    g.fillStyle = '#ff7a3d'
     g.fillText('ALEXIS.DEV', W / 2, H / 2)
   })
   add(new THREE.PlaneGeometry(2.6, 0.5), new THREE.MeshBasicMaterial({ map: neon, transparent: true }), -2.4, 2.95, -RD / 2 + 0.02, { cast: false })
@@ -354,6 +358,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     })
     add(new THREE.PlaneGeometry(0.5, 0.16), new THREE.MeshBasicMaterial({ map: sign }), -RW / 2 + 0.09, 2.35, z, { ry: Math.PI / 2, cast: false })
   }
+  const screens = [], stems = []
   // escritorio con dos monitores (Proyectos)
   {
     const g = new THREE.Group()
@@ -365,7 +370,11 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     add(B(0.06, 0.74, 0.8), black, 1.1, 0.37, 0, o)
     for (const [x, ry, s] of [[-0.48, 0.18, 11], [0.48, -0.18, 23]]) {
       add(B(0.86, 0.52, 0.04), black, x, 1.18, -0.18, { ...o, ry })
-      add(new THREE.PlaneGeometry(0.82, 0.48), new THREE.MeshBasicMaterial({ map: codeTex(s, ORANGE) }), x + Math.sin(ry) * 0.022, 1.18, -0.154, { ...o, ry, cast: false })
+      const ct = codeTex(s, ORANGE)
+      ct.wrapT = THREE.RepeatWrapping
+      ct.repeat.y = 0.85
+      screens.push(ct)
+      add(new THREE.PlaneGeometry(0.82, 0.48), new THREE.MeshBasicMaterial({ map: ct }), x + Math.sin(ry) * 0.022, 1.18, -0.154, { ...o, ry, cast: false })
       add(B(0.05, 0.36, 0.05), metal, x, 0.95, -0.22, o)
     }
     add(B(0.9, 0.02, 0.3), M('#1d1f24'), 0, 0.8, 0.18, o)
@@ -466,15 +475,6 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     add(B(0.34, 0.04, 0.24), M('#e9e4dc'), 0.5, 0.445, 0.95, { ...t, ry: 0.2 })
     add(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 18), M(ORANGE), 0.85, 0.475, 0.88, t)
   }
-  {
-    seed = 21
-    add(new THREE.CylinderGeometry(0.22, 0.17, 0.45, 24), M('#e8e2d6'), 3.05, 0.225, 3.6)
-    const leaf = M('#2f6b3a', { roughness: 0.8 })
-    for (let i = 0; i < 12; i++) {
-      const a = rnd() * 6.3, r = 0.1 + rnd() * 0.2
-      add(new THREE.SphereGeometry(0.15 + rnd() * 0.1, 12, 10), leaf, 3.05 + Math.cos(a) * r, 0.6 + rnd() * 0.7, 3.6 + Math.sin(a) * r)
-    }
-  }
   // máquina de juego con el rompecabezas de Rocky
   const arcadeScr = document.createElement('canvas')
   arcadeScr.width = 512
@@ -561,16 +561,46 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 1)
     arcadeTex.needsUpdate = true
   }
-  // planta
-  {
-    seed = 9
-    add(new THREE.CylinderGeometry(0.22, 0.17, 0.45, 24), M('#e8e2d6'), 0.55, 0.225, -3.65)
-    const leaf = M('#2f6b3a', { roughness: 0.8 })
-    for (let i = 0; i < 14; i++) {
-      const a = rnd() * 6.3, r = 0.1 + rnd() * 0.2
-      add(new THREE.SphereGeometry(0.16 + rnd() * 0.1, 12, 10), leaf, 0.55 + Math.cos(a) * r, 0.6 + rnd() * 0.7, -3.65 + Math.sin(a) * r)
+
+  // plantas con hojas de verdad (como en una oficina real)
+  const leafGeo = (() => {
+    const sh = new THREE.Shape()
+    sh.moveTo(0, 0)
+    sh.bezierCurveTo(0.09, 0.1, 0.08, 0.32, 0, 0.42)
+    sh.bezierCurveTo(-0.08, 0.32, -0.09, 0.1, 0, 0)
+    const g = new THREE.ShapeGeometry(sh, 6)
+    disposables.push(g)
+    return g
+  })()
+  const leafM = M('#2f7a3c', { roughness: 0.55, side: THREE.DoubleSide })
+  const leafM2 = M('#3f9150', { roughness: 0.55, side: THREE.DoubleSide })
+  function plant(x, z, sc, sd) {
+    seed = sd
+    add(new THREE.CylinderGeometry(0.2 * sc, 0.15 * sc, 0.42 * sc, 24), M('#ece7de', { roughness: 0.5 }), x, 0.21 * sc, z)
+    add(new THREE.CylinderGeometry(0.18 * sc, 0.18 * sc, 0.02, 24), M('#3b2a1e', { roughness: 1 }), x, 0.42 * sc, z, { cast: false })
+    for (let i = 0; i < 22; i++) {
+      const a = rnd() * Math.PI * 2, h = 0.45 + rnd() * 0.9
+      const stem = new THREE.Group()
+      stem.position.set(x, 0.42 * sc, z)
+      stem.rotation.y = a
+      stem.userData.ph = rnd() * 6
+      stems.push(stem)
+      scene.add(stem)
+      const lf = new THREE.Mesh(leafGeo, rnd() < 0.5 ? leafM : leafM2)
+      lf.position.set(0, h * sc, 0.06 * sc + rnd() * 0.12 * sc)
+      lf.rotation.x = 0.5 + rnd() * 0.9
+      lf.scale.setScalar(sc * (0.8 + rnd() * 0.6))
+      lf.castShadow = !mobile
+      stem.add(lf)
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, h * sc, 5), leafM)
+      disposables.push(st.geometry)
+      st.position.set(0, (h * sc) / 2, 0.04 * sc)
+      st.rotation.x = 0.08
+      stem.add(st)
     }
   }
+  plant(0.55, -3.65, 1, 9)
+  plant(3.05, 3.6, 1.05, 21)
   // lámpara de pie
   add(new THREE.CylinderGeometry(0.02, 0.02, 1.6), metal, 4.4, 0.8, -3.4)
   add(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 24), black, 4.4, 0.015, -3.4)
@@ -672,7 +702,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     light(x, RH - 1.35, z, '#ffd2a0', 2.2, 4.5)
   }
   /* ── luces ── */
-  scene.add(new THREE.HemisphereLight('#9db6e8', '#2a1a10', 0.35))
+  scene.add(new THREE.HemisphereLight('#fff1de', '#4a3020', 0.7))
   const sun = new THREE.DirectionalLight('#cfe0ff', 0.6)
   sun.position.set(4, 8, 3)
   sun.castShadow = !mobile
@@ -680,10 +710,8 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 })
   sun.shadow.bias = -0.0005
   scene.add(sun)
-  light(4.4, 1.7, -3.2, '#ffc58a', 3, 6)
-  light(-2.2, 1.6, -2.8, '#ff9a5a', 2.5, 5)
-  light(-3.5, 3.1, 2.2, '#ffe4c4', 3, 7)
-  light(2.3, 1.8, -3.4, '#6f9cff', 2.5, 6)
+  // pocas luces puntuales: el relleno lo da el entorno y la luz hemisférica (más fluido en cualquier PC)
+  scene.add(new THREE.AmbientLight('#ffe8d0', 0.25))
 
   /* ── el cuarto flota en el espacio, como el mini mundo ── */
   scene.background = canvasTex(64, 512, (g, W, H) => {
@@ -828,30 +856,6 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       for (const p of pts) add(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: '#bae6fd' }), ...p, { cast: false })
     }
   }
-  // guirnalda de luces arriba de las paredes
-  {
-    const pts = []
-    const hang = (ax, az, bx, bz, n) => {
-      for (let k = 0; k <= n; k++) {
-        const f = k / n, seg = (f * 5) % 1
-        pts.push([ax + (bx - ax) * f, RH - 0.12 - Math.sin(seg * Math.PI) * 0.16, az + (bz - az) * f])
-      }
-    }
-    hang(-RW / 2 + 0.06, RD / 2 - 0.2, -RW / 2 + 0.06, -RD / 2 + 0.06, 40)
-    hang(-RW / 2 + 0.06, -RD / 2 + 0.06, RW / 2 - 0.2, -RD / 2 + 0.06, 50)
-    const cols = ['#ff6a2b', '#5EEAD4', '#facc15', '#f472b6', '#a3e635']
-    const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial(), pts.length)
-    const mm = new THREE.Matrix4(), cc = new THREE.Color()
-    pts.forEach((p, i) => {
-      bulbs.setMatrixAt(i, mm.makeTranslation(...p))
-      bulbs.setColorAt(i, cc.set(cols[i % cols.length]))
-    })
-    scene.add(bulbs)
-    const wg = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p[0], p[1] + 0.02, p[2])))
-    const wm = new THREE.LineBasicMaterial({ color: '#111' })
-    scene.add(new THREE.Line(wg, wm))
-    disposables.push(bulbs.geometry, bulbs.material, wg, wm)
-  }
   // destellos sobre cada módulo para que se noten desde lejos
   const beacons = []
   {
@@ -882,7 +886,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       const m = new THREE.SpriteMaterial({ map: st[i % 2], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
       const sp = new THREE.Sprite(m)
       sp.position.set(...p)
-      sp.scale.setScalar(0.32)
+      sp.scale.setScalar(0.22)
       scene.add(sp)
       disposables.push(m)
       beacons.push({ id, sp, m, y: p[1], ph: i })
@@ -995,16 +999,6 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     scene.add(grp)
     panels[id] = { grp, mat, beamMat, y0: y, vis: 0 }
   }
-  panel('projects', { x: -2.2, y: 2.35, z: -2.9, w: 1.5, h: 0.95, kicker: 'El escritorio', icon: '</>', lines: ['Apps web completas, de la idea', 'al despliegue.'], chips: ['React', 'Spring Boot', 'Node.js', 'APIs REST'], accent: ORANGE })
-  panel('skills', { x: -4.1, y: 2.85, z: -1.45, ry: 0.95, h: 0.9, kicker: 'El estante', icon: '{ }', chips: ['JavaScript', 'TypeScript', 'Java', 'SQL', 'Python', 'Git'] })
-  panel('certs', { x: -4.0, y: 2.85, z: 0.75, ry: 0.95, h: 0.82, kicker: 'Los trofeos', icon: '★', lines: ['DevNet Associate · Cisco', 'Packet Tracer · IT Essentials'] })
-  panel('about', { x: 0.6, y: 1.75, z: 2.6, ry: 0, w: 1.15, h: 0.75, kicker: 'El sofá', icon: '☺', lines: ['De Lima, con código y café.'] })
-  panel('puzzle', { x: -0.6, y: 2.0, z: 3.0, ry: 0.5, w: 1.15, h: 0.72, kicker: 'La máquina de Rocky', icon: '🐾', chips: ['9', '16', '25 piezas'], accent: ORANGE })
-  panel('music', { x: 4.0, y: 1.9, z: 1.9, ry: 0.35, w: 1.2, h: 0.78, kicker: 'El tocadiscos', icon: '♫', lines: ['Lo que escucho programando'], accent: '#1DB954' })
-  panel('contact', { x: 3.9, y: 2.2, z: -0.4, ry: 0.35, w: 1.2, h: 0.78, kicker: 'El buzón', icon: '@', lines: ['Hablemos de tu proyecto.'] })
-  panel('social', { x: 2.6, y: 2.15, z: -3.4, ry: 0.3, w: 1.2, h: 0.62, kicker: 'Sígueme', icon: '◎', chips: ['Instagram', 'GitHub', 'WhatsApp'] })
-  panel('veyqora', { x: -3.3, y: 1.75, z: 3.7, ry: 0.85, w: 1.1, h: 0.62, kicker: 'Mi estudio', icon: 'V', lines: ['La página de Veyqora Dev'], accent: '#8b5cf6' })
-  panel('home', { x: -4.35, y: 2.35, z: -3.3, ry: 0.95, w: 1.1, h: 0.62, kicker: 'La puerta', icon: '⌂', lines: ['Mi portada'] })
 
   // plataformas de teletransporte frente a cada módulo
   const pads = {}
@@ -1064,99 +1058,16 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   scene.add(mark)
   disposables.push(markM, mark.geometry)
 
-  let avatar = null, animator = null, clips = null, curClip = ''
+  // personaje caricatura de Bryan, hecho en three.js
   let destroyed = false
-  ;(async () => {
-    try {
-      const av = await loadAvatar({ id: AVATAR, lod: 'low', baseUrl: `${BASE}avatars` })
-      if (destroyed) return av.dispose?.()
-      av.scene.traverse((o) => {
-        if (!o.isMesh) return
-        o.castShadow = !mobile
-        o.frustumCulled = false
-        ;[].concat(o.material).forEach(tuneAvatarMaterial)
-      })
-      root.add(av.scene)
-      avatar = av
-      const skel = clipSkeletonFor(av) ?? 'male'
-      clips = await loadClipSet(clipSetUrl(skel, `${BASE}avatars/animations/`))
-      if (destroyed) return
-      animator = new AvatarAnimator(av, { fade: 0.25 })
-      play('idle')
-    } catch (e) {
-      console.warn('[oficina] no se pudo cargar el avatar', e)
-      // respaldo: figura simple
-      const body = add(new THREE.CapsuleGeometry(0.22, 1.0, 6, 12), M(ORANGE), 0, 0.75, 0, { parent: root })
-      body.castShadow = true
-    }
-  })()
-  function play(name) {
-    if (!animator || !clips || curClip === name) return
-    const c = clips.clipFor(name, avatar)
-    if (c) {
-      animator.play(c)
-      curClip = name
-    }
-  }
-  // Casaca estilo outdoor (negro + naranja con la V de Veyqora), piel más clara y cabello negro
-  function tuneAvatarMaterial(m) {
-    if (!m.map || !m.map.image) return
-    const img = m.map.image, W = img.width, H = img.height
-    const c = document.createElement('canvas')
-    c.width = W
-    c.height = H
-    const g = c.getContext('2d')
-    g.drawImage(img, 0, 0)
-    const d = g.getImageData(0, 0, W, H), a = d.data
-    if (/head/.test(m.name)) {
-      for (let i = 0; i < a.length; i += 4) {
-        const r = a[i], gg = a[i + 1], b = a[i + 2], L = (r + gg + b) / 3
-        if (r > gg && gg >= b - 6 && r - b > 22 && L > 55) {
-          a[i] = r + (250 - r) * 0.42
-          a[i + 1] = gg + (222 - gg) * 0.45
-          a[i + 2] = b + (200 - b) * 0.47
-        } else if (L < 80 && Math.max(r, gg, b) - Math.min(r, gg, b) < 40) {
-          a[i] = r * 0.45
-          a[i + 1] = gg * 0.45
-          a[i + 2] = b * 0.48
-        }
-      }
-    } else if (/body/.test(m.name)) {
-      for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) {
-          const u = x / W, v = y / H
-          if ((u < 0.31 || u > 0.72) && v < 0.42) continue
-          const i = (y * W + x) * 4, r = a[i], gg = a[i + 1], b = a[i + 2]
-          const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (r + gg + b) / 3
-          if (b - r > 55 && b > gg) {
-            const k = mx / 255
-            a[i] = 22 + 26 * k
-            a[i + 1] = 23 + 26 * k
-            a[i + 2] = 27 + 28 * k
-          } else if (mx - mn < 28 && L > 140 && v < 0.78 && u > 0.31 && u < 0.72) {
-            const k = L / 235
-            a[i] = Math.min(255, 255 * k)
-            a[i + 1] = Math.min(255, 106 * k)
-            a[i + 2] = Math.min(255, 43 * k)
-          }
-        }
-    } else return
-    g.putImageData(d, 0, 0)
-    if (/body/.test(m.name)) {
-      const cx = W * 0.53, cy = H * 0.515, sz = W * 0.075
-      g.fillStyle = '#1e1f24'
-      g.fillRect(cx - sz * 0.9, cy - sz * 0.5, sz * 1.8, sz)
-      drawV(g, cx - sz * 0.5, cy - sz * 0.42, sz * 0.85, '#ffffff', '#e0e7ff')
-    }
-    const t = new THREE.CanvasTexture(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    t.flipY = m.map.flipY
-    t.wrapS = m.map.wrapS
-    t.wrapT = m.map.wrapT
-    m.map = t
-    m.needsUpdate = true
-    disposables.push(t)
-  }
+  const vTex = canvasTex(128, 128, (g, W, H) => drawV(g, W * 0.12, H * 0.12, W * 0.76, '#ffffff', '#e0e7ff'))
+  disposables.push(vTex)
+  const hero = createChibi({ vTex })
+  hero.root.traverse((o) => {
+    if (o.isMesh) o.castShadow = !mobile
+  })
+  root.add(hero.root)
+  setTimeout(() => !destroyed && hero.wave(), 1200)
 
   /* ── movimiento ── */
   const free = (x, z) => {
@@ -1224,7 +1135,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   }
 
   let path = [], pendingFace = null, pendingGo = null
-  let joy = { x: 0, y: 0 }
+  let joy = { x: 0, y: 0 }, look = { x: 0, y: 0 }
   const keys = new Set()
   let first = false
   const firstMove = () => {
@@ -1251,8 +1162,116 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     mark.position.set(x, 0.022, z)
     markM.opacity = 0.9
   }
+  // Proyectos: se sienta en su silla, teclea y la cámara entra a la pantalla
+  const CHAIR = { x: -2.15, z: -2.3 }, SCREEN = new THREE.Vector3(-2.2, 1.18, -3.43)
+  let seq = null
+  const seqCam = new THREE.Vector3(), seqLook = new THREE.Vector3(), lookNow = new THREE.Vector3()
+  // otros módulos: se gira hacia el objeto, hace un gesto (saluda o usa las manos) y la cámara se acerca
+  const HANDS = { puzzle: 1, music: 1, skills: 1, certs: 0, about: 0, contact: 0, social: 1 }
+  function startAction(id) {
+    const s = SPOTS[id]
+    const b = beacons.find((x) => x.id === id)
+    seq = { phase: 'act', t: 0, id, face: s?.face ?? ch.ry, focus: b ? b.sp.position.clone() : new THREE.Vector3(ch.x, 1.2, ch.z) }
+    path = []
+    pendingGo = null
+    lookNow.copy(target)
+    if (!HANDS[id]) hero.wave()
+  }
+  function startDesk() {
+    seq = { phase: 'toChair', t: 0, x0: ch.x, z0: ch.z }
+    path = []
+    pendingGo = null
+    lookNow.copy(target)
+  }
+  function stepSeq(dt) {
+    const q = seq
+    q.t += dt
+    const k = (d) => Math.min(1, q.t / d)
+    const ease = (x) => x * x * (3 - 2 * x)
+    let pose = { sit: 0, type: 0 }, spd = 0
+    if (q.phase === 'act') {
+      let diff = q.face - ch.ry
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+      ch.ry += diff * Math.min(1, dt * 8)
+      pose.type = HANDS[q.id] ? 1 : 0
+      const e = ease(k(1.4))
+      // la cámara se acerca al objeto desde detrás del personaje
+      const back = new THREE.Vector3(ch.x - Math.sin(q.face) * 1.9 + Math.cos(q.face) * 0.7, 2.05, ch.z - Math.cos(q.face) * 1.9 - Math.sin(q.face) * 0.7)
+      seqCam.copy(back).lerp(q.focus, e * 0.55)
+      seqLook.copy(q.focus)
+      fadeM.opacity = Math.max(0, (k(1.4) - 0.6) / 0.4)
+      if (q.t >= 1.4) {
+        q.phase = 'inside'
+        q.t = 0
+        onOpen?.(q.id)
+      }
+      return { pose, spd }
+    }
+    if (q.phase === 'inside') {
+      pose = q.id ? { type: HANDS[q.id] ? 1 : 0 } : { sit: 1, type: 1 }
+      fadeM.opacity = 1
+      // si el módulo abrió otra pestaña (no pausa el mundo), regresa solo
+      if (!paused && q.t > 0.5) Object.assign(q, { phase: 'out', t: 0 })
+      return { pose, spd }
+    }
+    if (q.phase === 'toChair') {
+      const e = ease(k(0.8))
+      ch.x = q.x0 + (CHAIR.x - q.x0) * e
+      ch.z = q.z0 + (CHAIR.z - q.z0) * e
+      spd = k(0.8) < 1 ? 1.0 : 0
+      let diff = Math.PI - ch.ry
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+      ch.ry += diff * Math.min(1, dt * 7)
+      if (q.t >= 0.8) Object.assign(q, { phase: 'sit', t: 0 })
+    } else if (q.phase === 'sit') {
+      ch.ry = Math.PI
+      pose.sit = 1
+      if (q.t >= 0.45) Object.assign(q, { phase: 'type', t: 0 })
+    } else if (q.phase === 'type') {
+      pose = { sit: 1, type: 1 }
+      if (q.t >= 0.9) Object.assign(q, { phase: 'dive', t: 0 })
+    } else if (q.phase === 'dive') {
+      pose = { sit: 1, type: 1 }
+      if (q.t >= 1.15) {
+        q.phase = 'inside'
+        q.t = 0
+        onOpen?.('projects')
+      }
+    } else if (q.phase === 'out') {
+      pose = { sit: q.id ? 0 : k(0.5) < 1 ? 1 : 0, type: 0 }
+      if (q.t >= 0.9) seq = null
+    }
+    // cámara: por encima del hombro y luego dentro del monitor
+    const over = new THREE.Vector3(CHAIR.x + 1.0, 2.05, CHAIR.z + 1.55)
+    const inScreen = new THREE.Vector3(SCREEN.x, SCREEN.y + 0.02, SCREEN.z + 0.32)
+    if (q.phase === 'toChair' || q.phase === 'sit' || q.phase === 'type') {
+      seqCam.copy(over)
+      seqLook.copy(SCREEN)
+    } else if (q.phase === 'dive' || q.phase === 'inside') {
+      const e = ease(k(1.15))
+      seqCam.copy(over).lerp(inScreen, e)
+      seqLook.copy(SCREEN)
+      fadeM.opacity = Math.max(0, (k(1.15) - 0.55) / 0.45)
+    }
+    if (q.phase === 'out') {
+      fadeM.opacity = Math.max(0, 1 - q.t * 3)
+      return { pose, spd, free: true }
+    }
+    return { pose, spd }
+  }
+  // fundido blanco al entrar a la pantalla
+  const fadeM = new THREE.MeshBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0, depthTest: false, depthWrite: false })
+  const fade = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), fadeM)
+  fade.position.z = -0.3
+  fade.renderOrder = 99
+  cam.add(fade)
+  scene.add(cam)
+  disposables.push(fadeM, fade.geometry)
+
   function interact() {
-    if (!near || tele) return
+    if (!near || tele || seq) return
+    if (near === 'projects') return startDesk()
+    if (near !== 'home' && near !== 'veyqora') return startAction(near)
     tele = { id: near, t: 0, phase: 'out' }
     path = []
     const s = SPOTS[near]
@@ -1285,12 +1304,31 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     return null
   }
   let drag = null
+  const ptrs = new Map()
+  let pinch = 0
   const onDown = (e) => {
     if (paused || tele) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    ptrs.set(e.pointerId, [e.clientX, e.clientY])
+    if (ptrs.size === 2) {
+      // dos dedos: acercar o alejar
+      const [a, b] = [...ptrs.values()]
+      pinch = Math.hypot(a[0] - b[0], a[1] - b[1])
+      if (drag) drag.moved = true
+      return
+    }
     drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }
     canvas.setPointerCapture?.(e.pointerId)
   }
   const onDrag = (e) => {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY])
+    if (ptrs.size === 2 && pinch) {
+      const [a, b] = [...ptrs.values()]
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1])
+      orbit.distT = Math.max(1.6, Math.min(orbit.base * 1.5, orbit.distT * (pinch / d)))
+      pinch = d
+      return
+    }
     if (!drag || e.pointerId !== drag.id) return
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.moved && Math.hypot(dx, dy) < 6) return
@@ -1303,39 +1341,11 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     firstMove()
   }
   const onUp = (e) => {
+    ptrs.delete(e.pointerId)
+    if (ptrs.size < 2) pinch = 0
     if (!drag || e.pointerId !== drag.id) return
-    const wasDrag = drag.moved
     drag = null
-    canvas.style.cursor = hover ? 'pointer' : 'grab'
-    if (!wasDrag) clickAt(e)
-  }
-  const onWheel = (e) => {
-    e.preventDefault()
-    orbit.distT = Math.max(1.6, Math.min(orbit.base * 1.5, orbit.distT * (e.deltaY > 0 ? 1.1 : 0.9)))
-  }
-  const clickAt = (e) => {
-    if (paused || tele) return
-    const p = pick(e)
-    if (!p) return
-    if (p.hot) {
-      if (near === p.hot) interact()
-      else goTo(p.hot)
-    } else if (p.floor) {
-      path = findPath(p.floor.x, p.floor.z)
-      pendingFace = null
-      pendingGo = null
-      markAt(p.floor.x, p.floor.z)
-      firstMove()
-    }
-  }
-  const onMove = (e) => {
-    if (mobile || drag) return
-    const p = pick(e)
-    const h = p?.hot || null
-    if (h !== hover) {
-      hover = h
-      canvas.style.cursor = h ? 'pointer' : 'grab'
-    }
+    canvas.style.cursor = 'grab'
   }
   const onKey = (e) => {
     if (e.target.closest?.('input, textarea, [role=dialog]')) return
@@ -1355,11 +1365,9 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     }
   }
   canvas.addEventListener('pointerdown', onDown)
-  canvas.addEventListener('pointermove', onMove)
   canvas.addEventListener('pointermove', onDrag)
   canvas.addEventListener('pointerup', onUp)
   canvas.addEventListener('pointercancel', onUp)
-  canvas.addEventListener('wheel', onWheel, { passive: false })
   canvas.style.touchAction = 'none'
   canvas.style.cursor = 'grab'
   addEventListener('keydown', onKey)
@@ -1399,7 +1407,15 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   })
   const faded = new Map()
   const occRay = new THREE.Raycaster(), occTo = new THREE.Vector3(), occDir = new THREE.Vector3()
-  const occList = scene.children.filter((o) => o !== root && !o.isPoints && !o.isSprite && !o.isLine && o !== teleBeam && o !== sparks)
+  const occList = []
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.floor || o === teleBeam) return
+    if (o.material === wallMat || o.material === wallMat2) return
+    const m0 = [].concat(o.material)[0]
+    if (m0.transparent || m0.blending === THREE.AdditiveBlending) return
+    o.geometry.computeBoundingSphere()
+    occList.push(o)
+  })
   function fadeMesh(m, on) {
     if (on) {
       if (!m.userData.solid) {
@@ -1431,7 +1447,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       const far = occDir.length() - 0.35
       occRay.set(cam.position, occDir.normalize())
       occRay.far = far
-      for (const h of occRay.intersectObjects(occList, true)) {
+      for (const h of occRay.intersectObjects(occList, false)) {
         const o = h.object
         if (!o.isMesh || o.userData.floor || o.material === wallMat || o.material === wallMat2) continue
         if (o.material?.transparent && !o.userData.solid) continue
@@ -1499,8 +1515,14 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     if (keys.has('d') || keys.has('arrowright')) ix += 1
     ix += joy.x
     iz -= joy.y
+    // joystick derecho (celular): gira la cámara
+    if (look.x || look.y) {
+      orbit.yawT -= look.x * dt * 2.4
+      orbit.pitchT = Math.max(-0.05, Math.min(1.2, orbit.pitchT + look.y * dt * 1.3))
+    }
     let mx = 0, mz = 0, want = SPEED
-    if (!tele && (ix || iz)) {
+    if (seq) ix = iz = 0
+    if (!tele && !seq && (ix || iz)) {
       path = []
       pendingGo = null
       const m = Math.min(1, Math.hypot(ix, iz))
@@ -1509,7 +1531,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       mx = dx / len
       mz = dz / len
       want = SPEED * m
-    } else if (!tele && path.length) {
+    } else if (!tele && !seq && path.length) {
       const [px, pz] = path[0]
       const dx = px - ch.x, dz = pz - ch.z, d = Math.hypot(dx, dz)
       const last = path.length === 1
@@ -1561,8 +1583,12 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     }
     // caminar/quieto con un margen para que no parpadee la animación
     stillFor = ch.moving ? 0 : stillFor + dt
-    play(ch.moving || stillFor < 0.15 ? 'walk' : 'idle')
-    if (curClip === 'walk' && animator?.current) animator.current.timeScale = Math.max(0.55, Math.min(1.2, speed / WALK_NAT))
+    let sq = null
+    if (seq) {
+      sq = stepSeq(dt)
+      vel.x = vel.z = 0
+    }
+    hero.update(dt, sq ? sq.spd : speed, sq ? sq.pose : undefined)
     root.position.set(ch.x, 0, ch.z)
     root.rotation.y = ch.ry
     saved = { x: ch.x, z: ch.z, ry: ch.ry }
@@ -1605,12 +1631,15 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     if (markM.opacity > 0 && !path.length) markM.opacity = Math.max(0, markM.opacity - dt * 2)
     mark.scale.setScalar(1 + Math.sin(t * 6) * 0.15)
     vinyl.rotation.y += dt * 3.5
+    // código que corre en los monitores y hojas que se mecen
+    for (let i = 0; i < screens.length; i++) screens[i].offset.y = (t * (0.035 + i * 0.012)) % 1
+    for (const st of stems) st.rotation.x = Math.sin(t * 1.1 + st.userData.ph) * 0.035
     for (const f of floaters) f.sp.position.y = f.y + Math.sin(t * 0.8 + f.ph) * 0.25
     for (const b of beacons) {
       b.sp.position.y = b.y + Math.sin(t * 2 + b.ph) * 0.06
       b.m.rotation = t * 0.8 + b.ph
       const on = b.id === near || b.id === hover
-      b.sp.scale.setScalar((on ? 0.45 : 0.3) + Math.sin(t * 3 + b.ph) * 0.04)
+      b.sp.scale.setScalar((on ? 0.34 : 0.2) + Math.sin(t * 3 + b.ph) * 0.03)
       b.m.opacity = panels[b.id]?.vis > 0.5 ? 0.35 : 1
     }
     for (const n of notes) {
@@ -1666,8 +1695,21 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
         }
       }
     }
-    animator?.update(dt)
-    placeCam(dt)
+    if (seq && !seq.free && seq.phase !== 'out') {
+      // cámara guiada por la escena de la computadora
+      cam.position.lerp(seqCam, Math.min(1, dt * (seq.phase === 'dive' ? 6 : 3)))
+      lookNow.lerp(seqLook, Math.min(1, dt * 4))
+      cam.lookAt(lookNow)
+    } else {
+      const prev = cam.position.clone()
+      placeCam(dt)
+      if (seq?.phase === 'out') {
+        // vuelve suave a la cámara normal
+        const k = Math.min(1, seq.t / 0.9)
+        cam.position.lerpVectors(prev, cam.position, 0.15 + 0.85 * k * k)
+        cam.lookAt(target)
+      }
+    }
     renderer.render(scene, cam)
   }
   step()
@@ -1675,6 +1717,9 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   return {
     goTo,
     interact,
+    setLook(x, y) {
+      look = { x, y }
+    },
     setJoy(x, y) {
       joy = { x, y }
       if (x || y) firstMove()
@@ -1682,23 +1727,24 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     setPaused(v) {
       paused = v
       if (v) keys.clear()
-      else clock.getDelta()
+      else {
+        clock.getDelta()
+        // al cerrar Proyectos: se levanta y la cámara vuelve
+        if (seq?.phase === 'inside') Object.assign(seq, { phase: 'out', t: 0 })
+      }
     },
     destroy() {
       destroyed = true
       cancelAnimationFrame(raf)
       ro.disconnect()
       canvas.removeEventListener('pointerdown', onDown)
-      canvas.removeEventListener('pointermove', onMove)
       canvas.removeEventListener('pointermove', onDrag)
       canvas.removeEventListener('pointerup', onUp)
       canvas.removeEventListener('pointercancel', onUp)
-      canvas.removeEventListener('wheel', onWheel)
       removeEventListener('keydown', onKey)
       removeEventListener('keyup', onKey)
       removeEventListener('blur', onBlur)
-      animator?.dispose?.()
-      avatar?.dispose?.()
+      hero.dispose()
       disposables.forEach((d) => d.dispose?.())
       envTex.dispose()
       pmrem.dispose()
