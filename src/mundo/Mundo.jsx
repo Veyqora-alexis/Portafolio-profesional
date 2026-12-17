@@ -354,7 +354,7 @@ function DemoView({ p, onBack }) {
   )
 }
 function ProjectsDesk({ onSection }) {
-  const [filter, setFilter] = useState('demos')
+  const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState(null)
   const list = projects.filter((p) => (filter === 'demos' ? p.demo : true))
   if (open) return <DemoView p={open} onBack={() => setOpen(null)} />
@@ -363,8 +363,8 @@ function ProjectsDesk({ onSection }) {
       <p className="mw-pop-k">El escritorio</p>
       <h2>Mis proyectos</h2>
       <div className="mw-prj-tabs">
-        <button className={filter === 'demos' ? 'on' : ''} onClick={() => setFilter('demos')}>Con demo · {projects.filter((p) => p.demo).length}</button>
         <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Todos · {projects.length}</button>
+        <button className={filter === 'demos' ? 'on' : ''} onClick={() => setFilter('demos')}>Con demo · {projects.filter((p) => p.demo).length}</button>
       </div>
       <div className="mw-prj-grid">
         {list.map((p, i) => (
