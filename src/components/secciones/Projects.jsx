@@ -9,7 +9,7 @@ import Tilt from '../ui/Tilt'
 
 const ease = [0.19, 1, 0.22, 1]
 const pad = (n) => String(n).padStart(2, '0')
-// En "Todos" el carrusel muestra los 13 proyectos, en el orden de data.js
+// En "Todos" el carrusel muestra todos los proyectos, en el orden de data.js
 const SELECTED = projects
 const st = (p) => (p.status === 'ACTIVO' ? 'Activo' : 'Completado')
 const CAT_NAMES = { TODOS: 'Todos', DEVOPS: 'DevOps', 'BACKEND-API': 'Backend-api' }

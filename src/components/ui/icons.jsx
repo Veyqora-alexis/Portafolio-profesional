@@ -47,7 +47,7 @@ export const TECH_COLORS = {
   Java: '#F89820', 'Spring Boot': '#6DB33F', MySQL: '#4C9BD0', 'REST API': '#FF6C37', Python: '#4B8BBE',
   Pandas: '#8C7BFF', NumPy: '#4DABCF', Matplotlib: '#3F8FC4', Jupyter: '#F37626', HTML: '#E34F26', CSS: '#2F7BF5',
   JavaScript: '#F7DF1E', React: '#61DAFB', TypeScript: '#3D8BEB', 'Node.js': '#6CC24A',
-  Vite: '#A855F7', 'three.js': '#E9E9E9', 'Canvas 2D': '#FF6B35', PostgreSQL: '#4F8CC9', Electron: '#47848F',
+  Vite: '#A855F7', Astro: '#FF5D01', 'three.js': '#E9E9E9', 'Canvas 2D': '#FF6B35', PostgreSQL: '#4F8CC9', Electron: '#47848F',
   Kotlin: '#7F52FF', Angular: '#DD0031', SCSS: '#CF649A', Android: '#3DDC84', Firebase: '#FFCA28', 'Google Maps': '#34A853',
   Ansible: '#EE0000', Docker: '#2496ED', Jenkins: '#D24939',
 }

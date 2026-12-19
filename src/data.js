@@ -97,6 +97,21 @@ export const projects = [
     featured: true,
   },
   {
+    id: 14,
+    title: 'Veyqora — Sitio web',
+    short: 'Veyqora',
+    category: 'FRONTEND',
+    tech: ['Astro', 'three.js', 'JavaScript', 'CSS'],
+    description:
+      'Sitio web de Veyqora, el estudio de desarrollo que fundé: portada con una oficina 3D en three.js y avatares animados, logo V en 3D, servicios, proyectos con filtros, equipo y formulario de contacto. Hecho con Astro y publicado en Vercel.',
+    status: 'ACTIVO',
+    year: '2026',
+    icon: 'briefcase',
+    github: 'https://github.com/Veyqora-devs/Veyqora-Frontend',
+    demo: 'https://veyqora-frontend.vercel.app',
+    featured: true,
+  },
+  {
     id: 3,
     title: 'Portafolio profesional',
     short: 'Portafolio',
