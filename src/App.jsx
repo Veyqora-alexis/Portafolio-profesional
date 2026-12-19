@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import Mundo from './mundo/Mundo'
+import Loader from './components/ui/Loader'
 import { Header, Bar } from './components/secciones/Header'
 import Hero from './components/secciones/Hero'
 import { Manifesto, Heat } from './components/secciones/Manifesto'
@@ -16,6 +17,9 @@ export default function App() {
   const [world, setWorld] = useState(true)
   const [leaving, setLeaving] = useState(false)
   const [entered, setEntered] = useState(false)
+  // Splash de entrada con el logo (se muestra una vez al cargar)
+  const [splash, setSplash] = useState(true)
+  const endSplash = useCallback(() => setSplash(false), [])
 
   const enter = useCallback((id) => {
     setLeaving(true)
@@ -50,6 +54,7 @@ export default function App() {
           </linearGradient>
         </defs>
       </svg>
+      {splash && <Loader onComplete={endSplash} />}
       {world && <Mundo onEnter={enter} leaving={leaving} />}
       <Header onWorld={backToWorld} />
       <main>
