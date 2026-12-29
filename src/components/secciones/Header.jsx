@@ -1,10 +1,14 @@
+import { scrollToTarget } from '../../lib/smooth'
 import { useEffect, useState } from 'react'
 import { nav, profile } from '../../data'
-import { Spark } from '../ui/icons'
+
+// En el menú no va "Contacto": el botón "Hablemos" ya lleva a esa sección
+const menu = nav.filter((n) => n.id !== 'contacto')
+import { Spark, FaWhatsapp } from '../ui/icons'
 import Seal from '../ui/Seal'
 import useClock from '../../hooks/useClock'
 
-export const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+export const go = (id) => scrollToTarget(document.getElementById(id))
 
 // Tono de la sección bajo un punto vertical (para invertir colores sobre carmesí / hueso)
 function useToneAt(y) {
@@ -52,10 +56,10 @@ export function Header({ onWorld }) {
       <header className="ih" data-tone={open ? 'dark' : tone}>
         <a href="#inicio" className="ih__brand" onClick={(e) => { e.preventDefault(); jump('inicio') }} aria-label="Inicio">
           <Seal size={42} className="ih__seal" />
-          <span className="ih__word">Alexis<b>.dev</b></span>
+          <span className="ih__word">Bryan<b> Ramos</b></span>
         </a>
         <nav className="ih__nav" aria-label="Principal">
-          {nav.map((n, i) => (
+          {menu.map((n, i) => (
             <a key={n.id} href={`#${n.id}`} className="ih__a" onClick={(e) => { e.preventDefault(); jump(n.id) }}>
               <span className="ih__n">0{i + 1}</span><Roll>{n.label}</Roll>
             </a>
@@ -64,8 +68,8 @@ export function Header({ onWorld }) {
         <div className="ih__side">
           <span className="ih__badge"><i />Disponible</span>
           {onWorld && (
-            <button type="button" className="ih__world" onClick={onWorld} aria-label="Volver al mini mundo">
-              <Spark size={10} /> <span>Mundo</span>
+            <button type="button" className="ih__world" onClick={onWorld} aria-label="Volver a la oficina 3D">
+              <Spark size={10} /> <span>Oficina 3D</span>
             </button>
           )}
           <a href="#contacto" className="ih__cta" onClick={(e) => { e.preventDefault(); jump('contacto') }}>
@@ -77,17 +81,23 @@ export function Header({ onWorld }) {
         </div>
       </header>
 
+      {/* En celular el contacto queda siempre a la vista */}
+      <a className="wa" href={profile.whatsapp} target="_blank" rel="noopener noreferrer" data-hide={open ? '1' : '0'}><FaWhatsapp aria-hidden="true" /><span className="sr">Hablemos por WhatsApp</span></a>
+
       <div className="mm" id="menu-movil" data-open={open ? '1' : '0'} aria-hidden={!open}>
         <div className="mm__in">
           <nav>
-            {nav.map((n, i) => (
+            {menu.map((n, i) => (
               <a key={n.id} href={`#${n.id}`} className="mm__a" style={{ '--i': i }} onClick={(e) => { e.preventDefault(); jump(n.id) }} tabIndex={open ? 0 : -1}>
                 <span className="mm__n">0{i + 1}</span><span className="mm__t">{n.label}</span>
               </a>
             ))}
+            <a href="#contacto" className="mm__a" style={{ '--i': menu.length }} onClick={(e) => { e.preventDefault(); jump('contacto') }} tabIndex={open ? 0 : -1}>
+              <span className="mm__n">✦</span><span className="mm__t">Hablemos</span>
+            </a>
             {onWorld && (
-              <a href="#mundo" className="mm__a" style={{ '--i': nav.length }} onClick={(e) => { e.preventDefault(); setOpen(false); onWorld() }} tabIndex={open ? 0 : -1}>
-                <span className="mm__n">✦</span><span className="mm__t">Mini mundo</span>
+              <a href="#mundo" className="mm__a" style={{ '--i': menu.length + 1 }} onClick={(e) => { e.preventDefault(); setOpen(false); onWorld() }} tabIndex={open ? 0 : -1}>
+                <span className="mm__n">✦</span><span className="mm__t">Oficina 3D</span>
               </a>
             )}
           </nav>

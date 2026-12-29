@@ -33,7 +33,6 @@ export default function Loader({ onComplete }) {
   useEffect(() => {
     if (phase !== 'draw') return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    let done
     const hold = setTimeout(() => {
       const el = brand.current
       const world = document.querySelector('.mw-title')
@@ -47,9 +46,17 @@ export default function Loader({ onComplete }) {
         if (world) el.classList.add('is-fade')
       }
       setPhase('leave')
-      done = setTimeout(onComplete, reduced ? 250 : 1050)
-    }, reduced ? 400 : 2500)
-    return () => { clearTimeout(hold); clearTimeout(done) }
+    }, reduced ? 400 : 1500)
+    return () => clearTimeout(hold)
+  }, [phase])
+
+  // Al pasar a 'leave' se avisa que terminó. Va en su propio efecto: antes el temporizador se
+  // creaba en el efecto de 'draw' y el cambio de fase lo cancelaba, así que onComplete nunca llegaba.
+  useEffect(() => {
+    if (phase !== 'leave') return
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const done = setTimeout(onComplete, reduced ? 250 : 1050)
+    return () => clearTimeout(done)
   }, [phase, onComplete])
 
   return (
@@ -61,7 +68,7 @@ export default function Loader({ onComplete }) {
         <div className="splash__brand" ref={brand} style={{ gap: 10 * K }}>
           <Seal size={42 * K} className="splash__seal" />
           <svg ref={word} className="splash__word" viewBox={box.v} style={{ height: box.h }} aria-hidden="true">
-            <text x="0" y="0" fontSize={19 * K}>ALEXIS<tspan className="splash__dev">.DEV</tspan></text>
+            <text x="0" y="0" fontSize={19 * K}>BRYAN<tspan className="splash__dev"> RAMOS</tspan></text>
           </svg>
         </div>
         <span className="splash__line"><i /> Full Stack Developer · Lima</span>

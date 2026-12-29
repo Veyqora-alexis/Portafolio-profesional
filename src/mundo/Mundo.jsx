@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createWorld, HOTSPOTS, setTheme, setFloor } from './engine'
 import { FaInstagram, FaFacebookF, FaWhatsapp, FaGithub, FaEnvelope, FaSpotify } from 'react-icons/fa'
 import { profile, veyqora, projects, stack, manifestoTags } from '../data'
+import { useLogros, LogrosButton, LogroToast } from './Logros'
 import './mundo.css'
 
 // Controles táctiles: en cualquier celular/tablet o pantalla angosta
@@ -140,7 +141,7 @@ function rockyPlaceholder() {
   const bg = g.createLinearGradient(0, 0, 600, 600)
   bg.addColorStop(0, '#1e3a8a')
   bg.addColorStop(0.55, '#7c2d12')
-  bg.addColorStop(1, '#ff6a2b')
+  bg.addColorStop(1, '#e9c46a')
   g.fillStyle = bg
   g.fillRect(0, 0, 600, 600)
   for (let i = 0; i < 70; i++) {
@@ -444,7 +445,7 @@ function Card({ kind, onClose, onSection }) {
 }
 
 // Vista previa (holograma) de cada punto, antes de teletransportarse
-const TOP_SKILLS = stack.flatMap((g) => g.skills).sort((a, b) => b.level - a.level).slice(0, 9)
+const TOP_SKILLS = stack.flatMap((g) => g.skills).filter((s) => s.daily).slice(0, 9)
 const PREVIEW = {
   home: () => (
     <div className="mw-pv-row">
@@ -491,7 +492,7 @@ const PREVIEW = {
     <>
       <p className="mw-pv-live"><i /> Disponible para proyectos</p>
       <p className="mw-pv-mono">{profile.email}</p>
-      <p className="mw-pv-mono">{profile.phone}</p>
+      <p className="mw-pv-mono">Escríbeme por WhatsApp</p>
     </>
   ),
   social: () => (
@@ -546,7 +547,8 @@ function Preview({ id, onGo }) {
 }
 
 // Portada: el mini mundo. Cada objeto lleva a su sección del portafolio con onEnter(sectionId).
-export default function Mundo({ onEnter, leaving }) {
+export default function Mundo({ onEnter, onClear, leaving }) {
+  const { got, toast, unlock, reset } = useLogros()
   const canvas = useRef(null)
   const world = useRef(null)
   const [near, setNear] = useState(null)
@@ -558,8 +560,9 @@ export default function Mundo({ onEnter, leaving }) {
   useEffect(() => {
     let w = null, dead = false
     const opts = {
-      onNear: setNear,
+      onNear: (id) => { setNear(id); if (id) unlock(id) },
       onOpen: (id) => {
+        unlock(id)
         const h = HOTSPOTS.find((k) => k.id === id)
         if (id === 'projects') return setCard('projects')
         if (h?.card) {
@@ -594,7 +597,7 @@ export default function Mundo({ onEnter, leaving }) {
       dead = true
       w?.destroy()
     }
-  }, [])
+  }, [unlock])
 
   useEffect(() => {
     world.current?.setPaused(!!leaving || !!card)
@@ -610,7 +613,7 @@ export default function Mundo({ onEnter, leaving }) {
       <header className="mw-top">
         <div className="mw-title">
           <strong>{USE_3D ? 'La oficina de Bryan' : 'El cuarto de Bryan'}</strong>
-          <span>ALEXIS.DEV · Full Stack Developer</span>
+          <span>Bryan Ramos · Full Stack Developer</span>
         </div>
         {!isTouch && (
           <p className="mw-help">
@@ -620,12 +623,15 @@ export default function Mundo({ onEnter, leaving }) {
             <kbd>D</kbd> o flechas · clic izquierdo y arrastra para girar la cámara · <kbd>E</kbd> para entrar
           </p>
         )}
-        <button className="mw-skip" onClick={() => onEnter('inicio')}>
+        <LogrosButton got={got} reset={reset} onGo={(id) => world.current?.goTo(id)} />
+        <button className="mw-skip" onClick={onClear}>
           Saltar al portafolio →
         </button>
       </header>
 
       {near && !card && !leaving && <Preview id={near} onGo={() => world.current?.interact()} />}
+
+      <LogroToast toast={toast} />
 
       {hint && (
         <p className="mw-hint">

@@ -1,107 +1,365 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinanTrack API · Swagger UI (demo simulada)</title>
-<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
-<body><div id="swagger-ui"></div>
-<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finly · Finanzas personales (demo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23059669'/%3E%3Cpath d='M9 11h14v10H9z' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+:root { --font: 'Plus Jakarta Sans', system-ui, sans-serif; --acc: #059669; --acc-d: #047857; --bg: #f4f6f8; --card: #fff; --fg: #0f172a; --mut: #64748b; --line: #e8ecf1; --soft: #f1f5f9 }
+* { box-sizing: border-box }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--fg); font-size: 14px; -webkit-font-smoothing: antialiased }
+button { font-family: inherit }
+.app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh }
+/* Barra lateral */
+.side { background: #fff; border-right: 1px solid var(--line); padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow: auto }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 22px }
+.brand .lg { width: 38px; height: 38px; border-radius: 11px; background: var(--acc); color: #fff; display: grid; place-items: center }
+.brand b { display: block; font-size: 16px } .brand small { color: var(--mut); font-size: 11.5px }
+.nav-t { font-size: 10.5px; letter-spacing: .08em; color: #94a3b8; font-weight: 700; margin: 18px 8px 8px }
+.nav a { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 10px; color: #334155; text-decoration: none; font-weight: 500; cursor: pointer; margin-bottom: 2px }
+.nav a .ic { color: #64748b }
+.nav a:hover { background: var(--soft) }
+.nav a.on { background: #eef2f6; color: var(--fg); font-weight: 600 } .nav a.on .ic { color: var(--fg) }
+.nav a .cnt { margin-left: auto; background: var(--acc); color: #fff; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 2px 8px }
+/* Cabecera */
+.main { min-width: 0 }
+.top { display: flex; align-items: center; gap: 14px; padding: 14px 26px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5 }
+.top h1 { margin: 0; font-size: 17px } .top .sub { color: var(--mut); font-size: 12px }
+.search { margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 300px; color: var(--mut) }
+.search input { border: 0; background: none; outline: none; font: inherit; flex: 1; color: var(--fg); min-width: 0 }
+.kbd { font-size: 10.5px; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 1px 6px; font-weight: 600 }
+.btn { text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; font-size: 13px }
+.btn.pri { background: var(--acc); color: #fff } .btn.pri:hover { background: var(--acc-d) }
+.btn.out { background: #fff; border: 1px solid var(--line); color: var(--fg) } .btn.out:hover { background: var(--soft) }
+.btn.sm { padding: 7px 11px; font-size: 12.5px }
+.iconbtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; position: relative; color: #334155 }
+.iconbtn .pip { position: absolute; top: 8px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; border: 2px solid #fff }
+.me { display: flex; align-items: center; gap: 9px; cursor: pointer }
+.av { width: 34px; height: 34px; border-radius: 50%; background: var(--acc); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; flex: none }
+.me b { display: block; font-size: 13px; white-space: nowrap } .me small { white-space: nowrap }
+.top > div:first-child { white-space: nowrap } .me small { color: var(--mut); font-size: 11.5px }
+/* Contenido */
+.wrap { padding: 22px 26px 90px; display: grid; gap: 18px }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px }
+.card h3 { margin: 0; font-size: 15px } .card .h-sub { color: var(--mut); font-size: 12px; margin-top: 2px }
+.card-h { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px }
+.card-h .r { margin-left: auto; display: flex; gap: 8px; align-items: center }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+.kpi .t { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px }
+.kpi .ib { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center }
+.kpi .v { font-size: 25px; font-weight: 700; letter-spacing: -.02em } .kpi .l { color: var(--mut); font-size: 12.5px; margin-top: 2px }
+.pill { font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 3px 8px }
+.up { background: #dcfce7; color: #15803d } .dn { background: #fee2e2; color: #b91c1c }
+.g2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px }
+.seg { display: flex; background: var(--soft); border-radius: 9px; padding: 3px }
+.seg button { border: 0; background: none; padding: 5px 11px; border-radius: 7px; font-weight: 600; font-size: 12px; color: var(--mut); cursor: pointer }
+.seg button.on { background: #fff; color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.08) }
+.leg { display: flex; gap: 14px; font-size: 12px; color: var(--mut); align-items: center }
+.leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px }
+#chart { width: 100%; height: 230px; display: block }
+.chart-tip { position: absolute; pointer-events: none; background: #0f172a; color: #fff; border-radius: 9px; padding: 7px 10px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .15s }
+.bud { display: grid; gap: 15px }
+.bud .row { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center }
+.bud .bi { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center }
+.bud .top2 { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px }
+.bud .top2 span { color: var(--mut); font-weight: 500; font-size: 12px }
+.bar { height: 7px; border-radius: 99px; background: var(--soft); overflow: hidden } .bar i { display: block; height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.2,.8,.2,1) }
+table { width: 100%; border-collapse: collapse }
+th { text-align: left; font-size: 11px; letter-spacing: .06em; color: var(--mut); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); text-transform: uppercase }
+td { padding: 11px 12px; border-bottom: 1px solid var(--line); font-size: 13px }
+tr:last-child td { border-bottom: 0 }
+tbody tr:hover td { background: #fafbfc }
+.desc { display: flex; align-items: center; gap: 10px; font-weight: 600 }
+.desc .bi { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 3px 9px }
+.chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.amt { text-align: right; font-weight: 700; white-space: nowrap } .amt.in { color: #059669 }
+.acts { text-align: right; white-space: nowrap } .acts button { border: 0; background: none; color: var(--mut); cursor: pointer; padding: 5px; border-radius: 7px } .acts button:hover { background: var(--soft); color: var(--fg) }
+.goal { display: flex; align-items: center; gap: 18px }
+.ring { position: relative; width: 128px; height: 128px; flex: none }
+.ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center } .ring b { font-size: 22px } .ring small { color: var(--mut); font-size: 11px }
+.goal .g-l { color: var(--mut); font-size: 12px } .goal .g-v { font-size: 21px; font-weight: 700; margin: 2px 0 }
+.st { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 3px 9px; background: #dcfce7; color: #15803d }
+.empty { color: var(--mut); text-align: center; padding: 30px }
+.filters { display: flex; gap: 8px; flex-wrap: wrap }
+.filters select, .filters input { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; background: #fff; color: var(--fg) }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px }
+.mini { font-size: 12px; color: var(--mut) }
+.cardx { border-radius: 16px; padding: 20px; color: #fff; min-height: 170px; display: flex; flex-direction: column; justify-content: space-between }
+.donut-l { display: grid; gap: 10px }
+.donut-l div { display: flex; align-items: center; gap: 9px; font-size: 13px } .donut-l b { margin-left: auto }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px }
+.calendar .d { min-height: 82px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; font-size: 11.5px; background: #fff }
+.calendar .d.o { background: transparent; border-style: dashed } .calendar .d.t { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc) }
+.calendar .d em { display: block; font-style: normal; font-size: 10.5px; border-radius: 5px; padding: 1px 4px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.view { animation: fade .3s ease } @keyframes fade { from { opacity: 0; transform: translateY(4px) } }
+@media (max-width: 1150px) { .kpis { grid-template-columns: repeat(2, 1fr) } .g2 { grid-template-columns: 1fr } .search { width: 200px } }
+@media (max-width: 820px) { .app { grid-template-columns: 1fr } .side { display: none } .search, .me div { display: none } .grid3 { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="lg"><i data-i="wallet" data-s="20"></i></div><div><b>Finly</b><small>Finanzas personales</small></div></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div><h1 id="title">Resumen financiero</h1><div class="sub" id="subtitle"></div></div>
+      <label class="search"><i data-i="search" data-s="16"></i><input id="q" placeholder="Buscar movimiento, categoría…"><span class="kbd">⌘K</span></label>
+      <button class="btn pri" id="newTx"><i data-i="plus" data-s="16"></i>Nuevo movimiento</button>
+      <button class="iconbtn" id="bell" title="Notificaciones"><i data-i="bell" data-s="17"></i><span class="pip"></span></button>
+      <div class="me"><span class="av" id="av">AR</span><div><b id="uname">Alexis Ramos</b><small>Plan personal</small></div><i data-i="down" data-s="16"></i></div>
+    </header>
+    <div class="wrap" id="view"></div>
+  </main>
+</div>
+
+<script src="../_swagger/mock-api.js"></script>
+<script src="../_ui/ui.js"></script>
 <script>
+// ---------- Backend simulado: mismos endpoints que la API FinanTrack (Spring Boot) ----------
+const CATS = {
+  'Alimentación': { c: '#059669', bg: '#dcfce7', i: 'cart' }, 'Transporte': { c: '#2563eb', bg: '#dbeafe', i: 'bus' },
+  'Servicios': { c: '#dc2626', bg: '#fee2e2', i: 'zap' }, 'Ocio y salidas': { c: '#7c3aed', bg: '#ede9fe', i: 'film' },
+  'Educación': { c: '#ea580c', bg: '#ffedd5', i: 'cap' }, 'Salud': { c: '#0891b2', bg: '#cffafe', i: 'heart' },
+  'Vivienda': { c: '#475569', bg: '#e2e8f0', i: 'home' }, 'Ingresos': { c: '#2563eb', bg: '#dbeafe', i: 'briefcase' },
+}
+const YEAR = new Date().getFullYear(), MON = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'], MONL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const CUR = new Date().getMonth()
+function seedTx() {
+  let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280
+  const D = (m, d) => YEAR + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0')
+  const tx = []
+  const add = (m, d, type, amount, category, description) => tx.push({ type, amount: +amount.toFixed(2), category, description, date: D(m, d) })
+  const shops = { 'Alimentación': ['Plaza Vea — Surco', 'Tottus La Molina', 'Mercado de Surquillo', 'Wong Benavides', 'Rappi — almuerzo'], 'Transporte': ['Recarga Metropolitano', 'Uber — oficina', 'Grifo Primax', 'Cabify — aeropuerto'], 'Servicios': ['Luz del Sur', 'Sedapal', 'Movistar Fibra', 'Claro postpago'], 'Ocio y salidas': ['Cineplanet', 'Netflix', 'Spotify Familiar', 'Cena en Barranco'], 'Educación': ['Curso Platzi', 'Libros Crisol', 'Udemy — Spring Boot'], 'Salud': ['Farmacia Inkafarma', 'Consulta Clínica Delgado', 'Gimnasio Smart Fit'] }
+  for (let m = 0; m <= CUR; m++) {
+    const last = m === CUR ? Math.min(20, new Date().getDate()) : 28
+    add(m, 1, 'INCOME', 4200, 'Ingresos', 'Sueldo — Financorp S.A.')
+    if (m !== CUR) add(m, 15, 'INCOME', 150 + Math.round(rnd() * 9) * 50 + m * 25, 'Ingresos', 'Pago proyecto freelance')
+    add(m, 2, 'EXPENSE', 833.4, 'Vivienda', 'Alquiler departamento')
+    if (m === CUR) continue
+    for (const [cat, base] of [['Alimentación', 760], ['Transporte', 280], ['Servicios', 410], ['Ocio y salidas', 230], ['Educación', 220], ['Salud', 140]]) {
+      const n = 2 + Math.floor(rnd() * 2), total = base * (0.75 + rnd() * 0.55) + m * 9
+      for (let k = 0; k < n; k++) add(m, 3 + Math.floor(rnd() * (last - 3)), 'EXPENSE', total / n, cat, shops[cat][Math.floor(rnd() * shops[cat].length)])
+    }
+  }
+  // Mes actual (coincide con la vista del portafolio)
+  const c = CUR, day = (d) => Math.min(d, Math.max(1, new Date().getDate()))
+  ;[[3, 'Servicios', 'Luz del Sur', 168.6], [4, 'Servicios', 'Movistar Fibra', 129.9], [5, 'Alimentación', 'Tottus La Molina', 254.2], [5, 'Transporte', 'Recarga Metropolitano', 60], [6, 'Educación', 'Udemy — Spring Boot', 380],
+    [7, 'Ocio y salidas', 'Cineplanet', 86], [8, 'Salud', 'Farmacia Inkafarma', 120], [9, 'Alimentación', 'Mercado de Surquillo', 198.4], [10, 'Transporte', 'Grifo Primax', 152], [11, 'Servicios', 'Sedapal', 156.5],
+    [12, 'Ocio y salidas', 'Spotify Familiar', 26.9], [12, 'Alimentación', 'Rappi — almuerzo', 225.1], [14, 'Alimentación', 'Plaza Vea — Surco', 186.3], [16, 'Transporte', 'Uber — oficina', 100], [18, 'Ocio y salidas', 'Cena en Barranco', 135.1]]
+    .forEach(([d, cat, desc, a]) => add(c, day(d), 'EXPENSE', a, cat, desc))
+  add(c, day(13), 'INCOME', 650, 'Ingresos', 'Pago proyecto freelance')
+  return tx.map((t, i) => ({ id: i + 1, userId: 1, ...t, createdAt: t.date + 'T10:00:00' }))
+}
 const now = () => new Date().toISOString().slice(0, 19)
 const ok = (data, message = null) => ({ success: true, message, data, timestamp: now() })
 const fail = (status, message, data = null) => { const e = new Error(message); e.status = status; e.body = { success: false, message, data, timestamp: now() }; return e }
-function d(daysAgo) { const t = new Date(); t.setDate(t.getDate() - daysAgo); return t.toISOString().slice(0, 10) }
-const TX = [
-  ['INCOME', 4200, 'Salario', 'Sueldo mensual', 25], ['EXPENSE', 1200, 'Vivienda', 'Alquiler departamento', 24], ['EXPENSE', 186.4, 'Servicios', 'Luz, agua e internet', 22],
-  ['EXPENSE', 342.9, 'Alimentación', 'Compras del supermercado', 20], ['EXPENSE', 89.5, 'Transporte', 'Recarga tarjeta y taxis', 18], ['INCOME', 650, 'Freelance', 'Landing page para cliente', 15],
-  ['EXPENSE', 129.9, 'Entretenimiento', 'Cine y streaming', 12], ['EXPENSE', 210, 'Salud', 'Consulta médica', 9], ['EXPENSE', 78.3, 'Alimentación', 'Delivery fin de semana', 6],
-  ['EXPENSE', 500, 'Ahorro', 'Transferencia a cuenta de ahorro', 4], ['EXPENSE', 64, 'Transporte', 'Gasolina', 2], ['INCOME', 120, 'Otros', 'Venta de libro usado', 1],
-]
-MockAPI({
-  key: 'finantrack-v1',
-  secured: (p) => !p.startsWith('/api/auth/') && p !== '/error',
-  unauthorizedBody: () => ({ success: false, message: 'Full authentication is required to access this resource', data: null, timestamp: now() }),
-  seed: () => ({
-    users: [{ id: 1, name: 'Camila Torres', email: 'camila@finantrack.dev', password: 'Demo2024!' }],
-    tx: TX.map(([type, amount, category, description, ago], i) => ({ id: i + 1, userId: 1, type, amount, category, description, date: d(ago), createdAt: d(ago) + 'T10:00:00' })),
-    seq: { u: 1, t: TX.length },
-  }),
-  routes: [
-    ['POST', '/api/auth/register', ({ body, db, token }) => {
-      const errs = {}
-      if (!body?.name || body.name.length < 2) errs.name = 'Name must be between 2 and 100 characters'
-      if (!body?.email || !/^\S+@\S+\.\S+$/.test(body.email)) errs.email = 'Email must be valid'
-      if (!body?.password || body.password.length < 6) errs.password = 'Password must be at least 6 characters'
-      if (Object.keys(errs).length) throw fail(400, 'Validation failed', errs)
-      if (db.users.some((u) => u.email === body.email)) throw fail(409, 'Email already registered: ' + body.email)
-      const u = { id: ++db.seq.u, name: body.name, email: body.email, password: body.password }; db.users.push(u)
-      return [201, ok({ token: token({ sub: u.email, uid: u.id }), type: 'Bearer', id: u.id, name: u.name, email: u.email }, 'User registered successfully')]
-    }, { auth: false }],
-    ['POST', '/api/auth/login', ({ body, db, token }) => {
-      const u = db.users.find((x) => x.email === body?.email && x.password === body?.password)
-      if (!u) throw fail(401, 'Invalid email or password')
-      return [200, ok({ token: token({ sub: u.email, uid: u.id }), type: 'Bearer', id: u.id, name: u.name, email: u.email }, 'Login successful')]
-    }, { auth: false }],
-    ['GET', '/api/auth/ping', () => [200, 'OK'], { auth: false }],
-    ['GET', '/api/transactions', ({ db, user }) => [200, ok(db.tx.filter((t) => t.userId === user.uid).sort((a, b) => b.date.localeCompare(a.date)).map(out))]],
-    ['POST', '/api/transactions', ({ db, user, body }) => { valid(body); const t = { id: ++db.seq.t, userId: user.uid, ...pick(body), createdAt: now() }; db.tx.push(t); return [201, ok(out(t), 'Transaction created')] }],
-    ['PUT', '/api/transactions/{id}', ({ db, user, body, params }) => { const t = own(db, user, params.id); valid(body); Object.assign(t, pick(body)); return [200, ok(out(t), 'Transaction updated')] }],
-    ['DELETE', '/api/transactions/{id}', ({ db, user, params }) => { own(db, user, params.id); db.tx = db.tx.filter((x) => x.id != params.id); return [200, ok(null, 'Transaction deleted')] }],
-    ['GET', '/api/dashboard/api/summary', ({ db, user }) => {
-      const mine = db.tx.filter((t) => t.userId === user.uid), sum = (k) => +mine.filter((t) => t.type === k).reduce((a, t) => a + +t.amount, 0).toFixed(2)
-      const inc = sum('INCOME'), exp = sum('EXPENSE'); return [200, ok({ totalBalance: +(inc - exp).toFixed(2), totalIncome: inc, totalExpense: exp })]
-    }],
-    ['GET', '/api/dashboard/api/charts', ({ db, user }) => {
-      const m = {}; db.tx.filter((t) => t.userId === user.uid && t.type === 'EXPENSE').forEach((t) => { m[t.category] = +((m[t.category] || 0) + +t.amount).toFixed(2) }); return [200, ok({ expensesByCategory: m })]
-    }],
-  ],
-})
-function pick(b) { return { type: b.type, amount: +(+b.amount).toFixed(2), category: b.category, description: b.description ?? null, date: b.date } }
+const pick = (b) => ({ type: b.type, amount: +(+b.amount).toFixed(2), category: b.category, description: b.description || null, date: b.date })
 function valid(b) {
   const e = {}
-  if (!['INCOME', 'EXPENSE'].includes(b?.type)) e.type = 'Transaction type is required'
-  if (!(+b?.amount >= 0.01)) e.amount = 'Amount must be greater than 0'
-  if (!b?.category) e.category = 'Category is required'
-  if (!b?.date) e.date = 'Date is required'
+  if (!['INCOME', 'EXPENSE'].includes(b?.type)) e.type = 'El tipo es obligatorio'
+  if (!(+b?.amount >= 0.01)) e.amount = 'El monto debe ser mayor a 0'
+  if (!b?.category) e.category = 'La categoría es obligatoria'
+  if (!b?.date) e.date = 'La fecha es obligatoria'
   if (Object.keys(e).length) throw fail(400, 'Validation failed', e)
 }
-function own(db, user, id) { const t = db.tx.find((x) => x.id == id); if (!t) throw fail(404, 'Transaction not found with id: ' + id); if (t.userId !== user.uid) throw fail(403, 'You do not have permission to modify this transaction'); return t }
-function out(t) { return { id: t.id, type: t.type, amount: t.amount, category: t.category, description: t.description, date: t.date, createdAt: t.createdAt } }
+const own = (db, user, id) => { const t = db.tx.find((x) => x.id == id); if (!t) throw fail(404, 'Transaction not found with id: ' + id); if (t.userId !== user.uid) throw fail(403, 'Not your transaction'); return t }
+// Saldo inicial calculado para que el saldo total del ejemplo sea S/ 12,480.50
+const openingFix = (db) => { const net = db.tx.reduce((a, t) => a + (t.type === 'INCOME' ? t.amount : -t.amount), 0); db.opening = +(12480.5 - net).toFixed(2); return db }
+MockAPI({
+  key: 'finly-ui-v1',
+  secured: (p) => !p.startsWith('/api/auth/'),
+  seed: () => openingFix({
+    users: [{ id: 1, name: 'Alexis Ramos', email: 'alexis@finly.pe', password: 'Demo2024!' }], tx: seedTx(),
+    budgets: [['Alimentación', 1200], ['Transporte', 650], ['Servicios', 500], ['Ocio y salidas', 400], ['Educación', 450], ['Salud', 300], ['Vivienda', 900]].map(([category, limit], i) => ({ id: i + 1, category, limit })),
+    goals: [{ id: 1, name: 'Laptop nueva', target: 5000, saved: 3400, due: YEAR + 1 + '-02-28', icon: 'laptop' }, { id: 2, name: 'Viaje a Cusco', target: 3200, saved: 1150, due: YEAR + 1 + '-07-15', icon: 'target' }, { id: 3, name: 'Fondo de emergencia', target: 12000, saved: 7800, due: YEAR + 1 + '-12-31', icon: 'piggy' }],
+    seq: { t: 999, b: 7, g: 3 },
+  }),
+  routes: [
+    ['POST', '/api/auth/login', ({ body, db, token }) => { const u = db.users.find((x) => x.email === body?.email && x.password === body?.password); if (!u) throw fail(401, 'Invalid email or password'); return [200, ok({ token: token({ sub: u.email, uid: u.id }), type: 'Bearer', id: u.id, name: u.name, email: u.email }, 'Login successful')] }, { auth: false }],
+    ['GET', '/api/transactions', ({ db, user }) => [200, ok(db.tx.filter((t) => t.userId === user.uid).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id))]],
+    ['POST', '/api/transactions', ({ db, user, body }) => { valid(body); const t = { id: ++db.seq.t, userId: user.uid, ...pick(body), createdAt: now() }; db.tx.push(t); return [201, ok(t, 'Transaction created')] }],
+    ['PUT', '/api/transactions/{id}', ({ db, user, body, params }) => { const t = own(db, user, params.id); valid(body); Object.assign(t, pick(body)); return [200, ok(t, 'Transaction updated')] }],
+    ['DELETE', '/api/transactions/{id}', ({ db, user, params }) => { own(db, user, params.id); db.tx = db.tx.filter((x) => x.id != params.id); return [200, ok(null, 'Transaction deleted')] }],
+    ['GET', '/api/dashboard/api/summary', ({ db, user }) => { const mine = db.tx.filter((t) => t.userId === user.uid), sum = (k) => +mine.filter((t) => t.type === k).reduce((a, t) => a + t.amount, 0).toFixed(2); const inc = sum('INCOME'), exp = sum('EXPENSE'); return [200, ok({ totalBalance: +(db.opening + inc - exp).toFixed(2), totalIncome: inc, totalExpense: exp })] }],
+    ['GET', '/api/dashboard/api/charts', ({ db, user, query }) => { const m = {}; db.tx.filter((t) => t.userId === user.uid && t.type === 'EXPENSE' && (!query.month || t.date.startsWith(query.month))).forEach((t) => { m[t.category] = +((m[t.category] || 0) + t.amount).toFixed(2) }); return [200, ok({ expensesByCategory: m })] }],
+    ['GET', '/api/budgets', ({ db }) => [200, ok(db.budgets)]],
+    ['PUT', '/api/budgets/{id}', ({ db, params, body }) => { const b = db.budgets.find((x) => x.id == params.id); if (!b) throw fail(404, 'Budget not found'); if (!(+body.limit > 0)) throw fail(400, 'El límite debe ser mayor a 0'); b.limit = +body.limit; return [200, ok(b, 'Budget updated')] }],
+    ['GET', '/api/goals', ({ db }) => [200, ok(db.goals)]],
+    ['POST', '/api/goals', ({ db, body }) => { if (!body?.name || !(+body.target > 0)) throw fail(400, 'Nombre y monto objetivo son obligatorios'); const g = { id: ++db.seq.g, name: body.name, target: +body.target, saved: +body.saved || 0, due: body.due || null, icon: 'target' }; db.goals.push(g); return [201, ok(g, 'Goal created')] }],
+    ['POST', '/api/goals/{id}/contribute', ({ db, params, body }) => { const g = db.goals.find((x) => x.id == params.id); if (!g) throw fail(404, 'Goal not found'); if (!(+body.amount > 0)) throw fail(400, 'El aporte debe ser mayor a 0'); g.saved = +(g.saved + +body.amount).toFixed(2); return [200, ok(g, 'Contribution added')] }],
+  ],
+})
 
-const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
-const R = (n) => ({ $ref: '#/components/schemas/' + n })
-const wrap = (schema) => ({ type: 'object', properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: schema, timestamp: { type: 'string', format: 'date-time' } } })
-const res = (code, desc, schema) => ({ [code]: { description: desc, content: { 'application/json': { schema: wrap(schema) } } } })
-const body = (n, example) => ({ required: true, content: { 'application/json': { schema: R(n), example } } })
-const sec = [{ bearerAuth: [] }]
-const txEx = { type: 'EXPENSE', amount: 45.9, category: 'Alimentación', description: 'Almuerzo con el equipo', date: new Date().toISOString().slice(0, 10) }
-startDemo({
-  openapi: '3.0.1',
-  info: { title: 'FinanTrack API', version: '1.0', description: 'API REST de finanzas personales con Spring Boot 3, Spring Security y JWT. Cada usuario solo ve sus propias transacciones.\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba y luego *Execute* en cualquier endpoint. También puedes registrarte en `POST /api/auth/register` o iniciar sesión en `POST /api/auth/login` y pegar el token en **Authorize**.' },
-  servers: [{ url: 'http://localhost:8080', description: 'Servidor local' }],
-  tags: [{ name: 'auth-controller' }, { name: 'transaction-controller' }, { name: 'dashboard-controller' }],
-  paths: {
-    '/api/auth/register': { post: { tags: ['auth-controller'], operationId: 'register', requestBody: body('RegisterRequest', { name: 'Tu nombre', email: 'tu.correo@ejemplo.com', password: 'secreto123' }), responses: { ...res(201, 'Created', R('AuthResponse')), ...res(409, 'Email ya registrado', { type: 'object' }) } } },
-    '/api/auth/login': { post: { tags: ['auth-controller'], operationId: 'login', requestBody: body('LoginRequest', { email: '', password: '' }), responses: { ...res(200, 'OK', R('AuthResponse')), ...res(401, 'Invalid email or password', { type: 'object' }) } } },
-    '/api/auth/ping': { get: { tags: ['auth-controller'], operationId: 'ping', responses: { 200: { description: 'OK', content: { 'text/plain': { schema: { type: 'string' } } } } } } },
-    '/api/transactions': {
-      get: { tags: ['transaction-controller'], operationId: 'getAll', security: sec, responses: res(200, 'OK', { type: 'array', items: R('TransactionResponse') }) },
-      post: { tags: ['transaction-controller'], operationId: 'create', security: sec, requestBody: body('TransactionRequest', txEx), responses: res(201, 'Created', R('TransactionResponse')) },
-    },
-    '/api/transactions/{id}': {
-      put: { tags: ['transaction-controller'], operationId: 'update', security: sec, parameters: [id], requestBody: body('TransactionRequest', { ...txEx, amount: 52.5 }), responses: { ...res(200, 'OK', R('TransactionResponse')), ...res(403, 'No es el dueño', { type: 'object' }) } },
-      delete: { tags: ['transaction-controller'], operationId: 'delete', security: sec, parameters: [id], responses: res(200, 'OK', { type: 'object', nullable: true }) },
-    },
-    '/api/dashboard/api/summary': { get: { tags: ['dashboard-controller'], operationId: 'getSummary', security: sec, responses: res(200, 'OK', R('SummaryResponse')) } },
-    '/api/dashboard/api/charts': { get: { tags: ['dashboard-controller'], operationId: 'getCharts', security: sec, responses: res(200, 'OK', R('ChartResponse')) } },
+// ---------- Frontend ----------
+const S = { tx: [], budgets: [], goals: [], summary: null, view: 'resumen', range: 12, q: '', filter: { type: '', cat: '', month: '' } }
+const NAV = [
+  ['resumen', 'grid', 'Resumen'], ['movimientos', 'swap', 'Movimientos', true], ['presupuestos', 'pie', 'Presupuestos'], ['metas', 'target', 'Metas de ahorro'], ['cuentas', 'card', 'Cuentas y tarjetas'], ['recurrentes', 'repeat', 'Pagos recurrentes'],
+  'ANÁLISIS', ['categorias', 'tag', 'Categorías'], ['reportes', 'bars', 'Reportes'], ['calendario', 'cal', 'Calendario'], 'CUENTA', ['config', 'gear', 'Configuración'],
+]
+const TITLES = { resumen: 'Resumen financiero', movimientos: 'Movimientos', presupuestos: 'Presupuestos', metas: 'Metas de ahorro', cuentas: 'Cuentas y tarjetas', recurrentes: 'Pagos recurrentes', categorias: 'Categorías', reportes: 'Reportes', calendario: 'Calendario', config: 'Configuración' }
+const cm = () => YEAR + '-' + String(CUR + 1).padStart(2, '0')
+const inMonth = (t, ym) => t.date.startsWith(ym)
+const monthKey = (m) => YEAR + '-' + String(m + 1).padStart(2, '0')
+const sumBy = (arr, type) => arr.filter((t) => t.type === type).reduce((a, t) => a + t.amount, 0)
+const catOf = (t) => (t.type === 'INCOME' ? 'Ingresos' : t.category)
+const C = (name) => CATS[name] || { c: '#64748b', bg: '#f1f5f9', i: 'tag' }
+const fdate = (d) => { const [, m, dd] = d.split('-'); return +dd + ' ' + MON[+m - 1].toLowerCase() }
+
+async function load() {
+  const [tx, bud, goals, sum] = await Promise.all([api('GET', '/api/transactions'), api('GET', '/api/budgets'), api('GET', '/api/goals'), api('GET', '/api/dashboard/api/summary')])
+  S.tx = tx.data; S.budgets = bud.data; S.goals = goals.data; S.summary = sum.data
+}
+function renderNav() {
+  const cnt = S.tx.filter((t) => inMonth(t, cm())).length
+  document.getElementById('nav').innerHTML = NAV.map((n) => typeof n === 'string' ? '<div class="nav-t">' + n + '</div>' : '<a data-v="' + n[0] + '" class="' + (S.view === n[0] ? 'on' : '') + '">' + ICON(n[1], 18) + n[2] + (n[3] ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>').join('')
+}
+document.getElementById('nav').onclick = (e) => { const a = e.target.closest('a[data-v]'); if (a) go(a.dataset.v) }
+function go(v) { S.view = v; location.hash = v; render() }
+function render() {
+  renderNav()
+  document.getElementById('title').textContent = TITLES[S.view]
+  document.getElementById('subtitle').textContent = MONL[CUR][0].toUpperCase() + MONL[CUR].slice(1) + ' ' + YEAR + ' · actualizado hace un momento'
+  const v = document.getElementById('view')
+  v.className = 'wrap view'; void v.offsetWidth
+  v.innerHTML = (VIEWS[S.view] || VIEWS.resumen)()
+  AFTER[S.view] && AFTER[S.view]()
+}
+
+// KPIs del mes y variación contra el mes anterior
+function kpis() {
+  const cur = S.tx.filter((t) => inMonth(t, cm())), prev = S.tx.filter((t) => inMonth(t, monthKey(CUR - 1)))
+  const ic = sumBy(cur, 'INCOME'), ec = sumBy(cur, 'EXPENSE'), ip = sumBy(prev, 'INCOME'), ep = sumBy(prev, 'EXPENSE')
+  const pct = (a, b) => (b ? ((a - b) / b) * 100 : 0)
+  const balPrev = S.summary.totalBalance - (ic - ec)
+  return [
+    ['wallet', '#dcfce7', '#059669', S.summary.totalBalance, 'Saldo total', pct(S.summary.totalBalance, balPrev)],
+    ['arrowDL', '#dbeafe', '#2563eb', ic, 'Ingresos del mes', pct(ic, ip)],
+    ['arrowUR', '#ffedd5', '#ea580c', ec, 'Gastos del mes', pct(ec, ep), true],
+    ['piggy', '#f3e8ff', '#9333ea', ic - ec, 'Ahorro del mes', pct(ic - ec, ip - ep)],
+  ].map(([i, bg, c, v, l, p, inv]) => '<div class="card kpi"><div class="t"><span class="ib" style="background:' + bg + ';color:' + c + '">' + ICON(i, 18) + '</span><span class="pill ' + ((p >= 0) !== !!inv ? 'up' : 'dn') + '">' + (p >= 0 ? '+' : '') + p.toFixed(1) + '%</span></div><div class="v">' + soles(v) + '</div><div class="l">' + l + '</div></div>').join('')
+}
+function budgetRows(limit, edit) {
+  const spent = {}; S.tx.filter((t) => t.type === 'EXPENSE' && inMonth(t, cm())).forEach((t) => { spent[t.category] = (spent[t.category] || 0) + t.amount })
+  return S.budgets.slice(0, limit).map((b) => { const s = spent[b.category] || 0, p = Math.min(100, (s / b.limit) * 100), c = C(b.category); return '<div class="row"' + (edit ? ' style="grid-template-columns:30px 1fr auto"' : '') + '><span class="bi" style="background:' + c.bg + ';color:' + c.c + '">' + ICON(c.i, 16) + '</span><div><div class="top2">' + b.category + '<span>' + soles(s, 0) + ' / ' + b.limit.toLocaleString('es-PE') + (edit ? ' · ' + (s > b.limit ? '<b style="color:#dc2626">excedido</b>' : 'quedan ' + soles(b.limit - s, 0)) : '') + '</span></div><div class="bar"><i style="width:' + p + '%;background:' + (s > b.limit ? '#dc2626' : c.c) + '"></i></div></div>' + (edit ? '<button class="btn out sm" data-bud="' + b.id + '">' + ICON('pencil', 14) + 'Límite</button>' : '') + '</div>' }).join('')
+}
+function txRows(list, actions) {
+  if (!list.length) return '<tr><td colspan="6" class="empty">No hay movimientos que coincidan.</td></tr>'
+  return list.map((t) => { const c = C(catOf(t)); return '<tr><td><div class="desc"><span class="bi" style="background:' + c.bg + ';color:' + c.c + '">' + ICON(c.i, 15) + '</span>' + esc(t.description || t.category) + '</div></td><td><span class="chip" style="background:' + c.bg + ';color:' + c.c + '">' + esc(catOf(t)) + '</span></td><td class="mini">' + fdate(t.date) + '</td><td class="amt ' + (t.type === 'INCOME' ? 'in' : '') + '">' + (t.type === 'INCOME' ? '+' : '−') + soles(t.amount) + '</td>' + (actions ? '<td class="acts"><button data-ed="' + t.id + '" title="Editar">' + ICON('pencil', 15) + '</button><button data-del="' + t.id + '" title="Eliminar">' + ICON('trash', 15) + '</button></td>' : '') + '</tr>' }).join('')
+}
+function goalRing(g, size = 128) {
+  const p = Math.min(1, g.saved / g.target), r = size / 2 - 10, L = 2 * Math.PI * r
+  return '<div class="ring" style="width:' + size + 'px;height:' + size + 'px"><svg width="' + size + '" height="' + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#e8ecf1" stroke-width="12"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#059669" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + L * p + ' ' + L + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg><div class="c"><b>' + Math.round(p * 100) + '%</b><small>completado</small></div></div>'
+}
+const monthsLeft = (due) => { if (!due) return '—'; const d = new Date(due), n = new Date(); return Math.max(0, (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth()) }
+function filtered() {
+  const q = S.q.toLowerCase(), f = S.filter
+  return S.tx.filter((t) => (!q || (t.description || '').toLowerCase().includes(q) || catOf(t).toLowerCase().includes(q)) && (!f.type || t.type === f.type) && (!f.cat || catOf(t) === f.cat) && (!f.month || inMonth(t, f.month)))
+}
+
+const VIEWS = {
+  resumen: () => {
+    const g = S.goals[0]
+    const bt = S.budgets.reduce((a, b) => a + b.limit, 0), bs = S.tx.filter((t) => t.type === 'EXPENSE' && inMonth(t, cm())).reduce((a, t) => a + t.amount, 0)
+    return '<div class="kpis">' + kpis() + '</div>' +
+      '<div class="g2"><div class="card" style="position:relative"><div class="card-h"><div><h3>Ingresos vs. gastos</h3><div class="h-sub">Últimos ' + S.range + ' meses</div></div><div class="r"><div class="leg"><span><i style="background:#059669"></i>Ingresos</span><span><i style="background:#f97316"></i>Gastos</span></div><div class="seg" id="range"><button data-r="6" class="' + (S.range === 6 ? 'on' : '') + '">6M</button><button data-r="12" class="' + (S.range === 12 ? 'on' : '') + '">12M</button><button data-r="0" class="' + (S.range === 0 ? 'on' : '') + '">Año</button></div></div></div><svg id="chart"></svg><div class="chart-tip" id="tip"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Presupuesto de ' + MONL[CUR] + '</h3><div class="h-sub">' + soles(bs, 0) + ' de ' + soles(bt, 0) + '</div></div><div class="r"><button class="btn out sm" data-go="presupuestos">Editar</button></div></div><div class="bud">' + budgetRows(6) + '</div></div></div>' +
+      '<div class="g2"><div class="card"><div class="card-h"><div><h3>Movimientos recientes</h3></div><div class="r"><button class="btn out sm" data-go="movimientos">' + ICON('filter', 14) + 'Filtrar</button><button class="btn out sm" data-go="movimientos">Ver todos</button></div></div><table><thead><tr><th>Descripción</th><th>Categoría</th><th>Fecha</th><th style="text-align:right">Monto</th></tr></thead><tbody>' + txRows(S.tx.slice(0, 6)) + '</tbody></table></div>' +
+      (g ? '<div class="card"><div class="card-h"><div><h3>Meta: ' + esc(g.name) + '</h3></div><div class="r"><span class="st">En curso</span></div></div><div class="goal">' + goalRing(g) + '<div><div class="g-l">Ahorrado</div><div class="g-v">' + soles(g.saved, 0) + '</div><div class="g-l">de ' + soles(g.target, 0) + ' · faltan ' + monthsLeft(g.due) + ' meses</div><button class="btn pri sm" style="margin-top:14px" data-contrib="' + g.id + '">' + ICON('plus', 14) + 'Aportar</button></div></div></div>' : '') + '</div>'
   },
-  components: {
-    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
-    schemas: {
-      RegisterRequest: { type: 'object', required: ['name', 'email', 'password'], properties: { name: { type: 'string', minLength: 2, maxLength: 100 }, email: { type: 'string', format: 'email' }, password: { type: 'string', minLength: 6 } } },
-      LoginRequest: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', format: 'email' }, password: { type: 'string' } } },
-      AuthResponse: { type: 'object', properties: { token: { type: 'string' }, type: { type: 'string', example: 'Bearer' }, id: { type: 'integer', format: 'int64' }, name: { type: 'string' }, email: { type: 'string' } } },
-      TransactionRequest: { type: 'object', required: ['type', 'amount', 'category', 'date'], properties: { type: { type: 'string', enum: ['INCOME', 'EXPENSE'] }, amount: { type: 'number', minimum: 0.01 }, category: { type: 'string', maxLength: 100 }, description: { type: 'string', maxLength: 255 }, date: { type: 'string', format: 'date' } } },
-      TransactionResponse: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, type: { type: 'string', enum: ['INCOME', 'EXPENSE'] }, amount: { type: 'number' }, category: { type: 'string' }, description: { type: 'string' }, date: { type: 'string', format: 'date' }, createdAt: { type: 'string', format: 'date-time' } } },
-      SummaryResponse: { type: 'object', properties: { totalBalance: { type: 'number' }, totalIncome: { type: 'number' }, totalExpense: { type: 'number' } } },
-      ChartResponse: { type: 'object', properties: { expensesByCategory: { type: 'object', additionalProperties: { type: 'number' } } } },
-    },
+  movimientos: () => {
+    const list = filtered(), months = [...new Set(S.tx.map((t) => t.date.slice(0, 7)))]
+    const inc = sumBy(list, 'INCOME'), exp = sumBy(list, 'EXPENSE')
+    return '<div class="card"><div class="card-h"><div><h3>Todos los movimientos</h3><div class="h-sub">' + list.length + ' movimientos · ingresos ' + soles(inc) + ' · gastos ' + soles(exp) + '</div></div><div class="r filters"><select id="fType"><option value="">Todos los tipos</option><option value="INCOME"' + (S.filter.type === 'INCOME' ? ' selected' : '') + '>Ingresos</option><option value="EXPENSE"' + (S.filter.type === 'EXPENSE' ? ' selected' : '') + '>Gastos</option></select><select id="fCat"><option value="">Todas las categorías</option>' + Object.keys(CATS).map((c) => '<option' + (S.filter.cat === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select><select id="fMonth"><option value="">Todos los meses</option>' + months.map((m) => '<option value="' + m + '"' + (S.filter.month === m ? ' selected' : '') + '>' + MONL[+m.slice(5) - 1] + ' ' + m.slice(0, 4) + '</option>').join('') + '</select></div></div><table><thead><tr><th>Descripción</th><th>Categoría</th><th>Fecha</th><th style="text-align:right">Monto</th><th></th></tr></thead><tbody>' + txRows(list.slice(0, 120), true) + '</tbody></table></div>'
   },
-}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> o inicia sesión en <code>POST /api/auth/login</code> y pega el token en <b>Authorize</b>.', bearerLogin('/api/auth/login', { email: 'camila@finantrack.dev', password: 'Demo2024!' }, (r) => r.data.token))
-</script></body></html>
+  presupuestos: () => '<div class="card"><div class="card-h"><div><h3>Presupuestos de ' + MONL[CUR] + '</h3><div class="h-sub">Haz clic en un límite para cambiarlo</div></div></div><div class="bud" style="gap:20px">' + budgetRows(99, true) + '</div></div>',
+  metas: () => '<div class="card-h" style="margin:0"><div><h3 style="margin:0">Tus metas</h3></div><div class="r"><button class="btn pri" id="newGoal">' + ICON('plus', 16) + 'Nueva meta</button></div></div><div class="grid3">' + S.goals.map((g) => '<div class="card"><div class="card-h"><div><h3>' + esc(g.name) + '</h3><div class="h-sub">Objetivo ' + soles(g.target, 0) + '</div></div><div class="r"><span class="st"' + (g.saved >= g.target ? '>Lograda' : '>En curso') + '</span></div></div><div class="goal">' + goalRing(g, 110) + '<div><div class="g-l">Ahorrado</div><div class="g-v">' + soles(g.saved, 0) + '</div><div class="g-l">faltan ' + soles(Math.max(0, g.target - g.saved), 0) + '</div><button class="btn out sm" style="margin-top:12px" data-contrib="' + g.id + '">' + ICON('plus', 14) + 'Aportar</button></div></div></div>').join('') + '</div>',
+  cuentas: () => '<div class="grid3">' + [['BCP · Cuenta sueldo', '•••• 4821', 'linear-gradient(135deg,#0f3b8c,#1d4ed8)', S.summary.totalBalance * 0.62], ['Interbank · Ahorros', '•••• 1190', 'linear-gradient(135deg,#047857,#10b981)', S.summary.totalBalance * 0.38], ['Visa Signature', '•••• 7734', 'linear-gradient(135deg,#111827,#374151)', -1284.3]].map(([n, num, bg, v]) => '<div class="cardx" style="background:' + bg + '"><div style="display:flex;justify-content:space-between"><b>' + n + '</b>' + ICON('card', 22) + '</div><div><div style="opacity:.75;font-size:12px">' + (v < 0 ? 'Deuda actual' : 'Saldo disponible') + '</div><div style="font-size:24px;font-weight:700">' + soles(Math.abs(v)) + '</div><div style="opacity:.8;letter-spacing:.15em;margin-top:6px">' + num + '</div></div></div>').join('') + '</div>',
+  recurrentes: () => { const rec = [['Alquiler departamento', 'Vivienda', 833.4, 2], ['Movistar Fibra', 'Servicios', 129.9, 4], ['Spotify Familiar', 'Ocio y salidas', 26.9, 12], ['Gimnasio Smart Fit', 'Salud', 119, 15], ['Netflix', 'Ocio y salidas', 44.9, 22]]; return '<div class="card"><div class="card-h"><div><h3>Pagos recurrentes</h3><div class="h-sub">' + soles(rec.reduce((a, r) => a + r[2], 0)) + ' al mes</div></div></div><table><thead><tr><th>Servicio</th><th>Categoría</th><th>Día de cobro</th><th style="text-align:right">Monto</th></tr></thead><tbody>' + rec.map(([d, c, a, day]) => '<tr><td><div class="desc"><span class="bi" style="background:' + C(c).bg + ';color:' + C(c).c + '">' + ICON(C(c).i, 15) + '</span>' + d + '</div></td><td><span class="chip" style="background:' + C(c).bg + ';color:' + C(c).c + '">' + c + '</span></td><td class="mini">Cada ' + day + ' del mes</td><td class="amt">' + soles(a) + '</td></tr>').join('') + '</tbody></table></div>' },
+  categorias: () => '<div class="g2"><div class="card"><div class="card-h"><div><h3>Gastos por categoría</h3><div class="h-sub">' + MONL[CUR] + ' · GET /api/dashboard/api/charts</div></div></div><div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap"><svg id="donut" width="210" height="210"></svg><div class="donut-l" id="donutL" style="flex:1;min-width:220px"></div></div></div><div class="card"><div class="card-h"><div><h3>Todo el año</h3></div></div><div class="donut-l" id="yearL"></div></div></div>',
+  reportes: () => '<div class="card"><div class="card-h"><div><h3>Reporte mensual ' + YEAR + '</h3><div class="h-sub">Ingresos, gastos y ahorro por mes</div></div></div><table><thead><tr><th>Mes</th><th style="text-align:right">Ingresos</th><th style="text-align:right">Gastos</th><th style="text-align:right">Ahorro</th><th>Tasa de ahorro</th></tr></thead><tbody>' + MON.slice(0, CUR + 1).map((m, i) => { const l = S.tx.filter((t) => inMonth(t, monthKey(i))), a = sumBy(l, 'INCOME'), b = sumBy(l, 'EXPENSE'), r = a ? (a - b) / a : 0; return '<tr><td><b>' + MONL[i][0].toUpperCase() + MONL[i].slice(1) + '</b></td><td class="amt in">' + soles(a) + '</td><td class="amt">' + soles(b) + '</td><td class="amt">' + soles(a - b) + '</td><td style="width:30%"><div class="bar"><i style="width:' + Math.max(0, r * 100) + '%;background:#059669"></i></div><span class="mini">' + (r * 100).toFixed(1) + '%</span></td></tr>' }).reverse().join('') + '</tbody></table></div>',
+  calendario: () => { const first = new Date(YEAR, CUR, 1), off = (first.getDay() + 6) % 7, days = new Date(YEAR, CUR + 1, 0).getDate(), today = new Date().getDate(); let h = ''; for (let i = 0; i < off; i++) h += '<div class="d o"></div>'; for (let d = 1; d <= days; d++) { const k = monthKey(CUR) + '-' + String(d).padStart(2, '0'), l = S.tx.filter((t) => t.date === k); h += '<div class="d' + (d === today ? ' t' : '') + '"><b>' + d + '</b>' + l.slice(0, 3).map((t) => '<em style="background:' + C(catOf(t)).bg + ';color:' + C(catOf(t)).c + '">' + (t.type === 'INCOME' ? '+' : '−') + Math.round(t.amount) + ' ' + esc(t.description) + '</em>').join('') + (l.length > 3 ? '<em>+' + (l.length - 3) + ' más</em>' : '') + '</div>' } return '<div class="card"><div class="card-h"><div><h3>' + MONL[CUR][0].toUpperCase() + MONL[CUR].slice(1) + ' ' + YEAR + '</h3></div></div><div class="calendar">' + ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => '<div class="mini" style="text-align:center;font-weight:700">' + d + '</div>').join('') + h + '</div></div>' },
+  config: () => '<div class="card" style="max-width:640px"><div class="card-h"><div><h3>Perfil</h3><div class="h-sub">Sesión iniciada con JWT · POST /api/auth/login</div></div></div><div style="display:flex;gap:14px;align-items:center"><span class="av" style="width:54px;height:54px;font-size:18px">AR</span><div><b>Alexis Ramos</b><div class="mini">alexis@finly.pe · Moneda: Soles (PEN)</div></div></div><div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn out" href="api.html" target="_blank">' + ICON('list', 16) + 'Ver endpoints de la API</a><button class="btn out" id="resetBtn">' + ICON('history', 16) + 'Reiniciar datos de ejemplo</button></div></div>',
+}
+
+const AFTER = {
+  resumen: () => drawChart(),
+  categorias: () => {
+    api('GET', '/api/dashboard/api/charts?month=' + cm()).then((r) => {
+      const m = r.data.expensesByCategory, tot = Object.values(m).reduce((a, b) => a + b, 0), el = document.getElementById('donut'); if (!el) return
+      let a = -Math.PI / 2, h = ''
+      Object.entries(m).sort((x, y) => y[1] - x[1]).forEach(([k, v]) => { const b = a + (v / tot) * Math.PI * 2, R = 95, r = 62, cx = 105, P = (ang, rr) => [cx + rr * Math.cos(ang), cx + rr * Math.sin(ang)], lg = b - a > Math.PI ? 1 : 0; const [x1, y1] = P(a, R), [x2, y2] = P(b, R), [x3, y3] = P(b, r), [x4, y4] = P(a, r); h += '<path d="M' + x1 + ' ' + y1 + 'A' + R + ' ' + R + ' 0 ' + lg + ' 1 ' + x2 + ' ' + y2 + 'L' + x3 + ' ' + y3 + 'A' + r + ' ' + r + ' 0 ' + lg + ' 0 ' + x4 + ' ' + y4 + 'Z" fill="' + C(k).c + '" stroke="#fff" stroke-width="2"/>'; a = b })
+      el.innerHTML = h + '<text x="105" y="100" text-anchor="middle" font-weight="700" font-size="17">' + soles(tot, 0) + '</text><text x="105" y="120" text-anchor="middle" fill="#64748b" font-size="11">gastado</text>'
+      document.getElementById('donutL').innerHTML = Object.entries(m).sort((x, y) => y[1] - x[1]).map(([k, v]) => '<div><i style="width:10px;height:10px;border-radius:3px;background:' + C(k).c + '"></i>' + k + '<b>' + soles(v) + '</b><span class="mini" style="width:44px;text-align:right">' + ((v / tot) * 100).toFixed(0) + '%</span></div>').join('')
+    })
+    api('GET', '/api/dashboard/api/charts').then((r) => { const m = r.data.expensesByCategory, max = Math.max(...Object.values(m)); const el = document.getElementById('yearL'); if (el) el.innerHTML = Object.entries(m).sort((x, y) => y[1] - x[1]).map(([k, v]) => '<div style="display:grid;grid-template-columns:120px 1fr 100px;gap:10px"><span>' + k + '</span><div class="bar" style="align-self:center"><i style="width:' + (v / max) * 100 + '%;background:' + C(k).c + '"></i></div><b style="text-align:right">' + soles(v, 0) + '</b></div>').join('') })
+  },
+}
+
+function drawChart() {
+  const svg = document.getElementById('chart'); if (!svg) return
+  const W = svg.clientWidth || 700, H = 230, pl = 44, pr = 10, pt = 10, pb = 26
+  const n = S.range === 6 ? 6 : 12, start = S.range === 0 ? 0 : CUR - n + 1
+  const ms = Array.from({ length: S.range === 0 ? CUR + 1 : n }, (_, i) => start + i)
+  const data = ms.map((m) => { const real = m < 0 ? m + 12 : m, key = m < 0 ? (YEAR - 1) + '-' + String(real + 1).padStart(2, '0') : monthKey(m), l = S.tx.filter((t) => inMonth(t, key)); return { m: MON[real], i: sumBy(l, 'INCOME'), e: sumBy(l, 'EXPENSE') } })
+  const max = Math.ceil(Math.max(...data.map((d) => Math.max(d.i, d.e)), 1000) / 1500) * 1500
+  const x = (i) => pl + (i * (W - pl - pr)) / Math.max(1, data.length - 1), y = (v) => pt + (H - pt - pb) * (1 - v / max)
+  const smooth = (pts) => pts.map((p, i) => (i ? 'C' + (pts[i - 1][0] + (p[0] - pts[i - 1][0]) / 2) + ' ' + pts[i - 1][1] + ' ' + (pts[i - 1][0] + (p[0] - pts[i - 1][0]) / 2) + ' ' + p[1] + ' ' + p[0] + ' ' + p[1] : 'M' + p[0] + ' ' + p[1])).join('')
+  const pi = data.map((d, i) => [x(i), y(d.i)]), pe = data.map((d, i) => [x(i), y(d.e)])
+  let h = '<defs><linearGradient id="gi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#059669" stop-opacity=".32"/><stop offset="1" stop-color="#059669" stop-opacity="0"/></linearGradient></defs>'
+  for (let k = 0; k <= 4; k++) { const v = (max / 4) * k; h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eef1f5"/><text x="' + (pl - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="10.5" fill="#94a3b8">S/' + (v / 1000).toFixed(1) + 'k</text>' }
+  data.forEach((d, i) => { h += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10.5" fill="#94a3b8">' + d.m + '</text>' })
+  h += '<path d="' + smooth(pi) + 'L' + x(data.length - 1) + ' ' + y(0) + 'L' + x(0) + ' ' + y(0) + 'Z" fill="url(#gi)"/><path d="' + smooth(pi) + '" fill="none" stroke="#059669" stroke-width="2.4"/><path d="' + smooth(pe) + '" fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="6 5"/>'
+  h += '<line id="hl" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#cbd5e1" stroke-dasharray="3 3" opacity="0"/><circle id="hc" r="5.5" fill="#fff" stroke="#059669" stroke-width="2.4" cx="' + pi[pi.length - 2]?.[0] + '" cy="' + pi[pi.length - 2]?.[1] + '"/>'
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = h
+  const tip = document.getElementById('tip')
+  svg.onmousemove = (e) => { const r = svg.getBoundingClientRect(), mx = ((e.clientX - r.left) / r.width) * W; let i = Math.round(((mx - pl) / (W - pl - pr)) * (data.length - 1)); i = Math.max(0, Math.min(data.length - 1, i)); const hc = svg.querySelector('#hc'), hl = svg.querySelector('#hl'); hc.setAttribute('cx', pi[i][0]); hc.setAttribute('cy', pi[i][1]); hl.setAttribute('x1', pi[i][0]); hl.setAttribute('x2', pi[i][0]); hl.setAttribute('opacity', 1); tip.style.opacity = 1; tip.style.left = (svg.offsetLeft + (pi[i][0] / W) * r.width) + 'px'; tip.style.top = (svg.offsetTop + (pi[i][1] / H) * r.height) + 'px'; tip.innerHTML = '<b>' + data[i].m + '</b> · <span style="color:#6ee7b7">' + soles(data[i].i, 0) + '</span> · <span style="color:#fdba74">' + soles(data[i].e, 0) + '</span>' }
+  svg.onmouseleave = () => { tip.style.opacity = 0; svg.querySelector('#hl').setAttribute('opacity', 0) }
+}
+
+// ---------- Acciones ----------
+async function refresh(msg) { await load(); render(); if (msg) toast(msg) }
+const txFields = (t = {}) => [
+  { k: 'type', label: 'Tipo', type: 'select', options: [['EXPENSE', 'Gasto'], ['INCOME', 'Ingreso']], value: t.type || 'EXPENSE', half: true },
+  { k: 'amount', label: 'Monto (S/)', type: 'number', step: '0.01', min: 0, value: t.amount ?? '', half: true, placeholder: '0.00' },
+  { k: 'description', label: 'Descripción', value: t.description || '', placeholder: 'Ej. Plaza Vea — Surco' },
+  { k: 'category', label: 'Categoría', type: 'select', options: Object.keys(CATS), value: t.category || 'Alimentación', half: true },
+  { k: 'date', label: 'Fecha', type: 'date', value: t.date || new Date().toISOString().slice(0, 10), half: true },
+]
+const txBody = (d) => ({ ...d, category: d.type === 'INCOME' ? 'Ingresos' : d.category === 'Ingresos' ? 'Alimentación' : d.category })
+document.getElementById('newTx').onclick = async () => { const r = await modal({ title: 'Nuevo movimiento', fields: txFields(), submit: 'Registrar', onSubmit: (d) => api('POST', '/api/transactions', txBody(d)) }); if (r) refresh('Movimiento registrado · POST /api/transactions') }
+document.getElementById('q').oninput = (e) => { S.q = e.target.value; if (S.view !== 'movimientos') go('movimientos'); else render(); const q = document.getElementById('q'); q.focus() }
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('q').focus() } })
+document.getElementById('bell').onclick = () => { const over = S.budgets.filter((b) => S.tx.filter((t) => t.type === 'EXPENSE' && inMonth(t, cm()) && t.category === b.category).reduce((a, t) => a + t.amount, 0) > b.limit * 0.85); toast(over.length ? 'Atención: ' + over.map((b) => b.category).join(', ') + ' cerca del límite' : 'Todo en orden con tus presupuestos') }
+document.getElementById('view').addEventListener('click', async (e) => {
+  const t = e.target.closest('button,[data-go]'); if (!t) return
+  if (t.dataset.go) return go(t.dataset.go)
+  if (t.dataset.r) { S.range = +t.dataset.r; render(); return }
+  if (t.dataset.ed) { const tx = S.tx.find((x) => x.id == t.dataset.ed); const r = await modal({ title: 'Editar movimiento', fields: txFields(tx), onSubmit: (d) => api('PUT', '/api/transactions/' + tx.id, txBody(d)) }); if (r) refresh('Movimiento actualizado · PUT /api/transactions/' + tx.id) }
+  if (t.dataset.del) { const tx = S.tx.find((x) => x.id == t.dataset.del); const r = await modal({ title: 'Eliminar movimiento', html: '<p style="margin:0 0 6px">¿Eliminar <b>' + esc(tx.description) + '</b> por ' + soles(tx.amount) + '?</p>', submit: 'Eliminar', onSubmit: () => api('DELETE', '/api/transactions/' + tx.id) }); if (r) refresh('Movimiento eliminado · DELETE /api/transactions/' + tx.id) }
+  if (t.dataset.bud) { const b = S.budgets.find((x) => x.id == t.dataset.bud); const r = await modal({ title: 'Límite de ' + b.category, fields: [{ k: 'limit', label: 'Límite mensual (S/)', type: 'number', step: '1', value: b.limit }], onSubmit: (d) => api('PUT', '/api/budgets/' + b.id, d) }); if (r) refresh('Presupuesto actualizado') }
+  if (t.dataset.contrib) { const g = S.goals.find((x) => x.id == t.dataset.contrib); const r = await modal({ title: 'Aportar a ' + g.name, fields: [{ k: 'amount', label: 'Monto (S/)', type: 'number', step: '0.01', value: 200 }], submit: 'Aportar', onSubmit: (d) => api('POST', '/api/goals/' + g.id + '/contribute', d) }); if (r) refresh('Aporte registrado en "' + g.name + '"') }
+  if (t.id === 'newGoal') { const r = await modal({ title: 'Nueva meta de ahorro', fields: [{ k: 'name', label: 'Nombre', placeholder: 'Ej. Moto nueva' }, { k: 'target', label: 'Monto objetivo (S/)', type: 'number', half: true }, { k: 'due', label: 'Fecha límite', type: 'date', half: true }], submit: 'Crear meta', onSubmit: (d) => api('POST', '/api/goals', d) }); if (r) refresh('Meta creada') }
+  if (t.id === 'resetBtn') MockAPI.reset()
+})
+document.getElementById('view').addEventListener('change', (e) => { const m = { fType: 'type', fCat: 'cat', fMonth: 'month' }[e.target.id]; if (m) { S.filter[m] = e.target.value; render() } })
+window.addEventListener('resize', () => S.view === 'resumen' && drawChart())
+
+;(async () => {
+  hydrateIcons()
+  const r = await api('POST', '/api/auth/login', { email: 'alexis@finly.pe', password: 'Demo2024!' })
+  window.API_TOKEN = r.data.token
+  await load()
+  S.view = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : 'resumen'
+  render()
+  demoBar({ reset: () => MockAPI.reset() })
+})()
+</script>
+</body>
+</html>

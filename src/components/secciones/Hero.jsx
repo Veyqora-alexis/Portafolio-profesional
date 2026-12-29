@@ -3,86 +3,61 @@ import { profile } from '../../data'
 import { Spark } from '../ui/icons'
 import { go } from './Header'
 
-const MQ = [
-  { t: 'Bryan Ramos' }, { t: 'Full Stack', o: true }, { t: 'Lima · Perú' }, { t: 'Developer', o: true },
-]
+// Portada: retrato al centro y el nombre cruzando por delante. El nombre corre solo,
+// se acelera con el scroll y cambia de sentido según se baje o se suba.
+export default function Hero({ onWorld }) {
+  const sec = useRef(null)
+  const track = useRef(null)
+  const photo = useRef(null)
 
-export default function Hero() {
-  const ref = useRef(null)
-  const fig = useRef(null)
-
-  // salida al hacer scroll (--out) + paralaje y foco cálido del puntero sobre la foto
   useEffect(() => {
-    const el = ref.current, f = fig.current
-    let raf = 0
-    const read = () => {
-      raf = 0
-      const p = Math.min(1, Math.max(0, scrollY / el.offsetHeight))
-      el.style.setProperty('--out', p.toFixed(3))
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const el = sec.current, tr = track.current, ph = photo.current
+    let raf = 0, x = 0, dir = -1, boost = 0, lastY = scrollY, last = 0, w = tr.scrollWidth / 2
+    const frame = (t) => {
+      const dt = Math.min(50, t - last || 16); last = t
+      const y = scrollY, dy = y - lastY; lastY = y
+      if (Math.abs(dy) > 0.5) dir = dy > 0 ? -1 : 1
+      boost += (Math.min(1.2, Math.abs(dy) * 0.02) - boost) * 0.12
+      x += dir * dt * (0.075 + boost)
+      if (x <= -w) x += w; else if (x > 0) x -= w
+      tr.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`
+      ph.style.transform = `translate3d(-50%, ${(y * 0.12).toFixed(1)}px, 0)`
+      raf = requestAnimationFrame(frame)
     }
-    const on = () => { if (!raf) raf = requestAnimationFrame(read) }
-    let mraf = 0, mx = 0, my = 0
-    const paint = () => {
-      mraf = 0
-      const r = f.getBoundingClientRect()
-      f.style.setProperty('--hx', `${mx - r.left}px`)
-      f.style.setProperty('--hy', `${my - r.top}px`)
-      el.style.setProperty('--px', ((mx / innerWidth) - 0.5).toFixed(3))
-      el.style.setProperty('--py', ((my / innerHeight) - 0.5).toFixed(3))
-    }
-    const move = (e) => { mx = e.clientX; my = e.clientY; if (!mraf) mraf = requestAnimationFrame(paint) }
-    read()
-    addEventListener('scroll', on, { passive: true })
-    el.addEventListener('pointermove', move)
-    return () => { removeEventListener('scroll', on); el.removeEventListener('pointermove', move); cancelAnimationFrame(raf); cancelAnimationFrame(mraf) }
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf)
+      if (e.isIntersecting) { lastY = scrollY; last = 0; raf = requestAnimationFrame(frame) }
+    })
+    io.observe(el)
+    const ro = new ResizeObserver(() => { w = tr.scrollWidth / 2 })
+    ro.observe(tr)
+    return () => { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf) }
   }, [])
 
-  const row = [...MQ, ...MQ]
   return (
-    <section id="inicio" className="hero" ref={ref} data-tone="dark">
-      <div className="hero__glow" aria-hidden="true" />
-      <div className="hero__media">
-        <span className="hero__beam" aria-hidden="true" />
-        <figure className="hero__fig" ref={fig}>
-          <div className="hero__photo">
-            <img src={profile.heroPhoto || profile.photo} alt={`Retrato de ${profile.name}`} className="hero__img" />
-            <img src={profile.heroPhoto || profile.photo} alt="" aria-hidden="true" className="hero__smear" />
-            <span className="hero__tint" aria-hidden="true" />
-            <span className="hero__heat" aria-hidden="true" />
-          </div>
-        </figure>
-      </div>
+    <section id="inicio" className="pt" ref={sec} data-tone="dark">
+      <h1 className="sr">{profile.name}, {profile.role} en {profile.city}</h1>
+      <img ref={photo} className="pt__img" src={profile.cover} alt={`Retrato de ${profile.name}`} width="830" height="1070" fetchPriority="high" />
 
-      <div className="hero__top">
-        <div className="hero__intro">
-          <h1 className="hero__h1">{profile.name} — <span>{profile.role}</span></h1>
-          <a href="#certificaciones" className="hero__seal" onClick={(e) => { e.preventDefault(); document.getElementById('certificaciones')?.scrollIntoView({ behavior: 'smooth' }) }}>
-            <i aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></i>
-            Cisco DevNet Associate
-          </a>
-          <p className="hero__p">Construyo aplicaciones web completas: interfaces cuidadas en React sobre APIs sólidas en Java, Spring Boot y Node.js — y datos que se pueden leer.</p>
-        </div>
-        <ul className="hero__roles">
-          {['Frontend', 'Backend · APIs', 'Bases de datos', 'Análisis de datos'].map((t, i) => (
-            <li key={t} style={{ '--r': i }}><span>0{i + 1}</span><b>{t}</b></li>
-          ))}
-        </ul>
-      </div>
+      <p className="pt__loc">
+        <span>Vivo en<br />Lima, Perú</span>
+        <i aria-hidden="true">
+          <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" /><path d="M3 24h42M6.5 13h35M6.5 35h35" /><ellipse cx="24" cy="24" rx="21" ry="21" /><ellipse cx="24" cy="24" rx="11" ry="21" /></svg>
+        </i>
+      </p>
 
-      <div className="hero__mq" aria-hidden="true">
-        <div className="hero__mqt">
-          {row.map((m, i) => (
-            <span key={i} className={`hero__mqi${m.o ? ' is-o' : ''}`}>{m.t}<Spark className="hero__mqs" /></span>
-          ))}
+      <div className="pt__role">
+        <svg className="pt__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 7v12H7" /></svg>
+        <p>Desarrollador<br />Full Stack</p>
+        <div className="pt__ctas">
+          <a href="#proyectos" className="pt__go" onClick={(e) => { e.preventDefault(); go('proyectos') }}>Ver proyectos</a>
+          {onWorld && <button type="button" className="pt__world" onClick={onWorld}><Spark size={11} /> Oficina 3D</button>}
         </div>
       </div>
 
-      <div className="hero__foot">
-        <a href="#manifiesto" className="hero__cue" onClick={(e) => { e.preventDefault(); go('manifiesto') }}>
-          <span className="hero__cue-i"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4v16M6 14l6 6 6-6" stroke="currentColor" strokeWidth="1.6" /></svg></span>
-          Desliza para encender
-        </a>
-        <span className="hero__geo">12.04° S — 77.04° O</span>
+      <div className="pt__name" aria-hidden="true">
+        <div ref={track}>{[0, 1, 2, 3, 4, 5].map((k) => <span key={k}>{profile.name}<i>—</i></span>)}</div>
       </div>
     </section>
   )

@@ -11,12 +11,18 @@ import { Origin, Cycle } from './components/secciones/About'
 import Skills from './components/secciones/Skills'
 import Contact from './components/secciones/Contact'
 import Footer from './components/secciones/Footer'
+import Destacado from './components/secciones/Destacado'
+import Album from './components/secciones/Album'
+import { startSmooth } from './lib/smooth'
+
+// /#perfil entra directo al portafolio, sin pasar por la oficina (sirve para mandarlo a un reclutador)
+const inPerfil = () => location.hash === '#perfil'
 
 export default function App() {
-  // Portada: el mini mundo. Cada objeto del cuarto lleva a su sección del portafolio.
-  const [world, setWorld] = useState(true)
+  // Se entra por la oficina 3D: cada objeto lleva a su sección, y "Saltar al portafolio" va al inicio
+  const [world, setWorld] = useState(() => !inPerfil())
   const [leaving, setLeaving] = useState(false)
-  const [entered, setEntered] = useState(false)
+  const [entered, setEntered] = useState(inPerfil)
   // Splash de entrada con el logo (se muestra una vez al cargar)
   const [splash, setSplash] = useState(true)
   const endSplash = useCallback(() => setSplash(false), [])
@@ -31,8 +37,14 @@ export default function App() {
     else el.scrollIntoView({ behavior: 'instant', block: 'start' })
     setTimeout(() => { setWorld(false); setLeaving(false) }, 750)
   }, [])
-  const backToWorld = useCallback(() => setWorld(true), [])
+  const skip = useCallback(() => enter('inicio'), [enter])
+  const backToWorld = useCallback(() => {
+    if (inPerfil()) history.replaceState(null, '', location.pathname + location.search)
+    setWorld(true)
+  }, [])
 
+  // Desplazamiento suave (Lenis + ScrollTrigger), una sola instancia para todo el sitio
+  useEffect(() => startSmooth(), [])
   useEffect(() => {
     document.body.style.overflow = world && !leaving ? 'hidden' : ''
   }, [world, leaving])
@@ -48,24 +60,25 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <defs>
-          <filter id="hblur" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="26 0" /></filter>
           <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#FEDA75" /><stop offset="30%" stopColor="#FA7E1E" /><stop offset="55%" stopColor="#D62976" /><stop offset="80%" stopColor="#962FBF" /><stop offset="100%" stopColor="#4F5BD5" />
           </linearGradient>
         </defs>
       </svg>
       {splash && <Loader onComplete={endSplash} />}
-      {world && <Mundo onEnter={enter} leaving={leaving} />}
+      {world && <Mundo onEnter={enter} onClear={skip} leaving={leaving} />}
       <Header onWorld={backToWorld} />
       <main>
-        <Hero />
+        <Hero onWorld={backToWorld} />
         <Manifesto />
         <Heat />
+        <Destacado />
         <Projects />
         <Origin />
+        <Cycle />
         <Skills />
         <Certs />
-        <Cycle />
+        <Album />
         <Contact />
       </main>
       <Footer />

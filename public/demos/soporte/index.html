@@ -1,131 +1,268 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SupportAPI · Swagger UI (demo simulada)</title>
-<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
-<body><div id="swagger-ui"></div>
-<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesa de ayuda · Soporte técnico (demo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b5bd6'/%3E%3Cpath d='M9 18v-3a7 7 0 0 1 14 0v3' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+:root { --font: 'Plus Jakarta Sans', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; --acc: #5b5bd6; --acc-d: #4848c4; --bg: #f7f7fb; --card: #fff; --fg: #1e1b3a; --mut: #6e6b86; --line: #ebeaf3; --soft: #f3f2fa; --ok: #16a34a }
+* { box-sizing: border-box }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--fg); font-size: 14px; -webkit-font-smoothing: antialiased }
+button { font-family: inherit }
+.app { display: grid; grid-template-columns: 60px 330px 1fr 320px; height: 100vh }
+.app.wide { grid-template-columns: 60px 1fr }
+.rail { background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 6px }
+.rail .lg { width: 38px; height: 38px; border-radius: 11px; background: var(--acc); color: #fff; display: grid; place-items: center; margin-bottom: 10px }
+.rail button { width: 40px; height: 40px; border-radius: 11px; border: 0; background: none; color: #8d8aa6; cursor: pointer; display: grid; place-items: center; position: relative }
+.rail button:hover { background: var(--soft); color: var(--fg) } .rail button.on { background: #ecebfd; color: var(--acc) }
+.rail button[data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 48px; background: #1e1b3a; color: #fff; padding: 5px 9px; border-radius: 7px; font-size: 12px; white-space: nowrap; z-index: 9 }
+.inbox { background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0 }
+.ib-h { padding: 16px 16px 10px } .ib-h .t { display: flex; align-items: center; gap: 8px } .ib-h b { font-size: 17px }
+.cnt { font-size: 11px; font-weight: 700; color: var(--acc); background: #ecebfd; border-radius: 99px; padding: 2px 8px }
+.ib-h .act { margin-left: auto; display: flex; gap: 4px } .ib-h .act button { border: 0; background: none; color: var(--mut); cursor: pointer; padding: 5px; border-radius: 7px } .ib-h .act button:hover { background: var(--soft) }
+.search { display: flex; align-items: center; gap: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--mut); margin: 12px 0 10px }
+.search input { border: 0; background: none; outline: none; font: inherit; flex: 1; min-width: 0; color: var(--fg); font-size: 13px }
+.chips { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none } .chips button { white-space: nowrap; flex: none; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; color: #4a4766; cursor: pointer } .chips button.on { background: var(--fg); color: #fff; border-color: var(--fg) }
+.list { overflow: auto; flex: 1 }
+.tk { padding: 13px 16px; border-top: 1px solid var(--line); cursor: pointer; position: relative }
+.tk:hover { background: #fafaff } .tk.on { background: #f1f0fe } .tk.on::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--acc) }
+.tk .r1 { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 11px; color: var(--mut) } .tk .r1 .ago { margin-left: auto; font-family: var(--font) }
+.tk .ttl { font-weight: 700; font-size: 13px; margin: 6px 0; display: flex; gap: 6px; align-items: center } .tk .ttl .un { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none }
+.tk .who { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--mut) }
+.pr { font-family: var(--font); font-size: 10.5px; font-weight: 700; border-radius: 99px; padding: 2px 8px; display: inline-flex; align-items: center; gap: 4px }
+.pr::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor }
+.p-ALTA { background: #fff1e6; color: #ea580c } .p-CRITICA { background: #fee2e2; color: #dc2626 } .p-MEDIA { background: #fef9c3; color: #a16207 } .p-BAJA { background: #dcfce7; color: #16a34a }
+.av { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 9.5px; flex: none }
+.av.l { width: 32px; height: 32px; font-size: 11.5px }
+.conv { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg) }
+.cv-h { display: flex; align-items: center; gap: 12px; padding: 14px 22px; background: #fff; border-bottom: 1px solid var(--line) }
+.cv-h .code { font-family: var(--mono); font-size: 11px; color: var(--mut) } .cv-h h2 { margin: 3px 0 0; font-size: 17px }
+.cv-h .r { margin-left: auto; display: flex; gap: 8px }
+.btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 10px; padding: 9px 13px; font-weight: 600; cursor: pointer; font-size: 13px; text-decoration: none }
+.btn.out { background: #fff; border: 1px solid var(--line); color: var(--fg) } .btn.out:hover { background: var(--soft) }
+.btn.ok { background: var(--ok); color: #fff } .btn.ok:hover { background: #15803d } .btn.pri { background: var(--acc); color: #fff } .btn.pri:hover { background: var(--acc-d) }
+.btn:disabled { opacity: .5; cursor: default } .btn.sm { padding: 6px 10px; font-size: 12px }
+.msgs { flex: 1; overflow: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px }
+.msg { display: flex; gap: 10px; max-width: 78% } .msg .meta { font-size: 11.5px; color: var(--mut); margin-bottom: 5px } .msg .meta b { color: var(--fg) }
+.bub { background: #fff; border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; padding: 11px 14px; line-height: 1.5; font-size: 13.5px }
+.bub code { font-family: var(--mono); font-size: 12px; color: #dc2626; background: #fef2f2; padding: 1px 5px; border-radius: 5px }
+.msg.me { align-self: flex-end; flex-direction: row-reverse } .msg.me .meta { text-align: right } .msg.me .bub { background: var(--acc); color: #fff; border: 0; border-radius: 14px 4px 14px 14px }
+.msg.note .bub { background: #fffbeb; border-color: #fde68a; color: #713f12 } .msg.note .meta::after { content: ' · nota interna'; color: #a16207; font-weight: 600 }
+.file { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; margin-top: 8px; color: var(--fg) } .file small { color: var(--mut) }
+.sys { align-self: center; font-size: 12px; color: var(--mut); display: flex; align-items: center; gap: 6px } .sys b { color: var(--fg) }
+.composer { margin: 0 22px 18px; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.composer .tabs { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line) }
+.composer .tabs button { border: 0; background: none; padding: 8px 10px; font-weight: 600; font-size: 12.5px; color: var(--mut); cursor: pointer; border-bottom: 2px solid transparent } .composer .tabs button.on { color: var(--acc); border-color: var(--acc) }
+.composer.note-mode { border-color: #fde68a } .composer.note-mode .tabs button.on { color: #a16207; border-color: #f59e0b } .composer.note-mode textarea { background: #fffbeb }
+.composer textarea { width: 100%; border: 0; outline: none; resize: none; padding: 12px 14px; font: inherit; font-size: 13.5px; color: var(--fg); min-height: 64px }
+.composer .bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line) } .composer .bar .r { margin-left: auto }
+.composer .bar select { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; color: var(--mut); background: #fff; max-width: 220px }
+.side { background: #fff; border-left: 1px solid var(--line); overflow: auto; padding: 16px 16px 80px }
+.sla { border-radius: 14px; padding: 14px; background: linear-gradient(180deg, #fff7ed, #fff); border: 1px solid #fed7aa; margin-bottom: 18px }
+.sla.ok { background: linear-gradient(180deg, #f0fdf4, #fff); border-color: #bbf7d0 } .sla.late { background: linear-gradient(180deg, #fef2f2, #fff); border-color: #fecaca }
+.sla .l { font-size: 12px; font-weight: 700; color: #ea580c; display: flex; gap: 6px; align-items: center } .sla.ok .l { color: #16a34a } .sla.late .l { color: #dc2626 }
+.sla .t { font-family: var(--mono); font-size: 26px; font-weight: 500; margin: 6px 0 } .sla .bar { height: 6px; background: #ffedd5; border-radius: 99px; overflow: hidden } .sla .bar i { display: block; height: 100%; background: #f97316; border-radius: 99px }
+.sla.ok .bar i { background: #22c55e } .sla.late .bar i { background: #ef4444 } .sla small { color: var(--mut); font-size: 11.5px; display: block; margin-top: 6px }
+.props { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; font-size: 12.5px; margin-bottom: 20px } .props dt { color: var(--mut) } .props dd { margin: 0; text-align: right; font-weight: 600; display: flex; justify-content: flex-end; align-items: center; gap: 6px }
+.st { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 2px 8px; display: inline-flex; gap: 4px; align-items: center } .st::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor }
+.s-ABIERTO { background: #eef2ff; color: #4f46e5 } .s-EN_PROGRESO { background: #eff6ff; color: #2563eb } .s-ESPERANDO { background: #fef9c3; color: #a16207 } .s-RESUELTO { background: #dcfce7; color: #16a34a }
+.side h4 { margin: 0 0 10px; font-size: 13px } .eq { display: grid; gap: 8px; font-size: 12.5px; color: #4a4766; margin-bottom: 20px } .eq div { display: flex; gap: 8px; align-items: center } .eq .ic { color: var(--mut) }
+.sim { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; cursor: pointer } .sim:hover { background: var(--soft) } .sim .c { font-family: var(--mono); font-size: 10.5px; color: var(--mut) } .sim b { font-size: 12.5px }
+.page { padding: 24px 28px 90px; overflow: auto } .page h1 { margin: 0; font-size: 22px } .page .sub { color: var(--mut); font-size: 13px; margin: 4px 0 18px }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px }
+table { width: 100%; border-collapse: collapse }
+th { text-align: left; font-size: 11px; letter-spacing: .06em; color: var(--mut); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); text-transform: uppercase }
+td { padding: 11px 12px; border-bottom: 1px solid var(--line); font-size: 13px } tr:last-child td { border: 0 } tbody tr { cursor: pointer } tbody tr:hover td { background: #fafaff }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px } .kpi span { color: var(--mut); font-size: 12px } .kpi b { display: block; font-size: 26px; margin-top: 6px }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.hb { display: grid; grid-template-columns: 150px 1fr 34px; gap: 10px; align-items: center; margin: 10px 0; font-size: 13px } .hb .tr { height: 9px; background: var(--soft); border-radius: 99px; overflow: hidden } .hb i { display: block; height: 100%; background: var(--acc); border-radius: 99px }
+.kb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px } .kb .card { cursor: pointer } .kb .card:hover { border-color: #c9c7f0 } .kb .ib2 { width: 36px; height: 36px; border-radius: 10px; background: #ecebfd; color: var(--acc); display: grid; place-items: center; margin-bottom: 10px }
+.empty { color: var(--mut); text-align: center; padding: 40px 16px; font-size: 13px }
+.fade { animation: fade .25s ease } @keyframes fade { from { opacity: 0; transform: translateY(4px) } }
+@media (max-width: 1280px) { .app { grid-template-columns: 60px 290px 1fr } .side { display: none } }
+@media (max-width: 860px) { .app { grid-template-columns: 1fr; height: auto } .rail { flex-direction: row; justify-content: center } .inbox { max-height: 50vh } .kpis, .kb, .g2 { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="../_swagger/mock-api.js"></script>
+<script src="../_ui/ui.js"></script>
 <script>
-const ESTADOS = ['PENDIENTE', 'EN_PROCESO', 'RESUELTA', 'CANCELADA']
+// ---------- Backend simulado: endpoints de Gestión de Soporte Técnico (Spring Boot) ----------
+const ago = (min) => new Date(Date.now() - min * 60000).toISOString()
+const TEC = [{ id: 1, nombre: 'Alexis Ramos', equipo: 'Soporte N2', especialidad: 'Redes y VPN' }, { id: 2, nombre: 'Kevin Salas', equipo: 'Soporte N1', especialidad: 'Hardware e impresoras' }, { id: 3, nombre: 'Milagros Pérez', equipo: 'Soporte N2', especialidad: 'Aplicaciones (SAP, ERP)' }, { id: 4, nombre: 'Jorge Silva', equipo: 'Infraestructura', especialidad: 'Servidores' }]
+const CLI = [{ id: 1, nombre: 'Ana Torres', area: 'Contabilidad', equipo: 'LT-CONT-014 · Dell Latitude 5440', so: 'Windows 11 Pro 23H2', ip: '10.20.3.48' }, { id: 2, nombre: 'Luis Campos', area: 'RR. HH.', equipo: 'PC-RRHH-003 · HP ProDesk 400', so: 'Windows 10 Pro 22H2', ip: '10.20.5.12' }, { id: 3, nombre: 'Jorge Silva', area: 'Ventas', equipo: 'LT-VEN-021 · Lenovo T14', so: 'Windows 11 Pro 23H2', ip: '10.20.7.33' }, { id: 4, nombre: 'Marta Díaz', area: 'Marketing', equipo: 'MB-MKT-002 · MacBook Air M2', so: 'macOS 14 Sonoma', ip: '10.20.8.20' }, { id: 5, nombre: 'Pedro León', area: 'Gerencia', equipo: 'iPhone 14 · Outlook móvil', so: 'iOS 17.5', ip: '—' }, { id: 6, nombre: 'Rosa Núñez', area: 'Logística', equipo: 'PC-LOG-009 · Dell OptiPlex 7010', so: 'Windows 11 Pro 23H2', ip: '10.20.9.41' }, { id: 7, nombre: 'Carlos Vega', area: 'Finanzas', equipo: 'PC-FIN-006 · Dell OptiPlex 7010', so: 'Windows 11 Pro 23H2', ip: '10.20.4.17' }]
+const SLA_H = { CRITICA: 2, ALTA: 4, MEDIA: 8, BAJA: 24 }
+function seed() {
+  const T = [
+    [2381, 'No conecta la VPN desde casa', 1, 'ALTA', 'Red · VPN', 'EN_PROGRESO', 1, 4, 'portal', 168],
+    [2380, 'Impresora del piso 3 sin tóner', 2, 'BAJA', 'Hardware · Impresoras', 'ABIERTO', null, 18, 'correo', 30],
+    [2379, 'Caída del sistema de facturación', 3, 'CRITICA', 'Aplicaciones · ERP', 'EN_PROGRESO', 3, 32, 'teléfono', 41],
+    [2377, 'Solicitud de laptop nueva', 4, 'MEDIA', 'Hardware · Equipos', 'ESPERANDO', 2, 60, 'portal', 400],
+    [2376, 'Correo no sincroniza en celular', 5, 'MEDIA', 'Correo · Outlook', 'ABIERTO', 1, 120, 'chat', 180],
+    [2374, 'Restablecer contraseña de SAP', 6, 'BAJA', 'Accesos · SAP', 'ABIERTO', null, 180, 'portal', 900],
+    [2372, 'Pantalla azul al iniciar Windows', 7, 'ALTA', 'Hardware · Equipos', 'ABIERTO', null, 1440, 'teléfono', -120],
+    [2369, 'Instalar Power BI Desktop', 4, 'BAJA', 'Software · Instalación', 'RESUELTO', 2, 2880, 'portal', 0],
+    [2365, 'Wi-Fi lento en sala de reuniones', 3, 'MEDIA', 'Red · Wi-Fi', 'RESUELTO', 1, 4320, 'correo', 0],
+  ]
+  const msgs = {
+    2381: [['c', 'Hola, desde esta mañana no puedo conectarme a la VPN. Me sale `Error 809: no se pudo establecer la conexión`. Necesito entrar al sistema contable antes del cierre de mes.', 252, { n: 'captura_error_vpn.png', s: '184 KB' }], ['s', 'Asignado automáticamente a <b>Alexis Ramos</b> (regla: Red · VPN → Soporte N2)', 251], ['t', 'Hola Ana, ya revisé tu usuario y el certificado de VPN venció ayer. Te generé uno nuevo; reinicia el cliente FortiClient e intenta otra vez, por favor.', 240], ['c', '¡Listo, ya conecta! Muchas gracias 🙌', 236]],
+    2380: [['c', 'La impresora HP del piso 3 muestra "tóner bajo" y ya no imprime. ¿Pueden cambiarlo?', 18]],
+    2379: [['c', 'El sistema de facturación no carga desde las 9:00. Sale pantalla en blanco y no podemos emitir comprobantes.', 32], ['s', 'Prioridad elevada a <b>Crítica</b> por impacto en ventas', 31], ['n', 'Revisé el servidor app-fact-01: el pool de conexiones a la BD está agotado. Reiniciando servicio.', 20, null, 3]],
+    2377: [['c', 'Mi laptop tiene 6 años y ya no soporta Adobe. Solicito una nueva, adjunto la aprobación de mi jefe.', 60, { n: 'aprobacion_gerencia.pdf', s: '92 KB' }], ['t', 'Hola Marta, ya pasé la solicitud a compras. Te aviso cuando llegue el equipo.', 50, null, 2]],
+    2376: [['c', 'Desde ayer el correo no se actualiza en mi iPhone, solo funciona en la PC.', 120]],
+    2374: [['c', 'Olvidé mi contraseña de SAP y quedé bloqueada.', 180]],
+    2372: [['c', 'Al prender la PC sale pantalla azul con el código CRITICAL_PROCESS_DIED.', 1440]],
+    2369: [['c', 'Necesito Power BI Desktop para los reportes.', 2880], ['t', 'Instalado desde el Centro de software. ¡Saludos!', 2800, null, 2]],
+    2365: [['c', 'El Wi-Fi de la sala B está muy lento.', 4320], ['t', 'Se reubicó el access point y se cambió de canal. Ya está estable.', 4200, null, 1]],
+  }
+  const solicitudes = T.map(([id, titulo, clienteId, prioridad, categoria, estado, tecnicoId, created, canal, slaMin]) => ({ id, titulo, clienteId, prioridad, categoria, estado, tecnicoId, canal, fechaCreacion: ago(created), venceSla: new Date(Date.now() + slaMin * 60000).toISOString(), leido: estado !== 'ABIERTO',
+    mensajes: (msgs[id] || []).map(([k, texto, m, adj, tec]) => ({ tipo: { c: 'CLIENTE', t: 'TECNICO', s: 'SISTEMA', n: 'NOTA' }[k], texto, fecha: ago(m), adjunto: adj || null, autorId: k === 'c' ? clienteId : tec || tecnicoId })) }))
+  return { tecnicos: TEC, clientes: CLI, solicitudes, seq: { s: 2381 } }
+}
+const find = (db, id) => { const s = db.solicitudes.find((x) => x.id == id); if (!s) throw mockErr(404, 'Solicitud no encontrada con id ' + id); return s }
 MockAPI({
-  key: 'soporte-v1',
-  unauthorizedMessage: 'Se requiere autenticación HTTP Basic. Pulsa Authorize e ingresa admin / admin123.',
-  basicUsers: { admin: { password: 'admin123', roles: ['ADMIN'] }, tecnico: { password: 'tec123', roles: ['TECNICO'] }, cliente: { password: 'cli123', roles: ['CLIENTE'] } },
-  secured: (p) => !['/api/auth/register/cliente', '/api/auth/login'].includes(p),
-  seed: () => ({
-    clientes: [
-      { id: 1, nombre: 'Juan Pérez', correo: 'juan.perez@email.com', password: '1234', telefono: '987654321' },
-      { id: 2, nombre: 'María Gómez', correo: 'maria.gomez@email.com', password: 'abcd', telefono: '912345678' },
-    ],
-    tecnicos: [
-      { id: 1, nombre: 'Carlos Ruiz', correo: 'carlos.ruiz@empresa.com', password: '123456', especialidad: 'Soporte técnico' },
-      { id: 2, nombre: 'Ana Torres', correo: 'ana.torres@empresa.com', password: '123456', especialidad: 'Hardware' },
-    ],
-    solicitudes: [
-      { id: 1, titulo: 'Error en inicio de sesión', descripcion: 'No puedo acceder con mis credenciales.', clienteId: 1, tecnicoId: 1, estado: 'PENDIENTE' },
-      { id: 2, titulo: 'Falla en impresora', descripcion: 'La impresora no responde.', clienteId: 2, tecnicoId: 2, estado: 'EN_PROCESO' },
-    ],
-    admins: [{ id: 1, nombre: 'Administrador General', correo: 'admin@empresa.com', password: 'admin123' }],
-    seq: { c: 2, t: 2, s: 2, a: 1 },
-  }),
+  key: 'soporte-ui-v1',
+  secured: () => false,
+  seed,
   routes: [
-    ['POST', '/api/auth/register/cliente', ({ db, body }) => {
-      const e = valCliente(body); if (e) return [400, { error: e }]
-      if (db.clientes.some((c) => c.correo === body.correo)) return [400, { error: 'El correo ya está registrado' }]
-      const c = { id: ++db.seq.c, nombre: body.nombre, correo: body.correo, password: body.password, telefono: body.telefono }
-      db.clientes.push(c); return [200, { mensaje: 'Cliente registrado exitosamente', cliente: c }]
-    }],
-    ['POST', '/api/auth/login', ({ db, body }) => {
-      const c = db.clientes.find((x) => x.correo === body?.correo && x.password === body?.password)
-      if (!c) return [401, { error: 'Credenciales incorrectas o usuario no encontrado' }]
-      return [200, { mensaje: 'Login exitoso', rol: 'CLIENTE', usuario: c }]
-    }],
-    ['POST', '/api/auth/register/tecnico', ({ db, body }) => {
-      if (!body?.nombre || !body?.especialidad) return [400, { error: 'El nombre y la especialidad son obligatorios' }]
-      const t = { id: ++db.seq.t, nombre: body.nombre, correo: body.correo || '', password: body.password || '', especialidad: body.especialidad }
-      db.tecnicos.push(t); return [200, { mensaje: 'Técnico registrado exitosamente', tecnico: t }]
-    }, { role: 'ADMIN' }],
-    ['GET', '/api/auth/clientes', ({ db }) => [200, db.clientes], { roles: ['ADMIN', 'TECNICO'] }],
-    ['GET', '/api/auth/tecnicos', ({ db }) => [200, db.tecnicos], { role: 'ADMIN' }],
-    ['GET', '/api/clientes/{id}', ({ db, params }) => { const c = db.clientes.find((x) => x.id == params.id); return c ? [200, dto(c)] : [404, null] }, { roles: ['ADMIN', 'TECNICO'] }],
-    ['PUT', '/api/clientes/{id}', ({ db, params, body }) => { const c = db.clientes.find((x) => x.id == params.id); if (!c) return [404, null]; Object.assign(c, { nombre: body.nombre ?? c.nombre, correo: body.correo ?? c.correo, telefono: body.telefono ?? c.telefono }); return [200, dto(c)] }, { roles: ['ADMIN', 'TECNICO'] }],
-    ['DELETE', '/api/clientes/{id}', ({ db, params }) => { db.clientes = db.clientes.filter((x) => x.id != params.id); return [204, null] }, { roles: ['ADMIN', 'TECNICO'] }],
-    ['GET', '/api/tecnico/{id}', ({ db, params }) => { const t = db.tecnicos.find((x) => x.id == params.id); return t ? [200, t] : [404, null] }, { role: 'TECNICO' }],
-    ['PUT', '/api/tecnico/{id}', ({ db, params, body }) => { const t = db.tecnicos.find((x) => x.id == params.id); if (!t) return [404, null]; Object.assign(t, body, { id: t.id }); return [200, t] }, { role: 'TECNICO' }],
+    ['GET', '/api/auth/tecnicos', ({ db }) => [200, db.tecnicos]],
+    ['GET', '/api/auth/clientes', ({ db }) => [200, db.clientes]],
+    ['GET', '/api/solicitudes', ({ db }) => [200, db.solicitudes]],
+    ['GET', '/api/solicitudes/{id}', ({ db, params }) => [200, find(db, params.id)]],
     ['POST', '/api/solicitudes', ({ db, body }) => {
-      const e = valSol(body); if (e) throw mockErr(400, e)
-      const s = { id: ++db.seq.s, titulo: body.titulo, descripcion: body.descripcion, clienteId: +body.clienteId, tecnicoId: +body.tecnicoId, estado: body.estado }
-      db.solicitudes.push(s); return [201, s]
-    }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
-    ['GET', '/api/solicitudes', ({ db }) => db.solicitudes.length ? [200, db.solicitudes] : [204, null], { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
-    ['GET', '/api/solicitudes/cliente/{clienteId}', ({ db, params }) => { const l = db.solicitudes.filter((s) => s.clienteId == params.clienteId); return l.length ? [200, l] : [204, null] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
-    ['GET', '/api/solicitudes/{id}', ({ db, params }) => { const s = db.solicitudes.find((x) => x.id == params.id); return s ? [200, s] : [404, null] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
-    ['PUT', '/api/solicitudes/{id}', ({ db, params, body }) => { const s = db.solicitudes.find((x) => x.id == params.id); if (!s) return [404, null]; const e = valSol(body); if (e) throw mockErr(400, e); Object.assign(s, { titulo: body.titulo, descripcion: body.descripcion, clienteId: +body.clienteId, tecnicoId: +body.tecnicoId, estado: body.estado }); return [200, s] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
-    ['DELETE', '/api/solicitudes/{id}', ({ db, params }) => { if (!db.solicitudes.some((x) => x.id == params.id)) return [404, null]; db.solicitudes = db.solicitudes.filter((x) => x.id != params.id); return [204, null] }, { roles: ['ADMIN', 'TECNICO', 'CLIENTE'] }],
-    ['GET', '/api/admi', ({ db }) => [200, db.admins]],
-    ['GET', '/api/admi/{id}', ({ db, params }) => { const a = db.admins.find((x) => x.id == params.id); return a ? [200, a] : [404, null] }],
-    ['POST', '/api/admi', ({ db, body }) => { const a = { id: ++db.seq.a, nombre: body.nombre, correo: body.correo, password: body.password }; db.admins.push(a); return [200, a] }],
-    ['PUT', '/api/admi/{id}', ({ db, params, body }) => { const a = db.admins.find((x) => x.id == params.id); if (!a) return [404, null]; Object.assign(a, body, { id: a.id }); return [200, a] }],
-    ['DELETE', '/api/admi/{id}', ({ db, params }) => { db.admins = db.admins.filter((x) => x.id != params.id); return [204, null] }],
+      if (!body?.titulo || !body?.clienteId) throw mockErr(400, 'Título y cliente son obligatorios')
+      const s = { id: ++db.seq.s, titulo: body.titulo, clienteId: +body.clienteId, prioridad: body.prioridad || 'MEDIA', categoria: body.categoria || 'General', estado: 'ABIERTO', tecnicoId: null, canal: body.canal || 'portal', fechaCreacion: new Date().toISOString(), venceSla: new Date(Date.now() + SLA_H[body.prioridad || 'MEDIA'] * 3600000).toISOString(), leido: false, mensajes: [{ tipo: 'CLIENTE', texto: body.descripcion || body.titulo, fecha: new Date().toISOString(), autorId: +body.clienteId }] }
+      db.solicitudes.unshift(s); return [201, s]
+    }],
+    ['PUT', '/api/solicitudes/{id}', ({ db, params, body }) => {
+      const s = find(db, params.id), ev = []
+      if (body.tecnicoId !== undefined && +body.tecnicoId !== s.tecnicoId) { s.tecnicoId = +body.tecnicoId; ev.push('Reasignado a <b>' + db.tecnicos.find((t) => t.id == body.tecnicoId).nombre + '</b>') }
+      if (body.prioridad && body.prioridad !== s.prioridad) { s.prioridad = body.prioridad; ev.push('Prioridad cambiada a <b>' + body.prioridad[0] + body.prioridad.slice(1).toLowerCase() + '</b>') }
+      if (body.estado && body.estado !== s.estado) { s.estado = body.estado; ev.push('Estado cambiado a <b>' + body.estado.replace('_', ' ').toLowerCase() + '</b>') }
+      if (body.leido !== undefined) s.leido = !!body.leido
+      ev.forEach((texto) => s.mensajes.push({ tipo: 'SISTEMA', texto, fecha: new Date().toISOString() }))
+      return [200, s]
+    }],
+    ['POST', '/api/solicitudes/{id}/mensajes', ({ db, params, body }) => {
+      const s = find(db, params.id); if (!body?.texto?.trim()) throw mockErr(400, 'El mensaje está vacío')
+      s.mensajes.push({ tipo: body.nota ? 'NOTA' : 'TECNICO', texto: body.texto, fecha: new Date().toISOString(), autorId: 1 })
+      if (!body.nota && s.estado === 'ABIERTO') { s.estado = 'EN_PROGRESO'; if (!s.tecnicoId) s.tecnicoId = 1 }
+      if (!body.nota && body.esperar) s.estado = 'ESPERANDO'
+      return [201, s]
+    }],
   ],
 })
-function dto(c) { return { id: c.id, nombre: c.nombre, correo: c.correo, telefono: c.telefono } }
-function valCliente(b) { if (!b?.nombre || b.nombre.length < 3) return 'El nombre debe tener entre 3 y 50 caracteres'; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.correo || '')) return 'El formato del correo electrónico no es válido'; if (!b.password || b.password.length < 6) return 'La contraseña debe tener entre 6 y 100 caracteres'; if (!b.telefono || b.telefono.length < 6) return 'El teléfono debe tener entre 6 y 20 caracteres' }
-function valSol(b) { if (!b?.titulo) return 'El título no puede estar vacío'; if (!b.descripcion) return 'La descripción es obligatoria'; if (b.clienteId == null) return 'Debe indicar un ID de cliente'; if (b.tecnicoId == null) return 'Debe indicar un ID de técnico'; if (!ESTADOS.includes(b.estado)) return 'Debe especificar un estado de solicitud' }
 
-const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
-const R = (n) => ({ $ref: '#/components/schemas/' + n })
-const J = (s, ex) => ({ content: { 'application/json': { schema: s, ...(ex ? { example: ex } : {}) } } })
-const ok = (s) => ({ 200: { description: 'OK', ...J(s) } })
-const sec = [{ basicAuth: [] }]
-const op = (tag, summary, description, extra = {}) => ({ tags: [tag], summary, description, security: sec, ...extra })
-const sol = { titulo: 'No funciona el correo', descripcion: 'Outlook no sincroniza desde ayer.', clienteId: 1, tecnicoId: 1, estado: 'PENDIENTE' }
-startDemo({
-  openapi: '3.0.1',
-  info: { title: 'SupportAPI - Gestión de Clientes,Solicitudes,Tecnicos', version: '1.0.0', description: 'API RESTful desarrollada en Spring Boot para la gestión de clientes, autenticación y solicitudes de soporte técnico.\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba (entra como ADMIN) y prueba los endpoints con *Try it out*. Para ver los permisos de otro rol usa **Authorize** con `tecnico` / `tec123` o `cliente` / `cli123`.', contact: { name: 'Equipo de Desarrollo - SupportAPI', email: 'soporte@empresa.com' }, license: { name: 'Apache 2.0', url: 'http://springdoc.org' } },
-  servers: [{ url: 'http://localhost:8080', description: 'Generated server url' }],
-  tags: [{ name: 'Autenticación y Registro', description: 'Controlador para la gestión de inicio de sesión y registro de usuarios (clientes, técnicos y administradores).' }, { name: 'solicitud-controller', description: 'Operaciones de gestión de solicitudes de soporte técnico' }, { name: 'Cliente', description: 'Operaciones del cliente (perfil propio)' }, { name: 'Técnico', description: 'Operaciones del rol Técnico (perfil propio)' }, { name: 'Administrador', description: 'Operaciones del rol Administrador: gestión de administradores del sistema' }],
-  paths: {
-    '/api/auth/register/cliente': { post: { tags: ['Autenticación y Registro'], summary: 'Registrar cliente', description: 'Permite registrar un nuevo cliente en el sistema. Este endpoint es público y no requiere autenticación.', requestBody: { required: true, ...J(R('Cliente'), { nombre: 'Lucía Fernández', correo: 'lucia@gmail.com', password: '123456', telefono: '955111222' }) }, responses: ok({ type: 'object' }) } },
-    '/api/auth/register/tecnico': { post: op('Autenticación y Registro', 'Registrar técnico', 'Permite registrar un nuevo técnico en el sistema. Solo puede ser ejecutado por un usuario con rol ADMIN.', { requestBody: { required: true, ...J(R('Tecnico'), { nombre: 'Diego Paredes', correo: 'diego@empresa.com', password: '123456', especialidad: 'Redes' }) }, responses: ok({ type: 'object' }) }) },
-    '/api/auth/login': { post: { tags: ['Autenticación y Registro'], summary: 'Iniciar sesión (Cliente)', description: 'Permite que un cliente inicie sesión en el sistema proporcionando su correo y contraseña.', requestBody: { required: true, ...J({ type: 'object', additionalProperties: { type: 'string' } }, { correo: 'juan.perez@email.com', password: '1234' }) }, responses: ok({ type: 'object' }) } },
-    '/api/auth/clientes': { get: op('Autenticación y Registro', 'Listar clientes', 'Devuelve la lista completa de clientes registrados. Solo accesible por ADMIN o TÉCNICO.', { responses: ok({ type: 'array', items: R('Cliente') }) }) },
-    '/api/auth/tecnicos': { get: op('Autenticación y Registro', 'Listar técnicos', 'Devuelve la lista completa de técnicos registrados. Solo accesible por ADMIN.', { responses: ok({ type: 'array', items: R('Tecnico') }) }) },
-    '/api/solicitudes': {
-      get: op('solicitud-controller', 'Listar todas las solicitudes', 'Obtiene una lista con todas las solicitudes registradas en el sistema.', { responses: ok({ type: 'array', items: R('Solicitud') }) }),
-      post: op('solicitud-controller', 'Registrar una nueva solicitud', 'Permite al cliente registrar una nueva solicitud de soporte técnico para ser atendida por un técnico.', { requestBody: { required: true, ...J(R('Solicitud'), sol) }, responses: { 201: { description: 'Created', ...J(R('Solicitud')) } } }),
-    },
-    '/api/solicitudes/cliente/{clienteId}': { get: op('solicitud-controller', 'Listar solicitudes por cliente', 'Devuelve todas las solicitudes registradas por un cliente específico según su ID.', { parameters: [{ ...id, name: 'clienteId' }], responses: ok({ type: 'array', items: R('Solicitud') }) }) },
-    '/api/solicitudes/{id}': {
-      get: op('solicitud-controller', 'Obtener una solicitud por su ID', 'Devuelve los detalles de una solicitud específica según su identificador único.', { parameters: [id], responses: ok(R('Solicitud')) }),
-      put: op('solicitud-controller', 'Actualizar una solicitud existente', 'Permite modificar los datos de una solicitud ya registrada, identificada por su ID.', { parameters: [id], requestBody: { required: true, ...J(R('Solicitud'), { ...sol, titulo: 'Error en inicio de sesión', estado: 'RESUELTA' }) }, responses: ok(R('Solicitud')) }),
-      delete: op('solicitud-controller', 'Eliminar una solicitud por su ID', 'Elimina permanentemente una solicitud del sistema si existe el registro correspondiente.', { parameters: [id], responses: { 204: { description: 'No Content' } } }),
-    },
-    '/api/clientes/{id}': {
-      get: op('Cliente', 'Obtener los datos del cliente por su ID', '', { parameters: [id], responses: ok(R('ClienteDTO')) }),
-      put: op('Cliente', 'Actualizar los datos del cliente (solo su cuenta)', '', { parameters: [id], requestBody: { required: true, ...J(R('ClienteDTO'), { nombre: 'Juan Pérez', correo: 'juan.perez@email.com', telefono: '999888777' }) }, responses: ok(R('ClienteDTO')) }),
-      delete: op('Cliente', 'Eliminar la cuenta del cliente (solo su propia cuenta)', '', { parameters: [id], responses: { 204: { description: 'No Content' } } }),
-    },
-    '/api/tecnico/{id}': {
-      get: op('Técnico', 'Obtener los datos del técnico por su ID', '', { parameters: [id], responses: ok(R('Tecnico')) }),
-      put: op('Técnico', 'Actualizar los datos del técnico (solo su cuenta)', '', { parameters: [id], requestBody: { required: true, ...J(R('Tecnico'), { nombre: 'Carlos Ruiz', correo: 'carlos.ruiz@empresa.com', password: '123456', especialidad: 'Redes y servidores' }) }, responses: ok(R('Tecnico')) }),
-    },
-    '/api/admi': {
-      get: op('Administrador', 'Listar todos los administradores', 'Obtiene una lista completa de los administradores registrados en el sistema.', { responses: ok({ type: 'array', items: R('Admin') }) }),
-      post: op('Administrador', 'Registrar un nuevo administrador', 'Permite crear un nuevo administrador con los datos proporcionados en el cuerpo de la solicitud.', { requestBody: { required: true, ...J(R('Admin'), { nombre: 'Rosa Díaz', correo: 'rosa@empresa.com', password: 'admin456' }) }, responses: ok(R('Admin')) }),
-    },
-    '/api/admi/{id}': {
-      get: op('Administrador', 'Obtener administrador por ID', 'Devuelve los datos del administrador correspondiente al ID proporcionado.', { parameters: [id], responses: ok(R('Admin')) }),
-      put: op('Administrador', 'Actualizar los datos de un administrador', 'Permite modificar los datos de un administrador existente identificado por su ID.', { parameters: [id], requestBody: { required: true, ...J(R('Admin'), { nombre: 'Administrador General', correo: 'admin@empresa.com', password: 'admin123' }) }, responses: ok(R('Admin')) }),
-      delete: op('Administrador', 'Eliminar un administrador por su ID', 'Elimina permanentemente el registro de un administrador existente según su identificador.', { parameters: [id], responses: { 204: { description: 'No Content' } } }),
-    },
+// ---------- Frontend ----------
+const S = { view: 'bandeja', sel: 2381, filter: 'todos', q: '', mode: 'reply', tickets: [], tecnicos: [], clientes: [], draft: '' }
+const ME = 1
+const AVC = ['#e11d48', '#2563eb', '#ea580c', '#7c3aed', '#0d9488', '#ca8a04', '#db2777']
+const RAIL = [['bandeja', 'inbox', 'Bandeja'], ['tickets', 'ticket', 'Todos los tickets'], ['usuarios', 'users', 'Usuarios'], ['conocimiento', 'book', 'Base de conocimiento'], ['reportes', 'bars', 'Reportes']]
+const PRI = { CRITICA: 'Crítica', ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' }
+const EST = { ABIERTO: 'Abierto', EN_PROGRESO: 'En progreso', ESPERANDO: 'Esperando usuario', RESUELTO: 'Resuelto' }
+const Cl = (id) => S.clientes.find((c) => c.id == id) || { nombre: '—', area: '' }
+const Te = (id) => S.tecnicos.find((t) => t.id == id)
+const av = (p, cls = '') => '<span class="av ' + cls + '" style="background:' + (p ? AVC[(p.id + (p.equipo ? 3 : 0)) % AVC.length] : '#a3a1b8') + '">' + (p ? initials(p.nombre) : '?') + '</span>'
+const rel = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'ahora' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : m < 2880 ? 'ayer' : 'hace ' + Math.round(m / 1440) + ' días' }
+const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit' })
+const open = (t) => t.estado !== 'RESUELTO'
+async function load() { const [t, tc, c] = await Promise.all([api('GET', '/api/solicitudes'), api('GET', '/api/auth/tecnicos'), api('GET', '/api/auth/clientes')]); S.tickets = t; S.tecnicos = tc; S.clientes = c }
+function go(v) { S.view = v; location.hash = v; render() }
+function filtered() {
+  const q = S.q.toLowerCase(), endToday = new Date(); endToday.setHours(23, 59, 59)
+  return S.tickets.filter((t) => open(t) && (!q || (t.titulo + ' TK-' + t.id + ' ' + Cl(t.clienteId).nombre).toLowerCase().includes(q)) && (S.filter === 'mios' ? t.tecnicoId === ME : S.filter === 'sin' ? !t.tecnicoId : S.filter === 'hoy' ? new Date(t.venceSla) <= endToday : true))
+}
+function render() {
+  const app = document.getElementById('app')
+  const rail = '<nav class="rail"><div class="lg">' + ICON('headset', 19) + '</div>' + RAIL.map(([k, i, t]) => '<button data-v="' + k + '" data-tip="' + t + '" class="' + (S.view === k ? 'on' : '') + '">' + ICON(i, 19) + '</button>').join('') + '</nav>'
+  if (S.view === 'bandeja') { app.className = 'app'; app.innerHTML = rail + inbox() + conv() + side(); const m = document.querySelector('.msgs'); if (m) m.scrollTop = m.scrollHeight }
+  else { app.className = 'app wide'; app.innerHTML = rail + '<main class="page fade">' + PAGES[S.view]() + '</main>' }
+}
+function inbox() {
+  const list = filtered(), n = S.tickets.filter(open).length
+  return '<section class="inbox"><div class="ib-h"><div class="t"><b>Bandeja</b><span class="cnt">' + n + ' abiertos</span><div class="act"><button id="newTk" title="Nuevo ticket">' + ICON('compose', 17) + '</button></div></div>' +
+    '<label class="search">' + ICON('search', 15) + '<input id="q" placeholder="Buscar tickets…" value="' + esc(S.q) + '"></label><div class="chips">' + [['todos', 'Todos'], ['mios', 'Asignados a mí'], ['sin', 'Sin asignar'], ['hoy', 'Vencen hoy']].map(([k, l]) => '<button data-f="' + k + '" class="' + (S.filter === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
+    '<div class="list">' + (list.length ? list.map((t) => { const c = Cl(t.clienteId); return '<div class="tk' + (t.id === S.sel ? ' on' : '') + '" data-tk="' + t.id + '"><div class="r1">TK-' + t.id + ' <span class="pr p-' + t.prioridad + '">' + PRI[t.prioridad] + '</span><span class="ago">' + rel(t.mensajes.at(-1)?.fecha || t.fechaCreacion) + '</span></div><div class="ttl">' + (t.leido ? '' : '<span class="un"></span>') + esc(t.titulo) + '</div><div class="who">' + av(c) + esc(c.nombre) + ' · ' + esc(c.area) + '</div></div>' }).join('') : '<div class="empty">No hay tickets en esta vista 🎉</div>') + '</div></section>'
+}
+function conv() {
+  const t = S.tickets.find((x) => x.id === S.sel)
+  if (!t) return '<section class="conv"><div class="empty" style="margin:auto">Selecciona un ticket de la bandeja</div></section>'
+  const c = Cl(t.clienteId)
+  const msgs = t.mensajes.map((m) => {
+    if (m.tipo === 'SISTEMA') return '<div class="sys">' + ICON('repeat', 13) + '<span>' + m.texto + ' · ' + hhmm(m.fecha) + '</span></div>'
+    const mine = m.tipo === 'TECNICO' || m.tipo === 'NOTA', who = mine ? Te(m.autorId) || Te(ME) : c
+    const txt = esc(m.texto).replace(/`([^`]+)`/g, '<code>$1</code>')
+    return '<div class="msg' + (mine ? ' me' : '') + (m.tipo === 'NOTA' ? ' note' : '') + '">' + av(who, 'l') + '<div><div class="meta"><b>' + esc(who.nombre) + '</b> · ' + hhmm(m.fecha) + (m.tipo === 'CLIENTE' ? ' · vía ' + t.canal : '') + '</div><div class="bub">' + txt + '</div>' + (m.adjunto ? '<div class="file">' + ICON('image', 16) + esc(m.adjunto.n) + ' <small>' + m.adjunto.s + '</small></div>' : '') + '</div></div>'
+  }).join('')
+  const closed = t.estado === 'RESUELTO'
+  return '<section class="conv"><div class="cv-h"><div><div class="code">TK-' + t.id + ' · ' + esc(t.categoria) + '</div><h2>' + esc(t.titulo) + '</h2></div><div class="r"><button class="btn out" id="reassign">' + ICON('reassign', 16) + 'Reasignar</button>' + (closed ? '<button class="btn out" id="reopen">' + ICON('history', 16) + 'Reabrir</button>' : '<button class="btn ok" id="resolve">' + ICON('check', 16) + 'Resolver</button>') + '</div></div><div class="msgs fade">' + msgs + (closed ? '<div class="sys" style="color:#16a34a">' + ICON('check', 13) + ' Ticket resuelto</div>' : '') + '</div>' +
+    '<div class="composer' + (S.mode === 'note' ? ' note-mode' : '') + '"><div class="tabs"><button data-mode="reply" class="' + (S.mode === 'reply' ? 'on' : '') + '">Responder</button><button data-mode="note" class="' + (S.mode === 'note' ? 'on' : '') + '">Nota interna</button></div><textarea id="draft" placeholder="' + (S.mode === 'note' ? 'Solo visible para el equipo de soporte…' : 'Escribe una respuesta para ' + esc(c.nombre.split(' ')[0]) + '…') + '">' + esc(S.draft) + '</textarea><div class="bar"><select id="macro"><option value="">Respuesta rápida…</option><option>Hola, ya estoy revisando tu caso. Te escribo en unos minutos.</option><option>¿Puedes reiniciar el equipo e intentarlo de nuevo, por favor?</option><option>Listo, el problema quedó solucionado. ¿Me confirmas si todo funciona bien?</option></select><span class="r"></span><button class="btn pri sm" id="send">' + ICON('send', 14) + (S.mode === 'note' ? 'Guardar nota' : 'Enviar') + '</button></div></div></section>'
+}
+function slaInfo(t) {
+  const total = SLA_H[t.prioridad] * 3600000, left = new Date(t.venceSla) - Date.now()
+  if (t.estado === 'RESUELTO') return { cls: 'ok', label: 'SLA cumplido', time: '✓ Resuelto', pct: 100, note: 'Cerrado dentro del plazo' }
+  if (left < 0) return { cls: 'late', label: 'SLA vencido', time: '-' + fmt(-left), pct: 100, note: 'Venció ' + rel(t.venceSla) }
+  return { cls: '', label: 'SLA de resolución', time: fmt(left), pct: Math.max(4, Math.min(100, (1 - left / total) * 100)), note: 'Vence ' + (new Date(t.venceSla).toDateString() === new Date().toDateString() ? 'hoy' : 'el ' + new Date(t.venceSla).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })) + ' a las ' + hhmm(t.venceSla) }
+}
+const fmt = (ms) => { const s = Math.floor(ms / 1000); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((x) => String(x).padStart(2, '0')).join(':') }
+function side() {
+  const t = S.tickets.find((x) => x.id === S.sel); if (!t) return '<aside class="side"></aside>'
+  const c = Cl(t.clienteId), tec = Te(t.tecnicoId), sl = slaInfo(t)
+  const sim = S.tickets.filter((x) => x.id !== t.id && x.categoria.split(' · ')[0] === t.categoria.split(' · ')[0]).slice(0, 3)
+  return '<aside class="side"><div class="sla ' + sl.cls + '" id="sla"><div class="l">' + ICON('timer', 14) + sl.label + '</div><div class="t">' + sl.time + '</div><div class="bar"><i style="width:' + sl.pct + '%"></i></div><small>' + sl.note + '</small></div>' +
+    '<dl class="props"><dt>Estado</dt><dd><span class="st s-' + t.estado + '">' + EST[t.estado] + '</span></dd><dt>Prioridad</dt><dd><select id="prio" style="border:0;font:inherit;font-weight:700;background:none;cursor:pointer;text-align:right" class="pr p-' + t.prioridad + '">' + Object.entries(PRI).map(([k, l]) => '<option value="' + k + '"' + (k === t.prioridad ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></dd><dt>Categoría</dt><dd>' + esc(t.categoria) + '</dd><dt>Asignado</dt><dd>' + (tec ? av(tec) + esc(tec.nombre) : '<span style="color:var(--mut)">Sin asignar</span>') + '</dd><dt>Equipo</dt><dd>' + (tec ? tec.equipo : '—') + '</dd><dt>Canal</dt><dd>' + t.canal[0].toUpperCase() + t.canal.slice(1) + '</dd></dl>' +
+    '<h4>Equipo del usuario</h4><div class="eq"><div>' + ICON('laptop', 15) + esc(c.equipo) + '</div><div>' + ICON('monitor', 15) + esc(c.so) + '</div><div>' + ICON('wifi', 15) + 'IP ' + esc(c.ip) + '</div></div>' +
+    '<h4>Tickets similares</h4>' + (sim.length ? sim.map((x) => '<div class="sim" data-tk="' + x.id + '"><div class="c">TK-' + x.id + ' · ' + EST[x.estado] + '</div><b>' + esc(x.titulo) + '</b></div>').join('') : '<div style="color:var(--mut);font-size:12.5px">Sin coincidencias</div>') + '</aside>'
+}
+const PAGES = {
+  tickets: () => '<h1>Todos los tickets</h1><div class="sub">GET /api/solicitudes · ' + S.tickets.length + ' en total</div><div class="card"><table><thead><tr><th>Código</th><th>Asunto</th><th>Usuario</th><th>Prioridad</th><th>Estado</th><th>Asignado</th><th>Creado</th></tr></thead><tbody>' +
+    S.tickets.map((t) => { const c = Cl(t.clienteId), tec = Te(t.tecnicoId); return '<tr data-open="' + t.id + '"><td style="font-family:var(--mono);font-size:12px">TK-' + t.id + '</td><td><b>' + esc(t.titulo) + '</b></td><td>' + esc(c.nombre) + '</td><td><span class="pr p-' + t.prioridad + '">' + PRI[t.prioridad] + '</span></td><td><span class="st s-' + t.estado + '">' + EST[t.estado] + '</span></td><td>' + (tec ? esc(tec.nombre) : '<span style="color:var(--mut)">—</span>') + '</td><td style="color:var(--mut)">' + rel(t.fechaCreacion) + '</td></tr>' }).join('') + '</tbody></table></div>',
+  usuarios: () => '<h1>Usuarios y técnicos</h1><div class="sub">GET /api/auth/clientes · GET /api/auth/tecnicos</div><div class="g2"><div class="card"><b>Técnicos</b><table style="margin-top:8px"><tbody>' + S.tecnicos.map((t) => '<tr><td><div style="display:flex;gap:10px;align-items:center">' + av(t, 'l') + '<div><b>' + esc(t.nombre) + '</b><div style="color:var(--mut);font-size:12px">' + t.equipo + ' · ' + t.especialidad + '</div></div></div></td><td style="text-align:right">' + S.tickets.filter((x) => x.tecnicoId === t.id && open(x)).length + ' abiertos</td></tr>').join('') + '</tbody></table></div><div class="card"><b>Usuarios</b><table style="margin-top:8px"><tbody>' + S.clientes.map((c) => '<tr><td><div style="display:flex;gap:10px;align-items:center">' + av(c, 'l') + '<div><b>' + esc(c.nombre) + '</b><div style="color:var(--mut);font-size:12px">' + c.area + ' · ' + esc(c.equipo) + '</div></div></div></td><td style="text-align:right">' + S.tickets.filter((x) => x.clienteId === c.id).length + ' tickets</td></tr>').join('') + '</tbody></table></div></div>',
+  conocimiento: () => '<h1>Base de conocimiento</h1><div class="sub">Artículos usados para resolver tickets frecuentes</div><div class="kb">' + [['wifi', 'Error 809 en FortiClient VPN', 'Renovar el certificado del usuario y reiniciar el cliente.'], ['lock', 'Restablecer contraseña de SAP', 'Desbloqueo desde SU01 y envío de clave temporal.'], ['monitor', 'Pantalla azul CRITICAL_PROCESS_DIED', 'Arranque seguro, sfc /scannow y revisión de drivers.'], ['inbox', 'Outlook no sincroniza en iPhone', 'Eliminar la cuenta y volver a agregarla con autenticación moderna.'], ['box', 'Cambio de tóner HP LaserJet', 'Modelo CF258A; stock en almacén del piso 1.'], ['laptop', 'Solicitud de equipo nuevo', 'Requiere aprobación de gerencia y ficha de compras.']].map(([i, t, d]) => '<div class="card"><div class="ib2">' + ICON(i, 18) + '</div><b>' + t + '</b><div style="color:var(--mut);font-size:12.5px;margin-top:4px">' + d + '</div></div>').join('') + '</div>',
+  reportes: () => {
+    const op = S.tickets.filter(open), res = S.tickets.filter((t) => !open(t)), late = op.filter((t) => new Date(t.venceSla) < Date.now())
+    const byCat = {}; S.tickets.forEach((t) => { const k = t.categoria.split(' · ')[0]; byCat[k] = (byCat[k] || 0) + 1 }); const mc = Math.max(...Object.values(byCat))
+    const byTec = S.tecnicos.map((t) => [t.nombre, S.tickets.filter((x) => x.tecnicoId === t.id).length]); const mt = Math.max(...byTec.map((x) => x[1]), 1)
+    return '<h1>Reportes</h1><div class="sub">Indicadores de la mesa de ayuda</div><div class="kpis">' + [['Tickets abiertos', op.length], ['Resueltos', res.length], ['SLA vencido', late.length], ['Cumplimiento SLA', Math.round((1 - late.length / Math.max(1, S.tickets.length)) * 100) + '%']].map(([l, v]) => '<div class="card kpi"><span>' + l + '</span><b>' + v + '</b></div>').join('') + '</div><div class="g2"><div class="card"><b>Tickets por categoría</b>' + Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<div class="hb"><span>' + k + '</span><div class="tr"><i style="width:' + (v / mc) * 100 + '%"></i></div><b>' + v + '</b></div>').join('') + '</div><div class="card"><b>Carga por técnico</b>' + byTec.map(([k, v]) => '<div class="hb"><span>' + k + '</span><div class="tr"><i style="width:' + (v / mt) * 100 + '%;background:#16a34a"></i></div><b>' + v + '</b></div>').join('') + '</div></div>'
   },
-  components: {
-    securitySchemes: { basicAuth: { type: 'http', scheme: 'basic' } },
-    schemas: {
-      Cliente: { type: 'object', description: 'Modelo que representa a un cliente del sistema', required: ['correo', 'nombre', 'password', 'telefono'], properties: { id: { type: 'integer', format: 'int64', description: 'ID del cliente', example: 1 }, nombre: { type: 'string', maxLength: 50, minLength: 3, example: 'María Rodríguez' }, correo: { type: 'string', example: 'maria@gmail.com' }, password: { type: 'string', maxLength: 100, minLength: 6, example: '123456' }, telefono: { type: 'string', maxLength: 20, minLength: 6, example: '987654321' } } },
-      ClienteDTO: { type: 'object', description: 'Datos públicos del cliente (sin contraseña)', properties: { id: { type: 'integer', format: 'int64' }, nombre: { type: 'string' }, correo: { type: 'string' }, telefono: { type: 'string' } } },
-      Tecnico: { type: 'object', description: 'Modelo de técnico', required: ['correo', 'especialidad', 'nombre', 'password'], properties: { id: { type: 'integer', format: 'int64', example: 1 }, nombre: { type: 'string', example: 'Juan Pérez' }, correo: { type: 'string', example: 'juan.perez@mail.com' }, password: { type: 'string', example: '123456' }, especialidad: { type: 'string', example: 'Soporte técnico' } } },
-      Solicitud: { type: 'object', required: ['clienteId', 'descripcion', 'estado', 'tecnicoId', 'titulo'], properties: { id: { type: 'integer', format: 'int64' }, titulo: { type: 'string' }, descripcion: { type: 'string' }, clienteId: { type: 'integer', format: 'int64' }, tecnicoId: { type: 'integer', format: 'int64' }, estado: { type: 'string', enum: ESTADOS } } },
-      Admin: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, nombre: { type: 'string' }, correo: { type: 'string' }, password: { type: 'string' } } },
-    },
-  },
-}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> (rol ADMIN) o usa <b>Authorize</b> con otro rol.', basicLogin('admin', 'admin123'))
-</script></body></html>
+}
+async function refresh(msg) { await load(); render(); if (msg) toast(msg) }
+async function selectTicket(id) { S.sel = +id; S.draft = ''; const t = S.tickets.find((x) => x.id == id); if (t && !t.leido) { await api('PUT', '/api/solicitudes/' + id, { leido: true }); await load() } if (S.view !== 'bandeja') S.view = 'bandeja'; if (!filtered().some((x) => x.id == id)) S.filter = 'todos'; render() }
+document.body.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-v],[data-tk],[data-f],[data-mode],[data-open],button[id]'); if (!b) return
+  const d = b.dataset, t = S.tickets.find((x) => x.id === S.sel)
+  if (d.v) return go(d.v)
+  if (d.tk) return selectTicket(d.tk)
+  if (d.open) return selectTicket(d.open)
+  if (d.f) { S.filter = d.f; return render() }
+  if (d.mode) { S.draft = document.getElementById('draft').value; S.mode = d.mode; render(); return document.getElementById('draft').focus() }
+  if (b.id === 'send') { const txt = document.getElementById('draft').value; try { await api('POST', '/api/solicitudes/' + t.id + '/mensajes', { texto: txt, nota: S.mode === 'note' }); S.draft = ''; refresh(S.mode === 'note' ? 'Nota interna guardada' : 'Respuesta enviada a ' + Cl(t.clienteId).nombre) } catch (err) { toast(err.message, 'err') } return }
+  if (b.id === 'resolve') { await api('PUT', '/api/solicitudes/' + t.id, { estado: 'RESUELTO' }); return refresh('TK-' + t.id + ' resuelto · PUT /api/solicitudes/' + t.id) }
+  if (b.id === 'reopen') { await api('PUT', '/api/solicitudes/' + t.id, { estado: 'EN_PROGRESO' }); return refresh('Ticket reabierto') }
+  if (b.id === 'reassign') { const r = await modal({ title: 'Reasignar TK-' + t.id, fields: [{ k: 'tecnicoId', label: 'Técnico', type: 'select', options: S.tecnicos.map((x) => [x.id, x.nombre + ' · ' + x.equipo + ' (' + x.especialidad + ')']), value: t.tecnicoId || 1 }], submit: 'Reasignar', onSubmit: (x) => api('PUT', '/api/solicitudes/' + t.id, x) }); if (r) refresh('Ticket reasignado') }
+  if (b.id === 'newTk') { const r = await modal({ title: 'Nuevo ticket', fields: [{ k: 'clienteId', label: 'Usuario', type: 'select', options: S.clientes.map((c) => [c.id, c.nombre + ' · ' + c.area]) }, { k: 'titulo', label: 'Asunto', placeholder: 'Ej. No puedo imprimir' }, { k: 'prioridad', label: 'Prioridad', type: 'select', options: Object.entries(PRI), value: 'MEDIA', half: true }, { k: 'categoria', label: 'Categoría', type: 'select', options: ['Red · VPN', 'Red · Wi-Fi', 'Hardware · Equipos', 'Hardware · Impresoras', 'Correo · Outlook', 'Accesos · SAP', 'Aplicaciones · ERP', 'Software · Instalación'], half: true }, { k: 'descripcion', label: 'Descripción', type: 'textarea' }], submit: 'Crear ticket', onSubmit: (x) => api('POST', '/api/solicitudes', x) }); if (r) { S.sel = r.id; S.filter = 'sin'; refresh('Ticket TK-' + r.id + ' creado · POST /api/solicitudes') } }
+})
+document.body.addEventListener('change', async (e) => {
+  if (e.target.id === 'macro' && e.target.value) { const d = document.getElementById('draft'); d.value = e.target.value; d.focus() }
+  if (e.target.id === 'prio') { await api('PUT', '/api/solicitudes/' + S.sel, { prioridad: e.target.value }); refresh('Prioridad actualizada') }
+})
+document.body.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; const pos = e.target.selectionStart; render(); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos) } })
+document.body.addEventListener('keydown', (e) => { if (e.target.id === 'draft' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) document.getElementById('send').click() })
+// Cuenta regresiva del SLA en vivo
+setInterval(() => { const el = document.getElementById('sla'), t = S.tickets.find((x) => x.id === S.sel); if (el && t) { const s = slaInfo(t); el.className = 'sla ' + s.cls; el.querySelector('.t').textContent = s.time; el.querySelector('.bar i').style.width = s.pct + '%' } }, 1000)
+
+;(async () => {
+  await load()
+  S.view = RAIL.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'bandeja'
+  render()
+  demoBar({ reset: () => MockAPI.reset(), left: 72 })
+})()
+</script>
+</body>
+</html>

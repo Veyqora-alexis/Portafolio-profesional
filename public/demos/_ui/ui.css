@@ -1,0 +1,34 @@
+/* Piezas compartidas: toasts, modal y banner de demo. Cada app define --acc (acento) y --ui-* para su tema. */
+.ic { flex: none; display: inline-block; vertical-align: middle }
+#ui-toasts { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 100000; display: grid; gap: 8px; pointer-events: none }
+.ui-toast { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: #111827; color: #fff; font: 500 13px/1.3 var(--font, system-ui); box-shadow: 0 12px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(-8px); transition: .25s ease }
+.ui-toast.in { opacity: 1; transform: none }
+.ui-toast.ok .ic { color: #34d399 } .ui-toast.err .ic { color: #f87171 }
+.ui-modal-bg { position: fixed; inset: 0; z-index: 99990; background: rgba(10,12,20,.5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px; opacity: 0; transition: opacity .2s }
+.ui-modal-bg.in { opacity: 1 }
+.ui-modal { width: min(460px, 100%); max-height: calc(100vh - 40px); overflow: auto; background: var(--ui-bg, #fff); color: var(--ui-fg, #111827); border: 1px solid var(--ui-line, #e5e7eb); border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.3); font-family: var(--font, system-ui); transform: translateY(10px) scale(.98); transition: transform .2s }
+.ui-modal-bg.in .ui-modal { transform: none }
+.ui-modal-h { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 6px }
+.ui-modal-h h3 { margin: 0; font-size: 16px; font-weight: 700 }
+.ui-x { border: 0; background: none; color: var(--ui-mut, #6b7280); cursor: pointer; padding: 4px; border-radius: 8px }
+.ui-x:hover { background: var(--ui-soft, #f3f4f6) }
+.ui-modal-b { padding: 8px 18px }
+.ui-fields { display: flex; flex-wrap: wrap; gap: 12px }
+.ui-field { display: grid; gap: 5px; flex: 1 1 100%; font-size: 12px; font-weight: 600; color: var(--ui-mut, #6b7280) }
+.ui-field.half { flex: 1 1 calc(50% - 6px) }
+.ui-field input, .ui-field select, .ui-field textarea { font: 500 14px/1.3 var(--font, system-ui); color: var(--ui-fg, #111827); background: var(--ui-input, #fff); border: 1px solid var(--ui-line, #e5e7eb); border-radius: 10px; padding: 10px 12px; outline: none; width: 100%; box-sizing: border-box; resize: vertical }
+.ui-field input:focus, .ui-field select:focus, .ui-field textarea:focus { border-color: var(--acc, #059669); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc, #059669) 18%, transparent) }
+.ui-err { color: #dc2626; font-size: 12.5px; min-height: 16px; margin: 10px 0 0 }
+.ui-modal-f { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px 18px }
+.ui-btn { font: 600 13px/1 var(--font, system-ui); border-radius: 10px; padding: 10px 14px; cursor: pointer; border: 1px solid transparent }
+.ui-btn.primary { background: var(--acc, #059669); color: var(--acc-fg, #fff) }
+.ui-btn.primary:disabled { opacity: .6; cursor: wait }
+.ui-btn.ghost { background: transparent; border-color: var(--ui-line, #e5e7eb); color: var(--ui-fg, #111827) }
+.ui-demobar { position: fixed; right: 14px; bottom: 14px; z-index: 99980; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); padding: 8px 10px 8px 14px; border-radius: 999px; background: rgba(17,17,17,.92); color: #ffd2b5; font: 500 12px/1.3 system-ui, sans-serif; border: 1px solid #ff6a2b; box-shadow: 0 10px 30px rgba(0,0,0,.35); backdrop-filter: blur(6px) }
+.ui-demobar b { color: #fff }
+.ui-demobar .dot { width: 7px; height: 7px; border-radius: 50%; background: #ff6a2b; box-shadow: 0 0 0 4px rgba(255,106,43,.2) }
+.ui-demobar a { color: #fff; background: #ff6a2b; border-radius: 999px; padding: 5px 11px; text-decoration: none; font-weight: 700 }
+.ui-demobar button { background: none; border: 1px solid #ffb38a; color: #ffd2b5; border-radius: 999px; padding: 4px 10px; font: inherit; cursor: pointer }
+.ui-demobar button[data-k=x] { border: 0; padding: 4px 6px }
+.ui-demobar .more { display: none }
+.ui-demobar:hover .more { display: inline }

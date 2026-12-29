@@ -38,7 +38,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="ft__word" ref={word} onPointerMove={move} aria-hidden="true">
-        <span>Alexis</span><Spark className="ft__s" />
+        <span>Bryan Ramos</span><Spark className="ft__s" />
       </div>
       <div className="ft__base">
         <span>© {new Date().getFullYear()} {profile.name}</span>

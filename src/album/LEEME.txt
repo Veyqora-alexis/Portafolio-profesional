@@ -1,0 +1,8 @@
+FOTOS DEL ÁLBUM
+Copia aquí tus fotos (.jpg, .png o .webp) y aparecen solas en la sección Álbum.
+El nombre del archivo es lo que se lee debajo:
+
+  2026-11-16 Mi primer cliente.jpg   ->  fecha '26 11 16 y texto "Mi primer cliente"
+  Con el equipo.jpg                  ->  solo el texto
+
+Se ordenan de la más nueva a la más antigua. Mejor si cada foto pesa menos de 500 KB.

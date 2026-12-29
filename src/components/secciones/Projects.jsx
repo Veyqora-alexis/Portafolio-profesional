@@ -1,48 +1,349 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { projects, categories } from '../../data'
-import { PROJECT_ICONS, FaGithub, techColor, ArrowUR } from '../ui/icons'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { projects } from '../../data'
+import { FaGithub, techColor, ArrowUR } from '../ui/icons'
 import { useMedia } from '../../hooks/useScroll'
-import ViewSwitch from '../ui/ViewSwitch'
+import { scrollToTarget } from '../../lib/smooth'
 import Reveal from '../ui/Reveal'
 import Tilt from '../ui/Tilt'
 
+gsap.registerPlugin(ScrollTrigger)
+// En celular la barra del navegador cambia el alto al hacer scroll: no recalcular por eso (evita saltos)
+ScrollTrigger.config({ ignoreMobileResize: true })
+
 const ease = [0.19, 1, 0.22, 1]
 const pad = (n) => String(n).padStart(2, '0')
-// En "Todos" el carrusel muestra todos los proyectos, en el orden de data.js
-const SELECTED = projects
 const st = (p) => (p.status === 'ACTIVO' ? 'Activo' : 'Completado')
 const CAT_NAMES = { TODOS: 'Todos', DEVOPS: 'DevOps', 'BACKEND-API': 'Backend-api' }
 const cat = (c) => CAT_NAMES[c] || c.charAt(0) + c.slice(1).toLowerCase()
-const VIEWS = [{ id: 'reel', label: 'Destacados' }, { id: 'list', label: 'Lista' }]
-const byCat = (c) => (c === 'TODOS' ? projects : projects.filter((p) => p.category === c))
 
-// Filtros por categoría (compartidos por las dos vistas)
-function Filters({ filter, onFilter }) {
+// ── "El estudio": cada proyecto se proyecta en vivo en una pantalla del carrete ──
+const BASE = import.meta.env.BASE_URL
+const demoUrl = (p) => p.demo || (p.demoSim ? BASE + p.demoSim : null)
+// Solo proyectos con una demo real (sitio publicado o demo incluida en el portafolio)
+const LIST = projects.filter(demoUrl)
+const N = LIST.length
+const oneLine = (t) => t.split(/(?<=\.)\s/)[0]
+// Permisos mínimos para que cada demo funcione (formularios, datos guardados, ventanas propias)
+const sandbox = (p) => 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox' + (p.downloads ? ' allow-downloads' : '')
+// Si un sitio prohíbe mostrarse dentro de otro (X-Frame-Options / frame-ancestors), se marca con noFrame
+const framable = (p) => !p.noFrame
+// En el carrete: las demos que arrancan algo pesado al abrir (p. ej. Python) van como captura
+const inReel = (p) => framable(p) && p.reel !== 'shot'
+// Capturas del carrete al tamaño justo (webp 1280×720) y reflejo ya desenfocado (320×180): sin filter en vivo
+const reelShot = (p) => `proyectos/reel/p${p.id}.webp`
+const reflShot = (p) => `proyectos/reel/p${p.id}-r.webp`
+const FW = 1440, FH = 810 // la demo se dibuja a tamaño escritorio y se escala a la pantalla
+
+function Head({ c }) {
   return (
-    <div className="filters" role="group" aria-label="Filtrar proyectos">
-      {categories.map((c) => (
-        <button key={c} type="button" aria-pressed={filter === c} onClick={() => onFilter(c)}>
-          {cat(c)}<b>{byCat(c).length}</b>
-        </button>
-      ))}
+    <div className="st__head">
+      <span className="st__lbl st__lbl--line"><i />Todos los proyectos</span>
+      <span className="st__lbl st__lbl--live"><i />Demo en vivo</span>
+      <span className="st__count" aria-live="polite" aria-label={`Proyecto ${c + 1} de ${N}`}>
+        <span className="st__num">{LIST.map((p, i) => <b key={p.id} data-on={i === c ? '1' : '0'}>{pad(i + 1)}</b>)}</span>
+        <span className="st__of">/ {pad(N)}</span>
+      </span>
     </div>
   )
 }
 
-// Barra superior: título de sección + vista (arriba) y filtros (abajo, separados)
-function PjBar({ view, onView, filter, onFilter }) {
+function Buttons({ p, onDemo, onCase }) {
+  const url = demoUrl(p)
   return (
-    <div className="pj__bar">
-      <div className="pj__top">
-        <span className="kick">(Proyectos) — 02</span>
-        <ViewSwitch id="projects" views={VIEWS} view={view} onChange={onView} label="Cambiar vista de proyectos" />
+    <>
+      {framable(p)
+        ? <button type="button" className="st__btn st__btn--e" onClick={() => onDemo(p)}>Probar la demo <span aria-hidden="true">↗</span></button>
+        : <a className="st__btn st__btn--e" href={url} target="_blank" rel="noopener noreferrer">Probar la demo <span aria-hidden="true">↗</span></a>}
+      <a className="st__btn" href={url} target="_blank" rel="noopener noreferrer">Abrir sitio <span aria-hidden="true">↗</span></a>
+      <button type="button" className="st__btn st__btn--g" onClick={() => onCase(p)}>Ver caso</button>
+    </>
+  )
+}
+
+// Pantalla del carrete: captura fija y, si está al centro (o es la siguiente), el sitio real encima
+const Screen = memo(function Screen({ p, i, live, loaded, onLoaded }) {
+  return (
+    <div className="st__scr" data-i={i}>
+      <div className={`st__glass${framable(p) ? '' : ' is-pan'}`}>
+        <img className="st__img" src={reelShot(p)} alt="" decoding="async" draggable="false" width="1280" height="720" />
+        {live && framable(p) && (
+          <iframe className={`st__frame${loaded ? ' is-in' : ''}`} src={demoUrl(p)} title={`Demo en vivo de ${p.title}`} width={FW} height={FH}
+            sandbox={sandbox(p)} loading="eager" tabIndex={-1} aria-hidden="true" onLoad={() => onLoaded(i)} />
+        )}
+        <i className="st__dim" />
       </div>
-      <div className="pj__ctl">
-        <span className="pj__fl" aria-hidden="true">Filtrar</span>
-        <Filters filter={filter} onFilter={onFilter} />
+      <img className="st__refl" src={reflShot(p)} alt="" aria-hidden="true" decoding="async" draggable="false" />
+    </div>
+  )
+})
+
+function Reel({ phone, onDemo, onCase }) {
+  const outer = useRef(null)
+  const pin = useRef(null)
+  const trig = useRef(null)
+  const [c, setC] = useState(0)
+  const [near, setNear] = useState(false)
+  const [loaded, setLoaded] = useState({})
+  const cRef = useRef(0); cRef.current = c
+  const moved = useRef(0) // último instante en que el carrete se movió
+
+  // Las demos solo se montan cuando el carrete se asienta (sin scroll ~0,4 s): nunca durante un scroll rápido
+  const [rest, setRest] = useState(-1)
+  const [still, setStill] = useState(true)
+  // Cualquier scroll de la página cuenta como movimiento (también la entrada, antes de anclarse)
+  useEffect(() => {
+    // Mientras se mueve, las demos en vivo se ocultan tras su captura (solo se mueven imágenes: más fluido)
+    const on = () => { moved.current = performance.now(); pin.current?.classList.add('is-moving') }
+    addEventListener('scroll', on, { passive: true })
+    return () => removeEventListener('scroll', on)
+  }, [])
+  useEffect(() => {
+    if (phone || !near) { setRest(-1); return }
+    const id = setInterval(() => {
+      const v = performance.now() - moved.current > 400
+      setStill(v)
+      if (v) pin.current?.classList.remove('is-moving')
+      if (v) {
+        const k = cRef.current
+        // La demo se monta en un momento libre del navegador, no en medio de un frame
+        if ('requestIdleCallback' in window) requestIdleCallback(() => { if (performance.now() - moved.current > 400) setRest(k) }, { timeout: 600 })
+        else setRest(k)
+      }
+    }, 150)
+    return () => clearInterval(id)
+  }, [phone, near])
+
+  // Máximo 2 iframes: el del centro y, cuando ya cargó, el siguiente (si no es pesado)
+  const restLive = rest >= 0 && inReel(LIST[rest])
+  const [next, setNext] = useState(false)
+  useEffect(() => { setNext(false) }, [rest])
+  const curReady = rest >= 0 && (!restLive || !!loaded[rest])
+  useEffect(() => {
+    if (!curReady) return
+    const t = setTimeout(() => { if (performance.now() - moved.current > 400) setNext(true) }, 800)
+    return () => clearTimeout(t)
+  }, [curReady, rest])
+  const live = new Set()
+  // Una demo pesada (three.js) se descarga apenas el carrete empieza a moverse
+  if (restLive && !(LIST[rest].heavy && (!still || c !== rest))) live.add(rest)
+  if (next && rest + 1 < N && inReel(LIST[rest + 1]) && !LIST[rest + 1].heavy) live.add(rest + 1)
+  const liveKey = [...live].join(',')
+  useEffect(() => { setLoaded((l) => Object.fromEntries(Object.entries(l).filter(([k]) => live.has(+k)))) }, [liveKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const onLoaded = useCallback((k) => setLoaded((l) => ({ ...l, [k]: true })), [])
+
+  // Las demos se cargan solo cuando el estudio está cerca de la pantalla
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '60% 0px' })
+    io.observe(outer.current)
+    return () => io.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
+    let ro = null
+    const ctx = gsap.context(() => {
+      const screens = gsap.utils.toArray('.st__scr', pin.current)
+      // Decodifica las capturas de antemano para que no se decodifiquen en pleno movimiento
+      pin.current.querySelectorAll('.st__scr img').forEach((im) => im.decode?.().catch(() => {}))
+      // El ancho se mide en una pieza fija (no en una pantalla, que puede estar oculta con display none)
+      const probe = pin.current.querySelector('.st__probe')
+      let cur = 0, w = probe.offsetWidth, last = 0
+      const render = (p) => {
+        last = p
+        // Movimiento continuo: al pasar por el centro solo desacelera (al 40 % de la velocidad), nunca se detiene
+        const q = p - 0.6 * Math.sin(2 * Math.PI * p) / (2 * Math.PI)
+        screens.forEach((el, i) => {
+          const d = i - q, a = Math.abs(d)
+          // Fuera de vista: display none (sin capa); solo las ~5 pantallas visibles tienen capa propia
+          const show = a <= 2.4
+          if (el._on !== show) { el._on = show; el.style.display = show ? '' : 'none' }
+          if (!show) return
+          const x = d * w * (phone ? 0.96 : 1.02) - Math.sign(d) * Math.max(0, a - 1) * w * 0.14
+          const z = -Math.min(a, 2) * w * 0.3
+          const r = gsap.utils.clamp(-2, 2, d) * 30
+          el.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${r.toFixed(2)}deg)`
+          el.style.setProperty('--d', Math.min(1, a).toFixed(3))
+          const zi = String(10 - Math.round(a * 2))
+          if (el.style.zIndex !== zi) el.style.zIndex = zi
+        })
+        const k = Math.min(N - 1, Math.max(0, Math.round(q)))
+        if (k !== cur) { cur = k; setC(k) }
+      }
+      const s = { p: 0 }
+      render(0)
+      const tw = gsap.to(s, {
+        p: N - 1, ease: 'none', onUpdate: () => { moved.current = performance.now(); pin.current?.classList.add('is-moving'); render(s.p) },
+        scrollTrigger: { trigger: pin.current, start: 'top top', end: () => '+=' + (N - 1) * innerHeight * (phone ? 0.55 : 0.7), pin: true, anticipatePin: 1, scrub: phone ? 0.3 : true, invalidateOnRefresh: true, onRefresh: () => render(s.p) },
+      })
+      trig.current = tw.scrollTrigger
+
+      // Ancho de pantalla y escala del sitio (1440×810) medidos solo al cambiar el tamaño, no en cada frame
+      ro = new ResizeObserver(() => {
+        w = probe.offsetWidth
+        pin.current?.style.setProperty('--s', (w / FW).toFixed(5))
+        render(last)
+      })
+      ro.observe(probe)
+
+      // Entrada: el estudio sube como una página sobre la sección anterior, que se aleja y oscurece
+      const prev = outer.current.closest('section')?.previousElementSibling
+      const tl = gsap.timeline({ scrollTrigger: { trigger: outer.current, start: 'top bottom', end: 'top top', scrub: true } })
+      // (se oscurece con una capa encima, no con filter: así no se repinta la sección en cada frame)
+      if (prev) {
+        prev.classList.add('st-under')
+        tl.fromTo(prev, { scale: 1, '--st-dark': 0 }, { scale: 0.92, '--st-dark': 0.72, transformOrigin: '50% 100%', ease: 'none' }, 0)
+      }
+      tl.fromTo('.st__rise', { yPercent: 22 }, { yPercent: 0, ease: 'none' }, 0)
+    }, outer)
+    // Si cambia el alto de lo de arriba (imágenes, fuentes, el núcleo 3D), recalcula dónde empieza el anclaje
+    let rt = 0, h = document.body.offsetHeight
+    const bodyRO = new ResizeObserver(() => {
+      const nh = document.body.offsetHeight
+      if (Math.abs(nh - h) < 2) return
+      h = nh; clearTimeout(rt); rt = setTimeout(() => ScrollTrigger.refresh(), 250)
+    })
+    bodyRO.observe(document.body)
+    const prevEl = outer.current.closest('section')?.previousElementSibling
+    return () => { ro?.disconnect(); bodyRO.disconnect(); clearTimeout(rt); trig.current = null; ctx.revert(); prevEl?.classList.remove('st-under') }
+  }, [phone])
+
+  // Ir a un proyecto con los botones ‹ › (teclado): lleva el scroll al punto donde está al centro
+  const goTo = (k) => {
+    const t = trig.current
+    if (!t) return
+    k = Math.max(0, Math.min(N - 1, k))
+    scrollToTarget(t.start + (t.end - t.start) * (k / (N - 1)) + 1)
+  }
+
+  const p = LIST[c]
+  return (
+    <div className="st__outer" ref={outer}>
+      <div className="st__pin" ref={pin}>
+        <svg className="st__arc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 C 16 34 30 0 50 0 C 70 0 84 34 100 100 Z" /></svg>
+        <div className="st__stage">
+          <div className="st__glow" aria-hidden="true" />
+          <div className="st__floor" aria-hidden="true" />
+          <Head c={c} />
+          <div className="st__rise">
+            <div className="st__reel" aria-hidden="true">
+              <i className="st__probe" />
+              {LIST.map((x, i) => <Screen key={x.id} p={x} i={i} live={live.has(i)} loaded={!!loaded[i]} onLoaded={onLoaded} />)}
+            </div>
+            <div className="st__info">
+              <div className="st__meta" aria-live="polite">
+                {LIST.map((x, i) => (
+                  <div key={x.id} className="st__txt" data-on={i === c ? '1' : '0'} aria-hidden={i !== c}>
+                    <span className="st__kind">{cat(x.category)} · {x.year}</span>
+                    <h3 className="st__title">{x.title}</h3>
+                    <p className="st__line">{oneLine(x.description)}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="st__btns">
+                <Buttons p={p} onDemo={onDemo} onCase={onCase} />
+                <span className="st__nav">
+                  <button type="button" className="st__arw" onClick={() => goTo(c - 1)} disabled={c === 0} aria-label="Proyecto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+                  <button type="button" className="st__arw" onClick={() => goTo(c + 1)} disabled={c === N - 1} aria-label="Proyecto siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+  )
+}
+
+// Con "reducir movimiento": lista fija de todos los proyectos, sin carrete ni scroll anclado
+function StaticList({ onDemo, onCase }) {
+  return (
+    <div className="st__static">
+      <Head c={0} />
+      <ul className="st__grid">
+        {LIST.map((p) => (
+          <li key={p.id} className="st__card">
+            <img src={shot(p)} alt={`Pantalla de ${p.title}`} loading="lazy" decoding="async" />
+            <span className="st__kind">{cat(p.category)} · {p.year}</span>
+            <h3 className="st__title">{p.title}</h3>
+            <p className="st__line">{oneLine(p.description)}</p>
+            <div className="st__btns"><Buttons p={p} onDemo={onDemo} onCase={onCase} /></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// Demo a casi pantalla completa, totalmente interactiva. Se cierra con la X, clic afuera o Escape.
+function DemoOverlay({ p, onClose }) {
+  const x = useRef(null)
+  const [ok, setOk] = useState(false)
+  useEffect(() => {
+    const from = document.activeElement
+    x.current?.focus({ preventScroll: true })
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const k = (e) => { if (e.key === 'Escape') onClose() }
+    addEventListener('keydown', k)
+    return () => { removeEventListener('keydown', k); document.body.style.overflow = prevOverflow; if (from?.isConnected) from.focus({ preventScroll: true }) }
+  }, [onClose])
+  const url = demoUrl(p)
+  // Escape también cierra cuando el foco está dentro de la demo (solo se puede en las del propio sitio)
+  const onLoad = (e) => {
+    setOk(true)
+    try { e.currentTarget.contentWindow.addEventListener('keydown', (k) => { if (k.key === 'Escape') onClose() }) } catch { /* demo de otro dominio */ }
+  }
+  return (
+    <motion.div className="st-ov" role="dialog" aria-modal="true" aria-label={`Demo de ${p.title}`} onClick={(e) => e.target === e.currentTarget && onClose()}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+      <motion.div className="st-ov__box" initial={{ y: 30, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.98 }} transition={{ duration: 0.5, ease }}>
+        <div className="st-ov__bar">
+          <span className="st__lbl st__lbl--live"><i />{p.title}</span>
+          <span className="st-ov__acts">
+            <a className="st__btn" href={url} target="_blank" rel="noopener noreferrer">Abrir sitio <span aria-hidden="true">↗</span></a>
+            <button type="button" className="st-ov__x" ref={x} onClick={onClose} aria-label="Cerrar demo">✕</button>
+          </span>
+        </div>
+        <div className="st-ov__view">
+          <img src={shot(p)} alt="" aria-hidden="true" className={ok ? 'is-out' : ''} />
+          <iframe src={url} title={`Demo interactiva de ${p.title}`} sandbox={sandbox(p)} onLoad={onLoad} className={ok ? 'is-in' : ''} />
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+export default function Projects() {
+  const reduced = useMedia('(prefers-reduced-motion: reduce)')
+  const phone = useMedia('(max-width: 759px), (pointer: coarse)')
+  const [open, setOpen] = useState(null)
+  const [demo, setDemo] = useState(null)
+  const close = useRef(() => setDemo(null)).current
+  // El proyecto destacado abre aquí su demo o su caso
+  useEffect(() => {
+    const on = (e) => {
+      const p = LIST.find((x) => x.id === e.detail.id)
+      if (p) (e.detail.type === 'demo' ? setDemo : setOpen)(p)
+    }
+    addEventListener('proyecto:abrir', on)
+    return () => removeEventListener('proyecto:abrir', on)
+  }, [])
+  return (
+    <section id="estudio" className="st" data-tone="dark">
+      {reduced
+        ? <StaticList onDemo={setDemo} onCase={setOpen} />
+        : <Reel key={phone ? 'm' : 'd'} phone={phone} onDemo={setDemo} onCase={setOpen} />}
+      {createPortal(
+        <>
+          <AnimatePresence>{demo && <DemoOverlay key={demo.id} p={demo} onClose={close} />}</AnimatePresence>
+          <AnimatePresence>{open && <Detail project={open} list={LIST} onPick={setOpen} onClose={() => setOpen(null)} />}</AnimatePresence>
+        </>,
+        document.body,
+      )}
+    </section>
   )
 }
 
@@ -57,243 +358,6 @@ export function ProjectPoster({ p, small }) {
         {p.tech.slice(0, small ? 3 : 4).map((t) => <span key={t} style={{ '--c': techColor(t) }}><i />{t}</span>)}
       </div>
     </div>
-  )
-}
-
-// Destacados: mazo 3D que se recorre con las flechas ‹ › (botones, teclado o deslizando)
-function Reel({ items, onOpen, bar }) {
-  const ref = useRef(null)
-  const SELECTED = items
-  const n = SELECTED.length
-  const [a, setA] = useState(0)
-  const [dir, setDir] = useState('down')
-  // Al cambiar el filtro: vuelve al primero sin "rebobinar" el mazo y hace un fundido suave
-  const ids = SELECTED.map((x) => x.id).join(',')
-  const [swap, setSwap] = useState(0)
-  const [still, setStill] = useState(false)
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) { first.current = false; return }
-    setStill(true); setA(0); setDir('down'); setSwap((k) => k + 1)
-    const r = requestAnimationFrame(() => requestAnimationFrame(() => setStill(false)))
-    return () => cancelAnimationFrame(r)
-  }, [ids])
-  const go = (step) => {
-    setDir(step > 0 ? 'down' : 'up')
-    setA((v) => (v + step + n) % n)
-  }
-  const goRef = useRef(go); goRef.current = go
-
-  // Teclado: ← → solo cuando la sección está a la vista y no hay un caso abierto
-  useEffect(() => {
-    const el = ref.current
-    let seen = false
-    const io = new IntersectionObserver(([e]) => { seen = e.intersectionRatio > 0.45 }, { threshold: [0, 0.45, 1] })
-    io.observe(el)
-    const key = (e) => {
-      if (!seen || document.querySelector('.detail')) return
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-      if (e.key === 'ArrowRight') { e.preventDefault(); goRef.current(1) }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); goRef.current(-1) }
-    }
-    addEventListener('keydown', key)
-    return () => { io.disconnect(); removeEventListener('keydown', key) }
-  }, [])
-
-  // Deslizar con el dedo (o arrastrar con el mouse) sobre el mazo
-  const sw = useRef(null)
-  const down = (e) => { sw.current = { x: e.clientX, y: e.clientY } }
-  const up = (e) => {
-    const s0 = sw.current; sw.current = null
-    if (!s0) return
-    const dx = e.clientX - s0.x, dy = e.clientY - s0.y
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { swiped.current = true; go(dx < 0 ? 1 : -1) }
-  }
-  const swiped = useRef(false)
-  const open = () => { if (swiped.current) { swiped.current = false; return } onOpen(SELECTED[a]) }
-
-  const s = (i) => (i === a ? '1' : i < a ? 'out' : '0')
-  return (
-    <div className={`wk wk--nav${still ? ' is-still' : ''}`} ref={ref} style={{ '--n': n, '--f': a }} data-dir={dir} data-swap={swap % 2}>
-      <div className="wk__stage">
-        <div className="wk__bgs" aria-hidden="true">
-          {SELECTED.map((x, i) => <span key={x.id} className="wk__bg" data-on={i === a ? '1' : '0'} style={{ '--brand': techColor(x.tech[0]) }} />)}
-        </div>
-        <div className="wk__head">{bar}</div>
-
-        <div key={`n${ids}`} className="wk__names" aria-live="polite">
-          {SELECTED.map((x, i) => (
-            <h3 key={x.id} className="wk__name" data-on={s(i)}>
-              <button type="button" onClick={() => onOpen(x)} tabIndex={i === a ? 0 : -1}>{x.title}</button>
-            </h3>
-          ))}
-        </div>
-
-        <div className="wk__center">
-          <Tilt className="wk__tilt" max={7}>
-          <button key={ids} type="button" className="wk__deck" onClick={open} onPointerDown={down} onPointerUp={up} onPointerCancel={() => { sw.current = null }} aria-label={`Ver caso: ${SELECTED[a].title}`}>
-            {SELECTED.map((x, i) => (
-              <div key={x.id} className="wk__card" data-on={i === a ? '1' : '0'} style={{ '--i': i }}><ProjectPoster p={x} /></div>
-            ))}
-            <span className="wk__open">Ver caso <ArrowUR size={12} /></span>
-          </button>
-          </Tilt>
-          {n > 1 && <>
-            <button type="button" className="wk__arw wk__arw--prev" onClick={() => go(-1)} aria-label="Proyecto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-            <button type="button" className="wk__arw wk__arw--next" onClick={() => go(1)} aria-label="Proyecto siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
-
-          </>}
-        </div>
-
-        <div key={`s${ids}`} className="wk__side">
-          {SELECTED.map((x, i) => (
-            <div key={x.id} className="wk__desc" data-on={s(i)}>
-              <span className="wk__kind">{cat(x.category)} — {x.year}</span>
-              <p className="wk__line">{x.description}</p>
-              <span className={`status${x.status === 'ACTIVO' ? ' on' : ''}`}><i />{st(x)}</span>
-            </div>
-          ))}
-          <div className="wk__ring" style={{ '--sub': (a + 1) / n }}>
-            <svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="29" pathLength="1" /><circle className="wk__arc" cx="31" cy="31" r="29" pathLength="1" /></svg>
-            <span className="wk__roll" style={{ '--i': a }}>{SELECTED.map((x, i) => <span key={i} style={{ '--n': i }}>{pad(i + 1)}</span>)}</span>
-          </div>
-          {n > 1 && <div className="wk__dots" role="tablist" aria-label="Elegir proyecto">
-              {SELECTED.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === a} aria-label={x.title} onClick={() => { if (i !== a) { setDir(i > a ? 'down' : 'up'); setA(i) } }} />)}
-            </div>}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// Archivo completo: filas con filtros y vista previa que sigue al puntero
-function Archive({ list, onOpen, bar }) {
-  const [hover, setHover] = useState(null)
-  const media = useRef(null)
-  const zone = useRef(null)
-
-  useEffect(() => {
-    const z = zone.current
-    let x = 0, y = 0, tx = 0, ty = 0, raf
-    const move = (e) => { const r = z.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top }
-    const loop = () => {
-      x += (tx - x) * 0.14; y += (ty - y) * 0.14
-      if (media.current) media.current.style.translate = `${x + 30}px ${y - 110}px`
-      raf = requestAnimationFrame(loop)
-    }
-    z.addEventListener('pointermove', move); raf = requestAnimationFrame(loop)
-    return () => { z.removeEventListener('pointermove', move); cancelAnimationFrame(raf) }
-  }, [])
-
-  return (
-    <div className="nt">
-      {bar}
-      <Reveal className="nt__t">Trabajo real, <em>de punta a punta.</em></Reveal>
-      <div className="nt__zone" ref={zone} onPointerLeave={() => setHover(null)}>
-        <ul className="nt__list">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {list.map((p, i) => {
-              const Ic = PROJECT_ICONS[p.icon]
-              return (
-                <motion.li key={p.id} layout style={{ transformPerspective: 900, originY: 0 }} initial={{ opacity: 0, rotateX: -65, y: 18 }} whileInView={{ opacity: 1, rotateX: 0, y: 0 }} viewport={{ once: false, amount: 0.3 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.7, ease, delay: Math.min(i, 8) * 0.04 }}>
-                  <button type="button" className="nt__row" onClick={() => onOpen(p, list)} onPointerEnter={() => setHover(p)} onFocus={() => setHover(null)}>
-                    <span className="nt__date">N.º {pad(p.id)} · {p.year}</span>
-                    <span className="nt__title"><span className="nt__mi" style={{ '--brand': techColor(p.tech[0]) }}><Ic /></span>{p.title}</span>
-                    <span className="nt__tech">{p.tech.slice(0, 3).map((t) => <span key={t} style={{ '--c': techColor(t) }}><i />{t}</span>)}</span>
-                    <span className="nt__tag">{cat(p.category)}</span>
-                    <span className="nt__arr"><ArrowUR /></span>
-                  </button>
-                </motion.li>
-              )
-            })}
-          </AnimatePresence>
-        </ul>
-        <div className="nt__media" ref={media} data-on={hover ? '1' : '0'} aria-hidden="true">
-          {hover && <ProjectPoster p={hover} small />}
-        </div>
-      </div>
-
-      <div className="more">
-        <a className="btn-o" href="https://github.com/Veyqora-alexis" target="_blank" rel="noopener noreferrer"><FaGithub /> Ver más en GitHub <ArrowUR /></a>
-      </div>
-    </div>
-  )
-}
-
-// En celular, los destacados se deslizan de lado
-function Strip({ items, onOpen, bar }) {
-  const row = useRef(null)
-  const nudge = (k) => { const r = row.current; if (r) r.scrollBy({ left: k * r.clientWidth * 0.8, behavior: 'smooth' }) }
-  return (
-    <div className="pjm">
-      {bar}
-      <Reveal className="nt__t">Trabajo <em>destacado.</em></Reveal>
-      <div className="pjm__row" ref={row}>
-        {items.map((p, i) => (
-          <motion.button key={p.id} type="button" className="pjm__card" onClick={() => onOpen(p)}
-            initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: false }} transition={{ duration: 0.7, ease, delay: i * 0.06 }}>
-            <ProjectPoster p={p} small />
-            <span className="pjm__n">N.º {pad(p.id)} · {cat(p.category)}</span>
-            <span className="pjm__t">{p.title}</span>
-          </motion.button>
-        ))}
-      </div>
-      <div className="pjm__nav">
-        <button type="button" className="wk__arw" onClick={() => nudge(-1)} aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-        <p className="pjm__hint">Desliza o usa las flechas</p>
-        <button type="button" className="wk__arw" onClick={() => nudge(1)} aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
-      </div>
-    </div>
-  )
-}
-
-// Precarga las pantallas para que al filtrar no aparezcan en blanco
-let preloaded = false
-const preload = () => {
-  if (preloaded || typeof window === 'undefined') return
-  preloaded = true
-  projects.forEach((p) => { const im = new Image(); im.decoding = 'async'; im.src = shot(p) })
-}
-
-export default function Projects() {
-  useEffect(() => {
-    const id = 'requestIdleCallback' in window ? requestIdleCallback(preload) : setTimeout(preload, 800)
-    return () => ('cancelIdleCallback' in window ? cancelIdleCallback(id) : clearTimeout(id))
-  }, [])
-  const desk = useMedia('(min-width: 960px)')
-  const [open, setOpen] = useState(null)
-  const [view, setView] = useState('reel')
-  const [filter, setFilter] = useState('TODOS')
-  const sec = useRef(null)
-  const list = useMemo(() => byCat(filter), [filter])
-  // Destacados: con "Todos" muestra la selección; con un filtro, todos los de esa categoría
-  const featured = filter === 'TODOS' ? SELECTED : list
-  const show = (p, l = projects) => setOpen({ p, list: l })
-  const toTop = () => {
-    const el = sec.current
-    if (!el) return
-    const top = el.getBoundingClientRect().top + scrollY
-    if (Math.abs(scrollY - top) > 2) scrollTo({ top, behavior: 'instant' })
-  }
-  const pickFilter = (c) => { if (c === filter) return; setFilter(c); if (view === 'reel' && desk) requestAnimationFrame(toTop) }
-  const bar = <PjBar view={view} onView={(v) => v !== view && setView(v)} filter={filter} onFilter={pickFilter} />
-  const Featured = desk ? Reel : Strip
-  return (
-    <section id="proyectos" data-tone="dark" ref={sec}>
-      <AnimatePresence mode="wait" initial={false} onExitComplete={toTop}>
-        <motion.div key={view}
-          initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease }, transitionEnd: { filter: 'none', transform: 'none' } }}
-          exit={{ opacity: 0, y: -12, filter: 'blur(6px)', transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] } }}>
-          {view === 'reel'
-            ? <Featured items={featured} onOpen={(p) => show(p, featured)} bar={bar} />
-            : <Archive list={list} onOpen={show} bar={bar} />}
-        </motion.div>
-      </AnimatePresence>
-      <AnimatePresence>
-        {open && <Detail project={open.p} list={open.list} onPick={(p) => setOpen((o) => ({ ...o, p }))} onClose={() => setOpen(null)} />}
-      </AnimatePresence>
-    </section>
   )
 }
 
@@ -325,6 +389,14 @@ function Detail({ project: p, list, onPick, onClose }) {
           <span className="kick">N.º {pad(p.id)} — {cat(p.category)}</span>
           <Reveal key={p.id} className="detail__t" step={14}>{p.title}</Reveal>
           <p className="detail__lead">{p.description}</p>
+          {p.client && <p className="detail__client"><i />{p.client}</p>}
+          {p.story && (
+            <div className="detail__story">
+              <div><span>El problema</span><p>{p.story.problema}</p></div>
+              <div><span>Decisión técnica</span><p>{p.story.decision}</p></div>
+              <div><span>Resultado</span><p>{p.story.resultado}</p></div>
+            </div>
+          )}
           <dl className="detail__dl">
             <div><dt>Año</dt><dd>{p.year}</dd></div>
             <div><dt>Estado</dt><dd><span className={`status${p.status === 'ACTIVO' ? ' on' : ''}`}><i />{st(p)}</span></dd></div>

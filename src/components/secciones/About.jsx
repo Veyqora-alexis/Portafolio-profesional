@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { profile, timeline, practice } from '../../data'
-import Reveal from '../ui/Reveal'
-import Tilt from '../ui/Tilt'
+import Titulo from '../ui/Titulo'
 import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, ArrowUR } from '../ui/icons'
 
 const ease = [0.19, 1, 0.22, 1]
 
 const LINKS = [
-  { Ic: FaGithub, k: 'GitHub', href: profile.github, c: '#F4F4F2' },
+  { Ic: FaGithub, k: 'GitHub', href: profile.github, c: '#181717' },
   { Ic: FaInstagram, k: 'Instagram', href: profile.instagram, c: '#E4405F', ig: true },
   { Ic: FaFacebook, k: 'Facebook', href: profile.facebook, c: '#1877F2' },
   { Ic: FaWhatsapp, k: 'WhatsApp', href: profile.whatsapp, c: '#25D366' },
@@ -29,14 +28,13 @@ const Tear = ({ pos }) => {
 
 export function Origin() {
   return (
-    <section id="sobre-mi" className="og" data-tone="light">
-      <Tear pos="top" />
-      <div className="og__in">
-        <div className="og__text">
-          <p className="kick">(Origen) — 03</p>
-          <Reveal className="og__t">De Lima, <em>con código</em> y café.</Reveal>
-          <p className="og__body">Soy {profile.name}. Empecé con HTML suelto en 2020 y hoy construyo productos completos: interfaces en React, APIs REST con Java / Spring Boot y Node.js, y análisis de datos con Python.</p>
-          <p className="og__aside">Me importa que el software se entienda — por quien lo usa y por quien lo mantiene. Front y back, de la idea al despliegue.</p>
+    <>
+      <section id="sobre-mi" className="sm claro" data-tone="light">
+        <figure className="sm__fig"><img src={profile.heroPhoto} alt={`${profile.name}, desarrollador full stack`} loading="lazy" /></figure>
+        <div className="sm__txt">
+          <Titulo n="03" k="Sobre mí">De Lima, <em>con código</em> y café.</Titulo>
+          <p className="sm__p">Soy {profile.name}. Empecé con HTML suelto en 2020 y hoy construyo productos completos: interfaces en React, APIs REST con Java / Spring Boot y Node.js, y análisis de datos con Python.</p>
+          <p className="sm__p">Me importa que el software se entienda: por quien lo usa y por quien lo mantiene. Front y back, de la idea al despliegue.</p>
           <div className="og__links">
             {LINKS.map(({ Ic, k, href, c, ig }) => (
               <a key={k} href={href} target={href.startsWith('mailto') ? undefined : '_blank'} rel="noopener noreferrer" className={`og__a${ig ? ' is-ig' : ''}`} style={{ '--brand': c }}>
@@ -45,23 +43,22 @@ export function Origin() {
             ))}
           </div>
         </div>
-        <figure className="og__fig">
-          <Tilt className="og__tilt" max={7}><div className="og__par"><img src={profile.photo} alt={`${profile.name}, desarrollador full stack`} loading="lazy" /></div></Tilt>
-          <figcaption>Fig. 01 — {profile.name}, {profile.city}</figcaption>
-        </figure>
-      </div>
-
-      <ol className="og__tl">
-        {timeline.map((t, i) => (
-          <motion.li key={t.year} style={{ transformPerspective: 800, originY: 0 }} initial={{ opacity: 0, rotateX: -75, y: 20 }} whileInView={{ opacity: 1, rotateX: 0, y: 0 }} viewport={{ once: false, amount: 0.4 }} transition={{ duration: 0.9, ease, delay: [0, 0.07, 0.15, 0.21][i] ?? i * 0.07 }}>
-            <span className="og__y">{t.year}</span>
-            <b>{t.title}</b>
-            <p>{t.desc}</p>
-          </motion.li>
-        ))}
-      </ol>
-      <Tear pos="bot" />
-    </section>
+      </section>
+      <section className="og" data-tone="dark">
+        <Tear pos="top" />
+        <Titulo n="03" k="Sobre mí" sub="Recorrido">Del primer HTML <em>a mi propio estudio.</em></Titulo>
+        <ol className="og__tl">
+          {timeline.map((t, i) => (
+            <motion.li key={t.year} style={{ transformPerspective: 800, originY: 0 }} initial={{ opacity: 0, rotateX: -75, y: 20 }} whileInView={{ opacity: 1, rotateX: 0, y: 0 }} viewport={{ once: false, amount: 0.4 }} transition={{ duration: 0.9, ease, delay: [0, 0.07, 0.15, 0.21][i] ?? i * 0.07 }}>
+              <span className="og__y">{t.year}</span>
+              <b>{t.title}</b>
+              <p>{t.desc}</p>
+            </motion.li>
+          ))}
+        </ol>
+        <Tear pos="bot" />
+      </section>
+    </>
   )
 }
 
@@ -102,12 +99,10 @@ export function Cycle() {
   }, [])
   const s = practice[act]
   return (
-    <section className="rx" ref={ref} data-tone="dark" style={{ '--p': 0 }}>
+    <section className="rx claro" ref={ref} data-tone="light" style={{ '--p': 0 }}>
       <div className="rx__stage">
         <div className="rx__copy">
-          <p className="kick">(Método) — 06</p>
-          <Reveal className="rx__t">Cómo se <em>enciende</em> un proyecto.</Reveal>
-          <p className="rx__body">Cuatro reglas que sigo en cada encargo, de la primera reunión al último commit.</p>
+          <Titulo n="03" k="Sobre mí" sub="Cómo trabajo">Cómo se <em>enciende</em> un proyecto.</Titulo>
           <div className="rx__now" aria-live="polite">
             <AnimatePresence mode="wait">
               <motion.div key={act} initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -22, filter: 'blur(6px)' }} transition={{ duration: 0.55, ease }}>

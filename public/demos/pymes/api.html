@@ -1,0 +1,57 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestión App · Swagger UI (demo simulada)</title>
+<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
+<body><div id="swagger-ui"></div>
+<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<script>
+const PASS = '8f3c2a1e-5b7d-4e9a-9c61-2d4f7b0e1a93'
+MockAPI({
+  key: 'gestion-app-v1',
+  secured: () => true,
+  basicUsers: { user: { password: PASS, roles: ['ROLE_USER'] } },
+  unauthorizedMessage: 'Unauthorized: inicia sesión con HTTP Basic (usuario user) en Authorize.',
+  seed: () => ({
+    soportes: [
+      { id: 1, usuario: 'mgarcia', descripcion: 'La impresora de recepción no imprime', estado: 'PENDIENTE' },
+      { id: 2, usuario: 'jquispe', descripcion: 'No puedo acceder al correo corporativo', estado: 'EN_PROCESO' },
+      { id: 3, usuario: 'lrojas', descripcion: 'Instalar antivirus en la laptop nueva', estado: 'RESUELTO' },
+      { id: 4, usuario: 'cflores', descripcion: 'La red wifi del segundo piso está lenta', estado: 'PENDIENTE' },
+    ],
+    seq: 4,
+  }),
+  routes: [
+    ['POST', '/api/soportes', ({ db, body }) => { valid(body); const s = { id: ++db.seq, usuario: body.usuario, descripcion: body.descripcion, estado: body.estado }; db.soportes.push(s); return [200, s] }],
+    ['GET', '/api/soportes', ({ db }) => [200, db.soportes]],
+    ['PUT', '/api/soportes/{id}', ({ db, params, body }) => { const s = db.soportes.find((x) => x.id == params.id); if (!s) throw mockErr(500, 'Soporte no encontrado'); Object.assign(s, { usuario: body.usuario ?? s.usuario, descripcion: body.descripcion ?? s.descripcion, estado: body.estado ?? s.estado }); return [200, s] }],
+    ['DELETE', '/api/soportes/{id}', ({ db, params }) => { db.soportes = db.soportes.filter((x) => x.id != params.id); return [200, ''] }],
+  ],
+})
+function valid(b) {
+  if (!b?.usuario) throw mockErr(400, 'El Nombre del usario es ')
+  if (!b?.descripcion) throw mockErr(400, 'La descripción no puede estar vacía')
+  if (!b?.estado) throw mockErr(400, 'El estado no puede estar vacío')
+}
+const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
+const S = { $ref: '#/components/schemas/Soporte' }
+const sec = [{ basicAuth: [] }]
+const ex = { usuario: 'ana.perez', descripcion: 'El sistema de facturación muestra error al guardar', estado: 'PENDIENTE' }
+startDemo({
+  openapi: '3.0.1',
+  info: { title: 'Gestión App · TechSolutions', version: '0.0.1', description: 'API REST de Spring Boot para registrar y gestionar solicitudes de soporte técnico de una pyme. Protegida con Spring Security (HTTP Basic por defecto).\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba y luego *Execute* en cualquier endpoint. También puedes usar **Authorize** con el usuario `user` y la contraseña generada `' + PASS + '`.' },
+  servers: [{ url: 'http://localhost:8080', description: 'Servidor local' }],
+  tags: [{ name: 'soporte-controller' }],
+  paths: {
+    '/api/soportes': {
+      get: { tags: ['soporte-controller'], operationId: 'listar', security: sec, responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'array', items: S } } } } } },
+      post: { tags: ['soporte-controller'], operationId: 'registar', security: sec, requestBody: { required: true, content: { 'application/json': { schema: S, example: ex } } }, responses: { 200: { description: 'OK', content: { 'application/json': { schema: S } } } } },
+    },
+    '/api/soportes/{id}': {
+      put: { tags: ['soporte-controller'], operationId: 'actualizar', security: sec, parameters: [id], requestBody: { required: true, content: { 'application/json': { schema: S, example: { ...ex, estado: 'RESUELTO' } } } }, responses: { 200: { description: 'OK', content: { 'application/json': { schema: S } } } } },
+      delete: { tags: ['soporte-controller'], operationId: 'eliminar', security: sec, parameters: [id], responses: { 200: { description: 'OK' } } },
+    },
+  },
+  components: {
+    securitySchemes: { basicAuth: { type: 'http', scheme: 'basic' } },
+    schemas: { Soporte: { type: 'object', required: ['usuario', 'descripcion', 'estado'], properties: { id: { type: 'integer', format: 'int64' }, usuario: { type: 'string' }, descripcion: { type: 'string' }, estado: { type: 'string' } } } },
+  },
+}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> o usa <b>Authorize</b> con HTTP Basic.', basicLogin('user', PASS))
+</script></body></html>

@@ -1,57 +1,258 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestión App · Swagger UI (demo simulada)</title>
-<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
-<body><div id="swagger-ui"></div>
-<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Café Miraflores · Punto de venta (demo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5a524'/%3E%3Cpath d='M9 13h14l-1 9H10z' fill='none' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+:root { --font: 'Plus Jakarta Sans', system-ui, sans-serif; --acc: #f5a524; --acc-fg: #1a1206; --bg: #0f1117; --panel: #151822; --card: #1a1e2a; --line: #262b38; --fg: #eef0f5; --mut: #8b93a7; --ui-bg: #171a24; --ui-fg: #eef0f5; --ui-line: #2a3040; --ui-mut: #8b93a7; --ui-input: #10131b; --ui-soft: #222736 }
+* { box-sizing: border-box }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--fg); font-size: 14px; -webkit-font-smoothing: antialiased }
+button { font-family: inherit; color: inherit }
+.app { display: grid; grid-template-columns: 76px 1fr 380px; height: 100vh }
+.rail { background: #0b0d12; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 8px }
+.rail .lg { width: 44px; height: 44px; border-radius: 12px; background: var(--acc); color: #1a1206; display: grid; place-items: center; margin-bottom: 12px }
+.rail button { width: 44px; height: 44px; border-radius: 12px; border: 0; background: none; color: #6b7387; cursor: pointer; display: grid; place-items: center; position: relative }
+.rail button:hover { color: #cfd5e3; background: #161a24 }
+.rail button.on { color: var(--acc); background: #2a2214 }
+.rail button[data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 54px; background: #000; color: #fff; padding: 5px 9px; border-radius: 7px; font-size: 12px; white-space: nowrap; z-index: 9 }
+.main { overflow: auto; padding: 22px 24px 80px; min-width: 0 }
+.head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px }
+.head h1 { margin: 0; font-size: 22px } .head .sub { color: var(--mut); font-size: 12.5px; margin-top: 3px }
+.search { margin-left: auto; display: flex; align-items: center; gap: 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; width: 300px; color: var(--mut) }
+.search input { border: 0; background: none; outline: none; font: inherit; color: var(--fg); flex: 1; min-width: 0 }
+.cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px }
+.cats button { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 13px; font-weight: 600; font-size: 13px; cursor: pointer; color: #c9cfdc }
+.cats button span { color: var(--mut); margin-left: 5px; font-weight: 500 }
+.cats button.on { background: var(--acc); color: #1a1206; border-color: var(--acc) } .cats button.on span { color: #5c3d06 }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px }
+.prod { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 10px 14px; cursor: pointer; position: relative; transition: transform .2s cubic-bezier(.2,.8,.2,1), border-color .2s; text-align: left }
+.prod:hover { transform: translateY(-2px); border-color: #3a4152 }
+.prod:active { transform: scale(.98) }
+.prod.sel { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc) inset }
+.prod .img { height: 104px; border-radius: 11px; display: grid; place-items: center; color: #fff; margin-bottom: 12px }
+.prod .q { position: absolute; top: 16px; right: 16px; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: #1a1206; font-weight: 800; font-size: 12px; display: grid; place-items: center }
+.prod .n { font-weight: 700; font-size: 13.5px; padding: 0 4px } .prod .s { color: var(--mut); font-size: 11.5px; padding: 0 4px; margin-top: 2px } .prod .s.low { color: #f87171 }
+.prod .p { position: absolute; right: 14px; bottom: 14px; color: var(--acc); font-weight: 800; font-size: 14.5px }
+.prod.out { opacity: .45; cursor: not-allowed }
+.order { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; height: 100vh }
+.o-scroll { flex: 1; overflow: auto; padding: 20px 20px 10px }
+.o-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px } .o-h b { font-size: 17px }
+.mesa { font-size: 11.5px; font-weight: 700; color: var(--acc); background: #2a2214; border-radius: 99px; padding: 4px 10px; cursor: pointer; border: 0 }
+.client { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; cursor: pointer }
+.client .av { width: 32px; height: 32px; border-radius: 50%; background: #7c3aed; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff }
+.client b { font-size: 13px; display: block } .client small { color: var(--mut); font-size: 11.5px } .client .ic { margin-left: auto; color: var(--mut) }
+.line { display: grid; grid-template-columns: 1fr auto 72px; gap: 10px; align-items: center; padding: 9px 0 }
+.line b { font-size: 13px; display: block } .line small { color: var(--mut); font-size: 11px }
+.qty { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 9px; overflow: hidden }
+.qty button { border: 0; background: none; width: 26px; height: 26px; cursor: pointer; color: #c9cfdc; display: grid; place-items: center } .qty button:hover { background: #222736 }
+.qty span { min-width: 18px; text-align: center; font-weight: 700; font-size: 12.5px }
+.line .tot { text-align: right; font-weight: 700; font-size: 13px }
+.sum { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 12px; display: grid; gap: 7px; font-size: 12.5px; color: var(--mut) }
+.sum div { display: flex; justify-content: space-between } .sum .disc { color: #4ade80 }
+.total { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 16px; font-size: 19px; font-weight: 800 }
+.lbl { font-size: 10.5px; letter-spacing: .1em; color: var(--mut); font-weight: 700; margin: 6px 0 8px }
+.pays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px }
+.pays button { border: 1px solid var(--line); background: var(--card); border-radius: 11px; padding: 11px 6px; cursor: pointer; display: grid; justify-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #c9cfdc }
+.pays button.on { border-color: var(--acc); color: var(--acc); background: #2a2214 }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-radius: 10px; padding: 3px; margin-bottom: 14px }
+.seg button { border: 0; background: none; padding: 8px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--mut) } .seg button.on { background: #262b38; color: var(--fg) }
+.note { display: flex; gap: 8px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; color: var(--mut) }
+.note input { border: 0; background: none; outline: none; color: var(--fg); font: inherit; font-size: 12.5px; flex: 1 }
+.o-f { padding: 14px 20px 18px; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr; gap: 8px }
+.btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; padding: 13px 16px; font-weight: 700; cursor: pointer; font-size: 14px }
+.btn.pri { background: var(--acc); color: #1a1206 } .btn.pri:hover { filter: brightness(1.05) } .btn.pri:disabled { opacity: .4; cursor: not-allowed }
+.btn.out { background: var(--card); border: 1px solid var(--line); color: #c9cfdc } .btn.sm { padding: 7px 11px; font-size: 12.5px; border-radius: 9px }
+.empty { color: var(--mut); text-align: center; padding: 34px 10px; font-size: 13px }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px }
+table { width: 100%; border-collapse: collapse }
+th { text-align: left; font-size: 11px; letter-spacing: .06em; color: var(--mut); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); text-transform: uppercase }
+td { padding: 11px 12px; border-bottom: 1px solid var(--line); font-size: 13px } tr:last-child td { border: 0 }
+.tag { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 3px 9px; display: inline-block }
+.t-ok { background: #13301f; color: #4ade80 } .t-low { background: #3a1818; color: #f87171 } .t-acc { background: #2a2214; color: var(--acc) } .t-mut { background: #222736; color: #aab2c4 }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px }
+.kpi b { display: block; font-size: 24px; margin-top: 6px } .kpi span { color: var(--mut); font-size: 12px }
+.bars { display: flex; align-items: flex-end; gap: 10px; height: 170px; padding-top: 10px }
+.bars div { flex: 1; display: grid; justify-items: center; gap: 6px; font-size: 11px; color: var(--mut) } .bars i { display: block; width: 100%; max-width: 34px; background: linear-gradient(var(--acc), #b77612); border-radius: 7px 7px 3px 3px }
+.pattern { font-size: 10.5px; color: var(--mut); border: 1px dashed #3a4152; border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 600; letter-spacing: .02em }
+.log { font-family: ui-monospace, 'JetBrains Mono', monospace; font-size: 12px; display: grid; gap: 6px; max-height: 300px; overflow: auto }
+.log div { color: #aab2c4 } .log em { color: var(--acc); font-style: normal }
+.receipt { background: #fff; color: #111; border-radius: 10px; padding: 16px; font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.5 }
+.receipt hr { border: 0; border-top: 1px dashed #999 } .receipt .r { display: flex; justify-content: space-between }
+.view { animation: fade .3s ease } @keyframes fade { from { opacity: 0; transform: translateY(4px) } }
+@media (max-width: 1100px) { .app { grid-template-columns: 64px 1fr 330px } .search { width: 200px } .kpis { grid-template-columns: repeat(2, 1fr) } }
+@media (max-width: 820px) { .app { grid-template-columns: 1fr; height: auto } .rail { flex-direction: row; justify-content: center; padding: 8px } .rail .lg { margin: 0 8px 0 0 } .order { height: auto } .search { display: none } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="rail"></nav>
+  <main class="main" id="view"></main>
+  <aside class="order" id="order"></aside>
+</div>
+
+<script src="../_swagger/mock-api.js"></script>
+<script src="../_ui/ui.js"></script>
 <script>
-const PASS = '8f3c2a1e-5b7d-4e9a-9c61-2d4f7b0e1a93'
+// ---------- Backend simulado (Gestión App PYMES · patrones GoF) ----------
+// Strategy: descuentos · Adapter: pasarelas de pago · Observer: alertas de stock · Proxy: acceso por rol · Memento/Command: deshacer en la orden
+const PRODS = [
+  ['Café americano', 'Bebidas', 8.5, 42, 'coffee', '#7c4a1e'], ['Croissant', 'Panadería', 6, 18, 'croissant', '#8a5a1a'], ['Limonada frozen', 'Bebidas', 9, 25, 'soda', '#4d6b1a'],
+  ['Sándwich triple', 'Comidas', 12, 3, 'sandwich', '#7a3a1c'], ['Torta de chocolate', 'Postres', 11.5, 9, 'cake', '#5a2f22'], ['Leche de almendras', 'Bebidas', 7.8, 30, 'milk', '#1d5a63'],
+  ['Galletas avena', 'Snacks', 4.5, 40, 'cookie', '#6b4a1f'], ['Helado artesanal', 'Postres', 8, 14, 'icecream', '#6b2050'], ['Ensalada César', 'Comidas', 18, 11, 'salad', '#1f5a3a'],
+  ['Cappuccino', 'Bebidas', 10, 38, 'coffee', '#5d3a1c'], ['Latte de vainilla', 'Bebidas', 11, 27, 'coffee', '#6b4a2a'], ['Té chai', 'Bebidas', 8, 22, 'coffee', '#7a4a10'],
+  ['Pan de yema', 'Panadería', 1.5, 60, 'croissant', '#7a5a1a'], ['Empanada de carne', 'Panadería', 7, 16, 'croissant', '#7a3a10'], ['Alfajor de maicena', 'Postres', 3.5, 4, 'cookie', '#6a5030'],
+  ['Cheesecake de maracuyá', 'Postres', 12.5, 8, 'cake', '#7a6010'], ['Lomo saltado wrap', 'Comidas', 19.9, 10, 'sandwich', '#6a2a14'], ['Quinoa bowl', 'Comidas', 21, 7, 'salad', '#2a5a2a'],
+  ['Chifles', 'Snacks', 3, 35, 'cookie', '#6a6a10'], ['Brownie', 'Snacks', 5.5, 2, 'cake', '#3a2418'], ['Jugo de naranja', 'Bebidas', 8.5, 20, 'soda', '#8a4a00'],
+]
+const CLIENTES = [{ id: 1, nombre: 'Rosa Medina', puntos: 340, tipo: 'FRECUENTE', doc: '45879123' }, { id: 2, nombre: 'Carlos Ñique', puntos: 120, tipo: 'REGULAR', doc: '70214588' }, { id: 3, nombre: 'Inversiones Pacífico S.A.C.', puntos: 900, tipo: 'CORPORATIVO', doc: '20512345671' }, { id: 4, nombre: 'Lucía Vargas', puntos: 40, tipo: 'NUEVO', doc: '73125540' }]
+const STRATEGY = { FRECUENTE: ['Cliente frecuente', 0.05], CORPORATIVO: ['Cliente corporativo', 0.1], REGULAR: ['Sin descuento', 0], NUEVO: ['Bienvenida', 0.03] }
+const PAY = { EFECTIVO: 'CashAdapter', TARJETA: 'NiubizAdapter', YAPE: 'YapePlinAdapter' }
+function seed() {
+  const hoy = new Date().toISOString().slice(0, 10)
+  const ventas = [[8, 23.5], [8, 41], [9, 62.3], [9, 18], [10, 47.02], [10, 88.5], [10, 31], [11, 54], [11, 26.5], [12, 112], [12, 67.4], [13, 95.2], [13, 43], [14, 38.6], [15, 71]].map(([h, total], i) => ({ id: 1028 + i, total, metodo: ['EFECTIVO', 'TARJETA', 'YAPE'][i % 3], comprobante: i % 5 === 0 ? 'FACTURA' : 'BOLETA', fecha: hoy + 'T' + String(h).padStart(2, '0') + ':' + String((i * 17) % 60).padStart(2, '0') + ':00', items: 2 + (i % 4), mesa: 1 + (i % 8) }))
+  return { productos: PRODS.map(([nombre, categoria, precio, stock, icon, color], i) => ({ id: i + 1, nombre, categoria, precio, stock, minimo: 5, icon, color })), clientes: CLIENTES, ventas, eventos: [], seq: { v: 1042, p: PRODS.length } }
+}
 MockAPI({
-  key: 'gestion-app-v1',
-  secured: () => true,
-  basicUsers: { user: { password: PASS, roles: ['ROLE_USER'] } },
-  unauthorizedMessage: 'Unauthorized: inicia sesión con HTTP Basic (usuario user) en Authorize.',
-  seed: () => ({
-    soportes: [
-      { id: 1, usuario: 'mgarcia', descripcion: 'La impresora de recepción no imprime', estado: 'PENDIENTE' },
-      { id: 2, usuario: 'jquispe', descripcion: 'No puedo acceder al correo corporativo', estado: 'EN_PROCESO' },
-      { id: 3, usuario: 'lrojas', descripcion: 'Instalar antivirus en la laptop nueva', estado: 'RESUELTO' },
-      { id: 4, usuario: 'cflores', descripcion: 'La red wifi del segundo piso está lenta', estado: 'PENDIENTE' },
-    ],
-    seq: 4,
-  }),
+  key: 'pymes-pos-v1',
+  secured: () => false,
+  seed,
   routes: [
-    ['POST', '/api/soportes', ({ db, body }) => { valid(body); const s = { id: ++db.seq, usuario: body.usuario, descripcion: body.descripcion, estado: body.estado }; db.soportes.push(s); return [200, s] }],
-    ['GET', '/api/soportes', ({ db }) => [200, db.soportes]],
-    ['PUT', '/api/soportes/{id}', ({ db, params, body }) => { const s = db.soportes.find((x) => x.id == params.id); if (!s) throw mockErr(500, 'Soporte no encontrado'); Object.assign(s, { usuario: body.usuario ?? s.usuario, descripcion: body.descripcion ?? s.descripcion, estado: body.estado ?? s.estado }); return [200, s] }],
-    ['DELETE', '/api/soportes/{id}', ({ db, params }) => { db.soportes = db.soportes.filter((x) => x.id != params.id); return [200, ''] }],
+    ['GET', '/api/productos', ({ db }) => [200, db.productos]],
+    ['POST', '/api/productos', ({ db, body }) => { if (!body?.nombre || !(+body.precio > 0)) throw mockErr(400, 'Nombre y precio son obligatorios'); const p = { id: ++db.seq.p, nombre: body.nombre, categoria: body.categoria || 'Snacks', precio: +body.precio, stock: +body.stock || 0, minimo: 5, icon: { Bebidas: 'coffee', Panadería: 'croissant', Postres: 'cake', Comidas: 'salad', Snacks: 'cookie' }[body.categoria] || 'box', color: '#3a3f52' }; db.productos.push(p); return [201, p] }],
+    ['PATCH', '/api/productos/{id}/stock', ({ db, params, body }) => { const p = db.productos.find((x) => x.id == params.id); if (!p) throw mockErr(404, 'Producto no encontrado'); p.stock += +body.cantidad || 0; db.eventos.unshift({ t: new Date().toISOString(), m: 'InventarioObserver → reposición: ' + p.nombre + ' +' + body.cantidad }); return [200, p] }],
+    ['GET', '/api/clientes', ({ db }) => [200, db.clientes]],
+    ['GET', '/api/ventas', ({ db }) => [200, db.ventas]],
+    ['GET', '/api/eventos', ({ db }) => [200, db.eventos.slice(0, 40)]],
+    ['POST', '/api/ventas', ({ db, body }) => {
+      if (!body?.items?.length) throw mockErr(400, 'La orden está vacía')
+      for (const it of body.items) { const p = db.productos.find((x) => x.id == it.id); if (!p) throw mockErr(404, 'Producto no encontrado'); if (p.stock < it.qty) throw mockErr(409, 'Stock insuficiente de ' + p.nombre) }
+      const cli = db.clientes.find((c) => c.id == body.clienteId), st = STRATEGY[cli?.tipo || 'REGULAR']
+      const sub = body.items.reduce((a, it) => a + db.productos.find((x) => x.id == it.id).precio * it.qty, 0), desc = +(sub * st[1]).toFixed(2), total = +(sub - desc).toFixed(2)
+      const ev = []
+      body.items.forEach((it) => { const p = db.productos.find((x) => x.id == it.id); p.stock -= it.qty; if (p.stock <= p.minimo) ev.push('StockObserver → alerta: ' + p.nombre + ' quedan ' + p.stock) })
+      if (cli) cli.puntos += Math.floor(total)
+      const v = { id: ++db.seq.v, total, subtotal: +sub.toFixed(2), descuento: desc, estrategia: st[0], metodo: body.metodo, adapter: PAY[body.metodo], comprobante: body.comprobante, clienteId: cli?.id || null, nota: body.nota || '', mesa: body.mesa, fecha: new Date().toISOString().slice(0, 19), items: body.items.reduce((a, it) => a + it.qty, 0), detalle: body.items }
+      db.ventas.push(v)
+      db.eventos.unshift(...[{ m: 'DescuentoStrategy → ' + st[0] + ' (' + st[1] * 100 + '%)' }, { m: 'PagoAdapter → ' + PAY[body.metodo] + '.cobrar(' + total.toFixed(2) + ')' }, ...ev.map((m) => ({ m }))].map((e) => ({ t: new Date().toISOString(), ...e })).reverse())
+      return [201, { ...v, alertas: ev }]
+    }],
+    ['POST', '/api/caja/cerrar', ({ body }) => { if (body?.pin !== '1234') throw mockErr(403, 'AccesoProxy: solo un supervisor puede cerrar la caja (PIN de demo: 1234)'); return [200, { ok: true }] }],
   ],
 })
-function valid(b) {
-  if (!b?.usuario) throw mockErr(400, 'El Nombre del usario es ')
-  if (!b?.descripcion) throw mockErr(400, 'La descripción no puede estar vacía')
-  if (!b?.estado) throw mockErr(400, 'El estado no puede estar vacío')
+
+// ---------- Frontend POS ----------
+const S = { view: 'pos', cat: 'Todo', q: '', productos: [], clientes: [], ventas: [], cart: [], cliente: 1, metodo: 'YAPE', comp: 'BOLETA', nota: 'Sin azúcar en la limonada, por favor.', mesa: 4, history: [] }
+const RAIL = [['pos', 'cart', 'Punto de venta'], ['inventario', 'box', 'Inventario'], ['clientes', 'users', 'Clientes'], ['proveedores', 'truck', 'Proveedores'], ['reportes', 'bars', 'Reportes'], ['historial', 'history', 'Historial de ventas']]
+const CATS = ['Todo', 'Bebidas', 'Panadería', 'Postres', 'Comidas', 'Snacks']
+const P = (id) => S.productos.find((p) => p.id == id)
+const money = (n) => soles(n)
+// Memento: guarda el estado de la orden antes de cada cambio para poder deshacer
+const snapshot = () => { S.history.push(JSON.stringify({ cart: S.cart, cliente: S.cliente, metodo: S.metodo, comp: S.comp })); if (S.history.length > 30) S.history.shift() }
+function undo() { const m = S.history.pop(); if (!m) return toast('Nada que deshacer', 'err'); Object.assign(S, JSON.parse(m)); renderAll(); toast('Deshecho (Memento)') }
+async function load() { const [p, c, v] = await Promise.all([api('GET', '/api/productos'), api('GET', '/api/clientes'), api('GET', '/api/ventas')]); S.productos = p; S.clientes = c; S.ventas = v }
+function go(v) { S.view = v; location.hash = v; renderAll() }
+function renderAll() { renderRail(); renderMain(); renderOrder() }
+function renderRail() { document.getElementById('rail').innerHTML = '<div class="lg">' + ICON('store', 22) + '</div>' + RAIL.map(([k, i, t]) => '<button data-v="' + k + '" data-tip="' + t + '" class="' + (S.view === k ? 'on' : '') + '">' + ICON(i, 21) + '</button>').join('') }
+document.getElementById('rail').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v) }
+const dateLabel = () => { const d = new Date(); return 'Caja 01 · Turno ' + (d.getHours() < 14 ? 'mañana' : 'tarde') + ' · ' + d.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) }
+const prodCard = (p) => { const inCart = S.cart.find((c) => c.id === p.id), left = p.stock - (inCart?.qty || 0); return '<button class="prod' + (inCart ? ' sel' : '') + (left <= 0 ? ' out' : '') + '" data-add="' + p.id + '"><div class="img" style="background:radial-gradient(120% 90% at 30% 20%,' + p.color + ',' + p.color + '55 60%,#1a1e2a)">' + ICON(p.icon, 34, 1.5) + '</div>' + (inCart ? '<span class="q">' + inCart.qty + '</span>' : '') + '<div class="n">' + esc(p.nombre) + '</div><div class="s' + (p.stock <= p.minimo ? ' low' : '') + '">' + (p.stock <= p.minimo ? 'Stock bajo · ' + p.stock : p.stock + ' en stock') + '</div><span class="p">' + money(p.precio) + '</span></button>' }
+const VIEWS = {
+  pos: () => {
+    const q = S.q.toLowerCase(), list = S.productos.filter((p) => (S.cat === 'Todo' || p.categoria === S.cat) && (!q || p.nombre.toLowerCase().includes(q)))
+    return '<div class="head"><div><h1>Café Miraflores</h1><div class="sub">' + dateLabel() + '</div></div><label class="search">' + ICON('scan', 17) + '<input id="q" placeholder="Buscar o escanear producto…" value="' + esc(S.q) + '"></label></div>' +
+      '<div class="cats">' + CATS.map((c) => '<button data-cat="' + c + '" class="' + (S.cat === c ? 'on' : '') + '">' + c + '<span>' + (c === 'Todo' ? S.productos.length : S.productos.filter((p) => p.categoria === c).length) + '</span></button>').join('') + '</div>' +
+      (list.length ? '<div class="grid">' + list.map(prodCard).join('') + '</div>' : '<div class="empty">Sin productos para “' + esc(S.q) + '”</div>')
+  },
+  inventario: () => '<div class="head"><div><h1>Inventario</h1><div class="sub">El <b>StockObserver</b> avisa cuando un producto llega al mínimo</div></div><div style="margin-left:auto;display:flex;gap:8px"><button class="btn pri sm" id="newProd">' + ICON('plus', 15) + 'Nuevo producto</button></div></div><div class="card"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th></tr></thead><tbody>' +
+    [...S.productos].sort((a, b) => a.stock - b.stock).map((p) => '<tr><td><b>' + esc(p.nombre) + '</b></td><td style="color:var(--mut)">' + p.categoria + '</td><td>' + money(p.precio) + '</td><td><b>' + p.stock + '</b></td><td><span class="tag ' + (p.stock <= p.minimo ? 't-low">Reponer' : 't-ok">OK') + '</span></td><td style="text-align:right"><button class="btn out sm" data-restock="' + p.id + '">' + ICON('plus', 14) + 'Reponer</button></td></tr>').join('') + '</tbody></table></div>',
+  clientes: () => '<div class="head"><div><h1>Clientes</h1><div class="sub">Cada tipo de cliente aplica una <b>estrategia de descuento</b> distinta</div></div></div><div class="card"><table><thead><tr><th>Cliente</th><th>Documento</th><th>Tipo</th><th>Descuento (Strategy)</th><th>Puntos</th><th></th></tr></thead><tbody>' +
+    S.clientes.map((c) => '<tr><td><b>' + esc(c.nombre) + '</b></td><td style="color:var(--mut)">' + c.doc + '</td><td><span class="tag t-acc">' + c.tipo + '</span></td><td>' + STRATEGY[c.tipo][0] + ' · ' + STRATEGY[c.tipo][1] * 100 + '%</td><td><b>' + c.puntos + '</b> pts</td><td style="text-align:right"><button class="btn out sm" data-setcli="' + c.id + '">Asignar a la orden</button></td></tr>').join('') + '</tbody></table></div>',
+  proveedores: () => '<div class="head"><div><h1>Proveedores</h1><div class="sub">Pedidos de reposición sugeridos por el stock mínimo</div></div></div><div class="card"><table><thead><tr><th>Proveedor</th><th>Rubro</th><th>Contacto</th><th>Próxima entrega</th><th>Sugerido</th></tr></thead><tbody>' +
+    [['Café Tunki — Puno', 'Bebidas', '987 112 334', 'Martes'], ['Panadería San Antonio', 'Panadería', '999 420 118', 'Diario 6:00'], ['Lácteos Gloria', 'Bebidas', '01 470 7170', 'Jueves'], ['Repostería Doña Pepa', 'Postres', '944 551 220', 'Miércoles'], ['Distribuidora Andina', 'Snacks / Comidas', '01 330 8899', 'Viernes']].map(([n, r, c, d]) => { const low = S.productos.filter((p) => p.stock <= p.minimo && r.includes(p.categoria)); return '<tr><td><b>' + n + '</b></td><td style="color:var(--mut)">' + r + '</td><td>' + c + '</td><td>' + d + '</td><td>' + (low.length ? low.map((p) => '<span class="tag t-low" style="margin:2px">' + esc(p.nombre) + '</span>').join('') : '<span class="tag t-ok">Nada pendiente</span>') + '</td></tr>' }).join('') + '</tbody></table></div>',
+  reportes: () => {
+    const tot = S.ventas.reduce((a, v) => a + v.total, 0), n = S.ventas.length, byH = {}; S.ventas.forEach((v) => { const h = +v.fecha.slice(11, 13); byH[h] = (byH[h] || 0) + v.total }); const mx = Math.max(...Object.values(byH), 1)
+    const byM = { EFECTIVO: 0, TARJETA: 0, YAPE: 0 }; S.ventas.forEach((v) => { byM[v.metodo] += v.total })
+    return '<div class="head"><div><h1>Reportes del día</h1><div class="sub">GET /api/ventas · eventos de los patrones en tiempo real</div></div><div style="margin-left:auto"><button class="btn out sm" id="closeBox">' + ICON('out', 15) + 'Cerrar caja</button></div></div><div class="kpis">' +
+      [['Ventas del día', money(tot)], ['Órdenes', n], ['Ticket promedio', money(tot / Math.max(1, n))], ['Productos con stock bajo', S.productos.filter((p) => p.stock <= p.minimo).length]].map(([l, v]) => '<div class="card kpi"><span>' + l + '</span><b>' + v + '</b></div>').join('') + '</div>' +
+      '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px"><div class="card"><b>Ventas por hora</b><div class="bars">' + Array.from({ length: 10 }, (_, i) => i + 8).map((h) => '<div><i style="height:' + ((byH[h] || 0) / mx) * 130 + 'px"></i>' + h + 'h</div>').join('') + '</div><div style="display:flex;gap:16px;margin-top:16px;font-size:12.5px;color:var(--mut)">' + Object.entries(byM).map(([k, v]) => '<span>' + { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', YAPE: 'Yape / Plin' }[k] + ' · <b style="color:var(--fg)">' + money(v) + '</b></span>').join('') + '</div></div><div class="card"><b>Registro de eventos</b><span class="pattern">Observer · Strategy · Adapter</span><div class="log" id="log" style="margin-top:12px"><div>Cargando…</div></div></div></div>'
+  },
+  historial: () => '<div class="head"><div><h1>Historial de ventas</h1><div class="sub">' + S.ventas.length + ' ventas hoy</div></div></div><div class="card"><table><thead><tr><th>Orden</th><th>Hora</th><th>Mesa</th><th>Ítems</th><th>Pago</th><th>Comprobante</th><th style="text-align:right">Total</th></tr></thead><tbody>' +
+    [...S.ventas].reverse().map((v) => '<tr><td><b>#A-' + v.id + '</b></td><td style="color:var(--mut)">' + v.fecha.slice(11, 16) + '</td><td>Mesa ' + v.mesa + '</td><td>' + v.items + '</td><td><span class="tag t-mut">' + { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', YAPE: 'Yape / Plin' }[v.metodo] + '</span></td><td>' + v.comprobante[0] + v.comprobante.slice(1).toLowerCase() + '</td><td style="text-align:right;font-weight:700">' + money(v.total) + '</td></tr>').join('') + '</tbody></table></div>',
 }
-const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
-const S = { $ref: '#/components/schemas/Soporte' }
-const sec = [{ basicAuth: [] }]
-const ex = { usuario: 'ana.perez', descripcion: 'El sistema de facturación muestra error al guardar', estado: 'PENDIENTE' }
-startDemo({
-  openapi: '3.0.1',
-  info: { title: 'Gestión App · TechSolutions', version: '0.0.1', description: 'API REST de Spring Boot para registrar y gestionar solicitudes de soporte técnico de una pyme. Protegida con Spring Security (HTTP Basic por defecto).\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba y luego *Execute* en cualquier endpoint. También puedes usar **Authorize** con el usuario `user` y la contraseña generada `' + PASS + '`.' },
-  servers: [{ url: 'http://localhost:8080', description: 'Servidor local' }],
-  tags: [{ name: 'soporte-controller' }],
-  paths: {
-    '/api/soportes': {
-      get: { tags: ['soporte-controller'], operationId: 'listar', security: sec, responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'array', items: S } } } } } },
-      post: { tags: ['soporte-controller'], operationId: 'registar', security: sec, requestBody: { required: true, content: { 'application/json': { schema: S, example: ex } } }, responses: { 200: { description: 'OK', content: { 'application/json': { schema: S } } } } },
-    },
-    '/api/soportes/{id}': {
-      put: { tags: ['soporte-controller'], operationId: 'actualizar', security: sec, parameters: [id], requestBody: { required: true, content: { 'application/json': { schema: S, example: { ...ex, estado: 'RESUELTO' } } } }, responses: { 200: { description: 'OK', content: { 'application/json': { schema: S } } } } },
-      delete: { tags: ['soporte-controller'], operationId: 'eliminar', security: sec, parameters: [id], responses: { 200: { description: 'OK' } } },
-    },
-  },
-  components: {
-    securitySchemes: { basicAuth: { type: 'http', scheme: 'basic' } },
-    schemas: { Soporte: { type: 'object', required: ['usuario', 'descripcion', 'estado'], properties: { id: { type: 'integer', format: 'int64' }, usuario: { type: 'string' }, descripcion: { type: 'string' }, estado: { type: 'string' } } } },
-  },
-}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> o usa <b>Authorize</b> con HTTP Basic.', basicLogin('user', PASS))
-</script></body></html>
+function renderMain() {
+  const v = document.getElementById('view'); v.className = 'main view'; void v.offsetWidth
+  v.innerHTML = (VIEWS[S.view] || VIEWS.pos)()
+  if (S.view === 'reportes') api('GET', '/api/eventos').then((ev) => { const el = document.getElementById('log'); if (el) el.innerHTML = ev.length ? ev.map((e) => '<div><em>' + e.t.slice(11, 19) + '</em> ' + esc(e.m) + '</div>').join('') : '<div>Aún no hay eventos: cobra una orden en el punto de venta.</div>' })
+}
+function totals() {
+  const cli = S.clientes.find((c) => c.id == S.cliente), st = STRATEGY[cli?.tipo || 'REGULAR']
+  const sub = S.cart.reduce((a, c) => a + P(c.id).precio * c.qty, 0), desc = Math.round(sub * st[1] * 100) / 100, total = sub - desc
+  return { cli, st, sub, desc, total, igv: total - total / 1.18 }
+}
+function renderOrder() {
+  const t = totals(), nextId = Math.max(1042, ...S.ventas.map((v) => v.id)) + 1
+  document.getElementById('order').innerHTML = '<div class="o-scroll"><div class="o-h"><b>Orden #A-' + nextId + '</b><button class="mesa" id="mesa">● Mesa ' + S.mesa + '</button></div>' +
+    '<div class="client" id="cli"><span class="av">' + (t.cli ? initials(t.cli.nombre) : '?') + '</span><div><b>' + (t.cli ? esc(t.cli.nombre) : 'Cliente varios') + '</b><small>' + (t.cli ? t.st[0] + ' · ' + t.cli.puntos + ' pts' : 'Sin cliente asignado') + '</small></div>' + ICON('pencil', 15) + '</div>' +
+    (S.cart.length ? S.cart.map((c) => { const p = P(c.id); return '<div class="line"><div><b>' + esc(p.nombre) + '</b><small>' + money(p.precio) + ' c/u</small></div><div class="qty"><button data-dec="' + p.id + '">' + ICON('minus', 13) + '</button><span>' + c.qty + '</span><button data-inc="' + p.id + '">' + ICON('plus', 13) + '</button></div><div class="tot">' + money(p.precio * c.qty) + '</div></div>' }).join('') : '<div class="empty">' + ICON('cart', 28, 1.4) + '<div style="margin-top:8px">Toca un producto para agregarlo a la orden</div></div>') +
+    '<div class="sum"><div><span>Subtotal</span><span>' + money(t.sub) + '</span></div><div><span>Descuento ' + t.st[0].toLowerCase() + ' (' + t.st[1] * 100 + '%)<span class="pattern">Strategy</span></span><span class="disc">−' + money(t.desc) + '</span></div><div><span>IGV incluido (18%)</span><span>' + money(t.igv) + '</span></div></div>' +
+    '<div class="total"><span>Total</span><span>' + money(t.total) + '</span></div>' +
+    '<div class="lbl">MÉTODO DE PAGO <span class="pattern">Adapter</span></div><div class="pays">' + [['EFECTIVO', 'cash', 'Efectivo'], ['TARJETA', 'card', 'Tarjeta'], ['YAPE', 'phone', 'Yape / Plin']].map(([k, i, l]) => '<button data-pay="' + k + '" class="' + (S.metodo === k ? 'on' : '') + '">' + ICON(i, 18) + l + '</button>').join('') + '</div>' +
+    '<div class="lbl">COMPROBANTE</div><div class="seg">' + [['BOLETA', 'Boleta'], ['FACTURA', 'Factura'], ['NOTA', 'Nota de venta']].map(([k, l]) => '<button data-comp="' + k + '" class="' + (S.comp === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    '<label class="note">' + ICON('note', 15) + '<input id="nota" value="' + esc(S.nota) + '" placeholder="Nota para cocina…"></label></div>' +
+    '<div class="o-f"><button class="btn out" id="undo" title="Deshacer (Ctrl+Z) · Memento">' + ICON('history', 17) + '</button><button class="btn pri" id="pay"' + (S.cart.length ? '' : ' disabled') + '>Cobrar ' + money(t.total) + '</button></div>'
+}
+function addItem(id, d = 1) {
+  const p = P(id), c = S.cart.find((x) => x.id == id), q = (c?.qty || 0) + d
+  if (q > p.stock) return toast('No hay más stock de ' + p.nombre, 'err')
+  snapshot()
+  if (!c) S.cart.push({ id: p.id, qty: 1 }); else if (q <= 0) S.cart = S.cart.filter((x) => x !== c); else c.qty = q
+  renderOrder(); if (S.view === 'pos') { const b = document.querySelector('[data-add="' + id + '"]'); if (b) b.outerHTML = prodCard(p) }
+}
+async function pay() {
+  const t = totals()
+  try {
+    const v = await api('POST', '/api/ventas', { items: S.cart, clienteId: S.cliente, metodo: S.metodo, comprobante: S.comp, nota: S.nota, mesa: S.mesa })
+    const html = '<div class="receipt"><div style="text-align:center"><b>CAFÉ MIRAFLORES S.A.C.</b><br>RUC 20601234567 · Av. Larco 345<br>' + { BOLETA: 'BOLETA ELECTRÓNICA', FACTURA: 'FACTURA ELECTRÓNICA', NOTA: 'NOTA DE VENTA' }[v.comprobante] + ' B001-' + String(v.id).padStart(6, '0') + '</div><hr>' + v.detalle.map((it) => '<div class="r"><span>' + it.qty + ' x ' + esc(P(it.id).nombre) + '</span><span>' + (P(it.id).precio * it.qty).toFixed(2) + '</span></div>').join('') + '<hr><div class="r"><span>Subtotal</span><span>' + v.subtotal.toFixed(2) + '</span></div><div class="r"><span>Dscto. ' + v.estrategia + '</span><span>-' + v.descuento.toFixed(2) + '</span></div><div class="r"><b>TOTAL S/</b><b>' + v.total.toFixed(2) + '</b></div><hr>Pago: ' + v.adapter + '<br>' + (t.cli ? 'Cliente: ' + esc(t.cli.nombre) + '<br>' : '') + (v.nota ? 'Nota: ' + esc(v.nota) : '') + '</div>'
+    S.cart = []; S.history = []; S.nota = ''; S.mesa = 1 + Math.floor(Math.random() * 12)
+    await load(); renderAll()
+    modal({ title: 'Venta registrada · #A-' + v.id, html, submit: 'Nueva orden' })
+    v.alertas.forEach((a, i) => setTimeout(() => toast(a.replace('StockObserver → alerta: ', 'Stock bajo: '), 'err'), 600 + i * 700))
+  } catch (e) { toast(e.message, 'err') }
+}
+document.body.addEventListener('click', async (e) => {
+  const b = e.target.closest('button,[id=cli]'); if (!b) return
+  const d = b.dataset
+  if (d.add) return addItem(+d.add)
+  if (d.inc) return addItem(+d.inc, 1)
+  if (d.dec) return addItem(+d.dec, -1)
+  if (d.cat) { S.cat = d.cat; return renderMain() }
+  if (d.pay) { snapshot(); S.metodo = d.pay; return renderOrder() }
+  if (d.comp) { snapshot(); S.comp = d.comp; return renderOrder() }
+  if (d.setcli) { snapshot(); S.cliente = +d.setcli; toast('Cliente asignado a la orden'); return go('pos') }
+  if (d.restock) { const p = P(d.restock); const r = await modal({ title: 'Reponer ' + p.nombre, fields: [{ k: 'cantidad', label: 'Unidades que ingresan', type: 'number', value: 20 }], submit: 'Reponer', onSubmit: (x) => api('PATCH', '/api/productos/' + p.id + '/stock', x) }); if (r) { await load(); renderAll(); toast('Stock actualizado · PATCH /api/productos/' + p.id + '/stock') } return }
+  if (b.id === 'newProd') { const r = await modal({ title: 'Nuevo producto', fields: [{ k: 'nombre', label: 'Nombre' }, { k: 'categoria', label: 'Categoría', type: 'select', options: CATS.slice(1), half: true }, { k: 'precio', label: 'Precio (S/)', type: 'number', step: '0.1', half: true }, { k: 'stock', label: 'Stock inicial', type: 'number', value: 10 }], submit: 'Crear', onSubmit: (x) => api('POST', '/api/productos', x) }); if (r) { await load(); renderAll(); toast('Producto creado') } return }
+  if (b.id === 'cli') { const r = await modal({ title: 'Cliente de la orden', fields: [{ k: 'c', label: 'Cliente', type: 'select', options: [[0, 'Cliente varios (sin descuento)'], ...S.clientes.map((c) => [c.id, c.nombre + ' · ' + STRATEGY[c.tipo][0]])], value: S.cliente || 0 }], submit: 'Asignar' }); if (r) { snapshot(); S.cliente = +r.c || null; renderOrder() } return }
+  if (b.id === 'mesa') { const r = await modal({ title: 'Mesa', fields: [{ k: 'm', label: 'Número de mesa', type: 'number', value: S.mesa }], submit: 'Cambiar' }); if (r) { S.mesa = +r.m || S.mesa; renderOrder() } return }
+  if (b.id === 'undo') return undo()
+  if (b.id === 'pay') return pay()
+  if (b.id === 'closeBox') { const r = await modal({ title: 'Cerrar caja', html: '<p style="margin:0 0 10px;color:var(--mut);font-size:13px">El <b>AccesoProxy</b> verifica el rol antes de cerrar la caja. PIN de supervisor para la demo: <b>1234</b></p>', fields: [{ k: 'pin', label: 'PIN de supervisor', type: 'password' }], submit: 'Cerrar caja', onSubmit: (x) => api('POST', '/api/caja/cerrar', x) }); if (r) toast('Caja cerrada · reporte Z generado') }
+})
+document.body.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; const pos = e.target.selectionStart; renderMain(); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos) } if (e.target.id === 'nota') S.nota = e.target.value })
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo() } })
+
+;(async () => {
+  await load()
+  // Orden de ejemplo como en la vista del portafolio
+  S.cart = [{ id: 1, qty: 2 }, { id: 2, qty: 2 }, { id: 5, qty: 1 }, { id: 3, qty: 1 }]
+  S.view = RAIL.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'pos'
+  renderAll()
+  demoBar({ reset: () => MockAPI.reset(), left: 92 })
+})()
+</script>
+</body>
+</html>

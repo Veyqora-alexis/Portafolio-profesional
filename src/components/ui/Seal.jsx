@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 // Logo "Sello": nombre, rol y ciudad alrededor de la chispa.
 // El aro y el texto usan currentColor; la chispa usa --seal-spark (naranja por defecto).
-export default function Seal({ size = 40, className = '', text = 'ALEXIS · DEV · FULL STACK · LIMA ·', title = 'ALEXIS.DEV' }) {
+export default function Seal({ size = 40, className = '', text = 'BRYAN RAMOS · FULL STACK · LIMA ·', title = 'Bryan Ramos' }) {
   const id = useId().replace(/:/g, '')
   return (
     <svg className={`seal ${className}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={title}>

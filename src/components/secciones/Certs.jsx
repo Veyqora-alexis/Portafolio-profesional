@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { motion } from 'framer-motion'
 import { certifications } from '../../data'
 import { ArrowUR } from '../ui/icons'
-import Reveal from '../ui/Reveal'
+import Titulo from '../ui/Titulo'
 
 const ease = [0.19, 1, 0.22, 1]
 
@@ -12,10 +12,10 @@ function Badge({ c }) {
   return (
     <svg className="cert__svg" viewBox="0 0 200 230" aria-label={`Insignia ${c.name}`} role="img">
       <defs>
-        <linearGradient id="cert-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff8a5c" /><stop offset="1" stopColor="#c2410c" /></linearGradient>
+        <linearGradient id="cert-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffd24d" /><stop offset="1" stopColor="#f0a500" /></linearGradient>
       </defs>
-      <path d="M100 6 186 56v118l-86 50-86-50V56Z" fill="#141414" stroke="url(#cert-g)" strokeWidth="3" />
-      <path d="M100 22 172 64v102l-72 42-72-42V64Z" fill="none" stroke="rgb(233 233 233 / .14)" strokeWidth="1" />
+      <path d="M100 6 186 56v118l-86 50-86-50V56Z" fill="var(--char)" stroke="url(#cert-g)" strokeWidth="3" />
+      <path d="M100 22 172 64v102l-72 42-72-42V64Z" fill="none" stroke="rgb(var(--tx) / .14)" strokeWidth="1" />
       <text x="100" y="78" textAnchor="middle" className="cert__svg-k">CISCO · NETACAD</text>
       <text x="100" y="118" textAnchor="middle" className="cert__svg-t">{c.lines[0]}</text>
       <text x="100" y="146" textAnchor="middle" className="cert__svg-t">{c.lines[1]}</text>
@@ -25,7 +25,7 @@ function Badge({ c }) {
   )
 }
 
-function Card({ c, i }) {
+function Card({ c }) {
   const ref = useRef(null)
   const move = (e) => {
     const el = ref.current; if (!el) return
@@ -54,7 +54,7 @@ function Card({ c, i }) {
           {c.pdf && <a className="cert__btn" href={`${import.meta.env.BASE_URL}${c.pdf}`} target="_blank" rel="noreferrer">Ver certificado PDF <ArrowUR /></a>}
           {c.credly
             ? <a className="cert__btn" href={c.credly} target="_blank" rel="noreferrer">Verificar en Credly <ArrowUR /></a>
-            : i === 0 && <span className="cert__btn is-off" title="Añade el enlace de Credly en data.js">Verificar en Credly · pronto</span>}
+            : null}
         </div>
       </div>
     </motion.article>
@@ -63,13 +63,11 @@ function Card({ c, i }) {
 
 export default function Certs() {
   return (
-    <section id="certificaciones" className="cs" data-tone="dark">
-      <div className="cs__head">
-        <p className="kick">(Certificaciones) — 05</p>
-        <Reveal className="cs__t">Validado <em>por la industria.</em></Reveal>
-        <p className="cs__body">Formación certificada que respalda lo que construyo, verificable en un clic.</p>
-      </div>
-      <div className="cs__list">{certifications.map((c, i) => <Card key={c.name} c={c} i={i} />)}</div>
+    <section id="certificaciones" className="cs claro" data-tone="light">
+      <Titulo n="04" k="Skills" sub="Certificaciones" lead="Formación certificada que respalda lo que construyo, verificable en un clic.">
+        Validado <em>por la industria.</em>
+      </Titulo>
+      <div className="cs__list">{certifications.map((c) => <Card key={c.name} c={c} />)}</div>
     </section>
   )
 }

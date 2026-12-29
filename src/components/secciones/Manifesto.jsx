@@ -1,11 +1,13 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { heat, manifestoTags } from '../../data'
+import { heat, manifestoTags, profile } from '../../data'
 import { useReveal, useMedia } from '../../hooks/useScroll'
 import { Spark } from '../ui/icons'
+import Titulo from '../ui/Titulo'
 
 // El núcleo 3D se carga aparte (three.js) para no frenar la primera carga
-const Orb = lazy(() => import('../ui/Orb'))
+const loadOrb = () => import('../ui/Orb')
+const Orb = lazy(loadOrb)
 const ping = (v) => dispatchEvent(new CustomEvent('core:ping', { detail: v }))
 const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } })()
 
@@ -31,13 +33,16 @@ export function Manifesto() {
   // El núcleo 3D (three.js + WebGL) solo se carga cuando ya se salió del mini mundo y la sección
   // está cerca: así no compite con el mundo en la primera carga (en iPhone trababa al abrir el link).
   const [orbOn, setOrbOn] = useState(false)
+  const [orbReady, setOrbReady] = useState(false)
   useEffect(() => {
     if (!hasGL) return
     const html = document.documentElement
     let io = null
     const arm = () => {
       if (io || !html.classList.contains('is-open')) return
-      io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOrbOn(true); io.disconnect() } }, { rootMargin: '400px 0px' })
+      // Descarga el núcleo 3D en cuanto el navegador queda libre, y lo monta con bastante anticipación
+      if ('requestIdleCallback' in window) requestIdleCallback(() => loadOrb(), { timeout: 1500 }); else setTimeout(loadOrb, 600)
+      io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOrbOn(true); io.disconnect() } }, { rootMargin: '150% 0px' })
       io.observe(ref.current)
     }
     const mo = new MutationObserver(arm)
@@ -47,7 +52,7 @@ export function Manifesto() {
   }, [])
   return (
     <section id="manifiesto" className="mf" ref={ref} data-tone="dark">
-      <p className="kick">(Manifiesto) — 00</p>
+      <p className="ti__k"><b>01</b><span>Qué hago</span></p>
       <h2 className="mf__t" aria-label="Hago software que se nota.">
         <span className="mf__l mf__l--1" aria-hidden="true"><Words list={L1} base={0} /></span>
         <span className="mf__l mf__l--2" aria-hidden="true"><Words list={L2} base={1} /></span>
@@ -55,9 +60,15 @@ export function Manifesto() {
       </h2>
       <div className="mf__foot">
         <div className="mf__orb" aria-hidden="true">
-          {hasGL ? (orbOn && <Suspense fallback={null}><Orb host={ref} lite={lite} /></Suspense>) : <span className="mf__orb-fb" />}
+          {/* Anillos de espera (CSS) mientras carga el núcleo 3D: nunca queda un hueco vacío */}
+          {hasGL && (
+            <span className="mf__rings" data-on={orbReady ? '0' : '1'}>
+              <i /><i /><i /><b />
+            </span>
+          )}
+          {hasGL ? (orbOn && <Suspense fallback={null}><Orb host={ref} lite={lite} onReady={() => setOrbReady(true)} /></Suspense>) : <span className="mf__orb-fb" />}
         </div>
-        <p className="mf__body" onPointerEnter={() => ping(0.55)}>Soy Bryan Ramos, <span className="mf__alias">Alexis en GitHub</span>, desarrollador full stack en Lima. Trabajo con React en el frontend y APIs en Java con Spring Boot y Node.js sobre MySQL, escribiendo código que otro desarrollador pueda entender y mantener. Tengo más de 10 proyectos publicados y la certificación Cisco DevNet Associate. Busco un equipo donde aportar desde el primer sprint.</p>
+        <p className="mf__body" onPointerEnter={() => ping(0.55)}>Soy Bryan Ramos, <span className="mf__alias">Alexis en GitHub</span>, desarrollador full stack en Lima. Trabajo con React en el frontend y APIs en Java con Spring Boot y Node.js sobre MySQL, escribiendo código que otro desarrollador pueda entender y mantener. Tengo más de 10 proyectos publicados y la certificación Cisco DevNet Associate. {profile.seeking}</p>
         <ul className="mf__tags">
           {manifestoTags.map((t) => <li key={t} onPointerEnter={() => ping(1)}><Spark className="mf__s" />{t}</li>)}
         </ul>
@@ -94,19 +105,22 @@ export function Heat() {
   return (
     <section className="heat" data-tone="ember">
       <Flame className="heat__flame heat__flame--top" />
-      <div className="heat__head">
-        <p className="kick">(Índice de calor) — 01</p>
-        <p className="heat__body">Números pequeños, honestos y en aumento. Cada proyecto suma una herramienta nueva y una lección que se queda.</p>
-      </div>
-      <div className="heat__grid">
-        {heat.map((h) => (
-          <div className="heat__s" key={h.l}>
+      <Titulo n="01" k="Qué hago" sub="En cifras" lead="Cada proyecto suma una herramienta nueva y una lección que se queda.">
+        Números pequeños, <em>honestos</em> y en aumento.
+      </Titulo>
+      <ol className="heat__rows">
+        {heat.map((h, i) => (
+          <motion.li className="heat__r" key={h.l} style={{ '--i': i }}
+            initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 0.9, ease: [0.19, 1, 0.22, 1], delay: i * 0.08 }}>
+            <span className="heat__idx">({String(i + 1).padStart(2, '0')})</span>
             <span className="heat__n"><Count to={h.n} />{h.sup && <sup>{h.sup}</sup>}</span>
-            <span className="heat__l">{h.l}</span>
-            <p className="heat__line">{h.line}</p>
-          </div>
+            <span className="heat__meta">
+              <span className="heat__l">{h.l}</span>
+              <span className="heat__line">{h.line}</span>
+            </span>
+          </motion.li>
         ))}
-      </div>
+      </ol>
     </section>
   )
 }

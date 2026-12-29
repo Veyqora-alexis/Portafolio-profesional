@@ -2,18 +2,21 @@
 
 export const profile = {
   name: 'Bryan Ramos Borjas',
-  brand: 'ALEXIS',
+  brand: 'BRYAN RAMOS',
+  alias: 'Alexis', // usuario en GitHub (@Veyqora-alexis)
+  // Qué busco: se muestra en Sobre mí y en Contacto
+  seeking: 'Busco empleo como desarrollador full stack (presencial, híbrido o remoto) y también tomo proyectos freelance a través de Veyqora, el estudio que fundé.',
   role: 'Full Stack Developer',
   city: 'Lima, Perú',
   tz: 'America/Lima',
   email: 'bryanramosborjas2001@gmail.com',
-  phone: '+51 942 853 987',
   whatsapp: 'https://wa.me/51942853987',
   github: 'https://github.com/Veyqora-alexis',
   instagram: 'https://www.instagram.com/alexis_borjas_11',
   facebook: 'https://www.facebook.com/profile.php?id=61581022861879',
   photo: 'profile-origen.jpg',
   heroPhoto: 'profile-hero.jpg',
+  cover: 'profile-portada.webp', // retrato recortado de la portada
 }
 
 // Veyqora Dev — tu estudio (aparece en el mini mundo, en el póster)
@@ -71,7 +74,7 @@ export const projects = [
     title: 'De los Reyes ERP',
     short: 'De los Reyes',
     category: 'FULL STACK',
-    tech: ['Java', 'Spring Boot', 'React', 'TypeScript', 'PostgreSQL', 'Electron'],
+    tech: ['Java', 'Spring Boot', 'React', 'TypeScript', 'TailwindCSS', 'PostgreSQL', 'Electron'],
     description:
       'Sistema ERP de inventario, ventas y servicio técnico para una tienda de repuestos Peugeot, Citroën y Renault: productos, stock, ventas con boletas por correo, clientes y vehículos, reportes, auditoría y app de escritorio con respaldos automáticos.',
     status: 'ACTIVO',
@@ -80,6 +83,12 @@ export const projects = [
     github: 'https://github.com/Veyqora-alexis/Sistema-de-Inventario---DE-LOS-REYES-',
     demoSim: 'demos/de-los-reyes/',
     featured: true,
+    client: 'Cliente real: Repuestos De los Reyes',
+    story: {
+      problema: 'Una tienda real de repuestos necesitaba controlar stock, ventas, clientes y servicio técnico en un solo sistema, y seguir vendiendo aunque se cayera el Internet del local.',
+      decision: 'Lo entregué como app de escritorio para Windows (Electron) que levanta su propio PostgreSQL portable, la API en Spring Boot y la interfaz en React: funciona sin Internet y hace copias de seguridad automáticas al abrir y cerrar.',
+      resultado: 'Instalador para Windows en uso por la tienda, con login JWT y roles, boletas por correo, auditoría de acciones y restauración de respaldos desde el menú.',
+    },
   },
   {
     id: 2,
@@ -95,9 +104,15 @@ export const projects = [
     github: 'https://github.com/Veyqora-alexis/andes-aventura-app',
     demoSim: 'demos/andes-aventura/',
     featured: true,
+    story: {
+      problema: 'Proyecto académico para una agencia (ficticia) de turismo de aventura en Cusco: registrar reservas, seguir su estado y mostrarle al viajero dónde es el punto de encuentro.',
+      decision: 'App nativa en Kotlin con Firebase Authentication y Cloud Firestore (sin servidor propio que mantener) y Google Maps; si no hay GPS, la app usa una ubicación simulada en Cusco para no bloquear al usuario.',
+      resultado: 'Flujo completo de reserva: paquetes, formulario validado con DatePicker, estados PENDIENTE → CONFIRMADO → FINALIZADO y mapa. Proyecto en equipo de dos personas.',
+    },
   },
   {
     id: 14,
+    heavy: true, // three.js: en el carrete solo se carga quieta al centro, nunca precargada
     title: 'Veyqora — Sitio web',
     short: 'Veyqora',
     category: 'FRONTEND',
@@ -113,10 +128,11 @@ export const projects = [
   },
   {
     id: 3,
+    heavy: true, // three.js: en el carrete solo se carga quieta al centro, nunca precargada
     title: 'Portafolio profesional',
     short: 'Portafolio',
     category: 'FRONTEND',
-    tech: ['React', 'Vite', 'three.js', 'Canvas 2D'],
+    tech: ['React', 'Vite', 'Framer Motion', 'three.js', 'Canvas 2D'],
     description:
       'Este portafolio: un mini mundo isométrico en Canvas 2D que se recorre con teclado o joystick táctil, núcleo 3D con three.js y calidad adaptativa para ir fluido en celulares y PC.',
     status: 'ACTIVO',
@@ -128,6 +144,7 @@ export const projects = [
   },
   {
     id: 4,
+    reel: 'shot', // arranca Python (Pyodide) al abrir: en el carrete va la captura y en vivo solo con "Probar la demo"
     title: 'DevOps Network Automation',
     short: 'Network Automation',
     category: 'DEVOPS',
@@ -139,6 +156,12 @@ export const projects = [
     icon: 'network',
     github: 'https://github.com/Veyqora-alexis/devops-network-automation',
     demoSim: 'demos/network-automation/',
+    featured: true,
+    story: {
+      problema: 'Sacar el inventario y cambiar la configuración de equipos Cisco a mano, uno por uno, es lento y deja errores sin registro.',
+      decision: 'Un solo proyecto en Python que habla con la red por REST (Catalyst Center), RESTCONF, NETCONF y Ansible, con pruebas en pytest usando mocks para poder probar sin red; las credenciales solo viven en .env o en Jenkins.',
+      resultado: 'Inventario exportado en JSON, CSV, YAML y XML, aviso automático a Webex, imagen Docker con usuario sin privilegios y pipeline en Jenkins. Probado en la DEVASC VM.',
+    },
   },
   {
     id: 5,
@@ -147,7 +170,7 @@ export const projects = [
     category: 'BACKEND-API',
     tech: ['Java', 'Spring Boot', 'MySQL', 'REST API'],
     description:
-      'API backend para gestionar eficientemente las finanzas personales. Registra, organiza y analiza ingresos, gastos y presupuestos con una visión clara del estado financiero del usuario.',
+      'API REST en Spring Boot con login JWT para registrar ingresos y gastos, y un endpoint de resumen que devuelve saldo, totales y gastos por categoría para armar el dashboard. La demo incluye un frontend completo (Finly) conectado a la API.',
     status: 'ACTIVO',
     year: '2026',
     icon: 'wallet',
@@ -172,6 +195,7 @@ export const projects = [
   },
   {
     id: 7,
+    downloads: true, // la demo descarga la boleta en PDF
     title: 'Generador de Boletas',
     short: 'Boletas',
     category: 'FRONTEND',
@@ -273,10 +297,10 @@ export const projects = [
 export const categories = ['TODOS', 'FULL STACK', 'MÓVIL', 'BACKEND-API', 'FRONTEND', 'DATA SCIENCE', 'DEVOPS']
 
 export const timeline = [
-  { year: '2020', title: 'Primeros pasos en web', desc: 'HTML, CSS, JavaScript — el inicio de la aventura' },
-  { year: '2021', title: 'React & ecosistema JS', desc: 'React, Node.js, primeros proyectos freelance' },
-  { year: '2022', title: 'Especialización frontend', desc: 'UI/UX, animaciones, optimización de rendimiento' },
-  { year: '2024', title: 'Full stack & DevOps', desc: 'Proyectos completos, bases de datos, despliegue en la nube' },
+  { year: '2020–22', title: 'Fundamentos', desc: 'HTML, CSS, JavaScript y React. Certificación IT Essentials de Cisco: hardware, redes y soporte.' },
+  { year: '2025', title: 'Backend con Java', desc: 'APIs REST con Spring Boot (Biblioteca, Soporte técnico, SERF) y un sistema full stack en React + Node.js.' },
+  { year: '2026', title: 'Primer cliente real', desc: 'ERP para Repuestos De los Reyes, app Android, automatización de redes y Cisco DevNet Associate.' },
+  { year: 'Hoy', title: 'Veyqora y lo que sigue', desc: 'Fundé Veyqora Dev. Busco empleo como full stack y sigo tomando proyectos freelance.' },
 ]
 
 export const practice = [
@@ -290,38 +314,36 @@ export const practice = [
 // Skills: una sola fuente para íconos y barras (icono por clave, se resuelve en Skills.jsx)
 export const stack = [
   { title: 'Frontend', skills: [
-    { name: 'HTML', level: 90, icon: 'html' }, { name: 'CSS', level: 85, icon: 'css' },
-    { name: 'JavaScript', level: 88, icon: 'js' }, { name: 'React', level: 85, icon: 'react' },
-    { name: 'Angular', level: 70, icon: 'angular' }, { name: 'Vue', level: 65, icon: 'vue' },
-    { name: 'TypeScript', level: 80, icon: 'ts' }, { name: 'TailwindCSS', level: 92, icon: 'tailwind' },
-    { name: 'Framer Motion', level: 80, icon: 'framer' },
+    { name: 'HTML', daily: true, icon: 'html' }, { name: 'CSS', daily: true, icon: 'css' },
+    { name: 'JavaScript', daily: true, icon: 'js' }, { name: 'React', daily: true, icon: 'react' },
+    { name: 'Angular', daily: false, icon: 'angular' }, { name: 'Vue', daily: false, icon: 'vue' },
+    { name: 'TypeScript', daily: false, icon: 'ts' }, { name: 'TailwindCSS', daily: true, icon: 'tailwind' },
+    { name: 'Framer Motion', daily: false, icon: 'framer' },
   ] },
   { title: 'Backend', skills: [
-    { name: 'Node.js', level: 85, icon: 'node' }, { name: 'Express.js', level: 80, icon: 'express' },
-    { name: 'Java / Spring', level: 90, icon: 'java' },
-    { name: 'C#', level: 75, icon: 'dotnet' }, { name: 'Python', level: 75, icon: 'python' },
+    { name: 'Node.js', daily: true, icon: 'node' }, { name: 'Express.js', daily: false, icon: 'express' },
+    { name: 'Java / Spring', daily: true, icon: 'java' },
+    { name: 'C#', daily: false, icon: 'dotnet' }, { name: 'Python', daily: false, icon: 'python' },
   ] },
   { title: 'Bases de datos', skills: [
-    { name: 'MongoDB', level: 80, icon: 'mongo' }, { name: 'MySQL', level: 85, icon: 'mysql' },
-    { name: 'SQL Server', level: 75, icon: 'db' },
+    { name: 'MongoDB', daily: false, icon: 'mongo' }, { name: 'MySQL', daily: true, icon: 'mysql' },
+    { name: 'SQL Server', daily: false, icon: 'db' },
   ] },
   { title: 'Herramientas', skills: [
-    { name: 'Git', level: 95, icon: 'git' }, { name: 'Postman', level: 85, icon: 'postman' },
-    { name: 'Vite', level: 80, icon: 'vite' }, { name: 'Swagger', level: 75, icon: 'swagger' },
-    { name: 'Jupyter', level: 70, icon: 'jupyter' }, { name: 'VS Code', level: 98, icon: 'code' },
-    { name: 'Docker', level: 70, icon: 'docker' }, { name: 'Figma', level: 80, icon: 'figma' },
-  ] },
-  { title: 'Ofimática', skills: [
-    { name: 'Excel', level: 85, icon: 'excel' }, { name: 'Word', level: 90, icon: 'word' },
-    { name: 'PowerPoint', level: 88, icon: 'ppt' },
+    { name: 'Git', daily: true, icon: 'git' }, { name: 'Postman', daily: true, icon: 'postman' },
+    { name: 'Vite', daily: false, icon: 'vite' }, { name: 'Swagger', daily: false, icon: 'swagger' },
+    { name: 'Jupyter', daily: false, icon: 'jupyter' }, { name: 'VS Code', daily: true, icon: 'code' },
+    { name: 'Docker', daily: false, icon: 'docker' }, { name: 'Figma', daily: false, icon: 'figma' },
   ] },
 ]
 
+// El orden de este menú es el número de cada sección (01, 02…)
 export const nav = [
-  { id: 'inicio', label: 'Inicio' },
+  { id: 'manifiesto', label: 'Qué hago' },
   { id: 'proyectos', label: 'Proyectos' },
   { id: 'sobre-mi', label: 'Sobre mí' },
   { id: 'skills', label: 'Skills' },
+  { id: 'album', label: 'Álbum' },
   { id: 'contacto', label: 'Contacto' },
 ]
 
@@ -329,14 +351,14 @@ export const nav = [
 export const heat = [
   { n: 10, sup: '+', l: 'Proyectos publicados', line: 'APIs, front-ends y análisis de datos en GitHub.' },
   { n: 4, sup: 'años', l: 'Escribiendo código', line: 'Desde HTML suelto hasta sistemas full stack.' },
-  { n: 23, sup: '', l: 'Tecnologías en uso', line: 'Del navegador a la base de datos y la oficina.' },
+  { n: stack.reduce((a, g) => a + g.skills.length, 0), sup: '', l: 'Tecnologías en uso', line: 'Del navegador a la base de datos y el despliegue.' },
 ]
 
 // Oficios (skills fijados al hacer scroll). stack = índices de `stack`
 export const crafts = [
   { word: 'Frontend', idx: 0, stack: [0], line: 'Interfaces rápidas, accesibles y con movimiento: React, TypeScript y CSS bien escrito.' },
   { word: 'Backend', idx: 1, stack: [1, 2], line: 'APIs REST sólidas con Java / Spring Boot y Node.js, sobre bases de datos bien modeladas.' },
-  { word: 'Tooling', idx: 2, stack: [3, 4], line: 'Git, Postman, Swagger y Jupyter para entregar, documentar y medir — y ofimática al día.' },
+  { word: 'Tooling', idx: 2, stack: [3], line: 'Git, Postman, Swagger, Docker y Jupyter para entregar, documentar y medir.' },
 ]
 
 export const manifestoTags = ['React', 'Java', 'Spring Boot', 'Node.js', 'Python', 'SQL', 'APIs REST']

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { profile } from '../../data'
-import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, FaPhone, ArrowUR, Spark } from '../ui/icons'
+import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, ArrowUR, Spark } from '../ui/icons'
 
 import Reveal from '../ui/Reveal'
 
@@ -11,10 +11,10 @@ const Plane = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" 
 const WORDS = ['Encendámosla.', 'Construyámosla.', 'Hablemos.', 'Empecemos.']
 const TOPICS = ['Web completa', 'API REST', 'Análisis de datos', 'Freelance', 'Trabajo full-time', 'Otro']
 const SOCIAL = [
-  { Ic: FaGithub, k: 'GitHub', v: '@Veyqora-alexis', href: profile.github, c: '#F4F4F2' },
+  { Ic: FaGithub, k: 'GitHub', v: '@Veyqora-alexis', href: profile.github, c: '#181717' },
   { Ic: FaInstagram, k: 'Instagram', v: '@alexis_borjas_11', href: profile.instagram, c: '#E4405F', ig: true },
   { Ic: FaFacebook, k: 'Facebook', v: 'Perfil', href: profile.facebook, c: '#1877F2' },
-  { Ic: FaWhatsapp, k: 'WhatsApp', v: profile.phone, href: profile.whatsapp, c: '#25D366' },
+  { Ic: FaWhatsapp, k: 'WhatsApp', v: 'Escríbeme directo', href: profile.whatsapp, c: '#25D366' },
 ]
 
 const fmt = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'America/Lima' })
@@ -65,10 +65,10 @@ export default function Contact() {
   }
 
   return (
-    <section id="contacto" className="ct" data-tone="dark">
+    <section id="contacto" className="ct claro" data-tone="light">
       <div className="ct__glow" aria-hidden="true" />
       <div className="ct__head">
-        <p className="kick">(Contacto) — 07</p>
+        <p className="ti__k"><b>06</b><span>Contacto</span></p>
         <span className="ct__live"><i className={online ? 'on' : ''} />Respondo en &lt; 24 h</span>
       </div>
       <h2 className="ct__t">
@@ -96,7 +96,6 @@ export default function Contact() {
             </div>
             <p className="now__note">{online ? 'Estoy conectado — es buen momento para escribir.' : 'Estoy desconectado — te respondo apenas amanezca.'}</p>
             <dl className="now__dl">
-              <div><dt>Teléfono</dt><dd><a href={`tel:${profile.phone.replace(/\s/g, '')}`}><FaPhone style={{ color: '#34B7F1' }} /> {profile.phone}</a></dd></div>
               <div><dt>Modalidad</dt><dd>Freelance · Remoto</dd></div>
               <div><dt>Jornada</dt><dd>Full · Part-time</dd></div>
             </dl>

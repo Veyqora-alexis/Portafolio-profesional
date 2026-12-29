@@ -380,7 +380,7 @@ function drawWalls(ctx, t, hl) {
     c.font = `800 19px ${FONT}`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillText('ALEXIS.DEV', cx + 6, cy + 1)
+    c.fillText('BRYAN.DEV', cx + 6, cy + 1)
     spark(c, cx - 62, cy + 1, 7, T.acc2)
     c.restore()
 
@@ -812,7 +812,7 @@ function drawArcade(ctx, o, t) {
     c.fillStyle = ORANGE
     c.font = `800 7px ${FONT}`
     c.textAlign = 'center'
-    c.fillText('ALEXIS', sw / 2, 13)
+    c.fillText('BRYAN', sw / 2, 13)
     c.restore()
     for (let i = 0; i < 5; i++) {
       const ph = (t * 0.5 + i * 0.23) % 1

@@ -6,8 +6,8 @@ import * as THREE from 'three'
 // Esfera de partículas que respira, núcleo encendido, anillos de HUD con marcas,
 // arcos que giran, satélites y un disco de polvo. Reacciona al scroll y al mouse.
 
-const EMBER = new THREE.Color('#ff6b35')
-const FLARE = new THREE.Color('#ffc2a6')
+const EMBER = new THREE.Color('#ffc72c')
+const FLARE = new THREE.Color('#ffe08a')
 const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }
 
 // ── Partículas con brillo suave (sin postprocesado) ──
@@ -233,7 +233,7 @@ function Core({ host, lite, dir, drag }) {
   )
 }
 
-export default function Orb({ host, lite = false }) {
+export default function Orb({ host, lite = false, onReady }) {
   const dir = lite ? [0.15, -1] : [1, -0.12] // celular: hacia el texto de abajo · escritorio: hacia la derecha
   const [vis, setVis] = useState(false)
   const wrap = useRef(null)
@@ -274,7 +274,11 @@ export default function Orb({ host, lite = false }) {
     <div ref={wrap} className="orb__gl">
       <Canvas frameloop={vis ? 'always' : 'never'} dpr={lite ? [1, 1.5] : [1, 2]} camera={{ position: [0, 0, 6.6], fov: lite ? 52 : 58 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        onCreated={({ gl, scene }) => { gl.setClearColor(0x000000, 0); scene.background = null }}>
+        onCreated={({ gl, scene, camera }) => {
+          gl.setClearColor(0x000000, 0); scene.background = null
+          // compila los shaders de una vez y avisa al primer frame dibujado (quita los anillos de espera)
+          requestAnimationFrame(() => { try { gl.compile(scene, camera) } catch { /* sin compilar por adelantado */ } requestAnimationFrame(() => onReady?.()) })
+        }}>
         <Core host={host || wrap} lite={lite} dir={dir} drag={drag} />
       </Canvas>
     </div>

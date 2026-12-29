@@ -1,112 +1,269 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Biblioteca API · Swagger UI (demo simulada)</title>
-<link rel="icon" href="../_swagger/favicon-32x32.png"><link rel="stylesheet" href="../_swagger/swagger-ui.css"><link rel="stylesheet" href="../_swagger/shell.css"></head>
-<body><div id="swagger-ui"></div>
-<script src="../_swagger/mock-api.js"></script><script src="../_swagger/swagger-ui-bundle.js"></script><script src="../_swagger/shell.js"></script>
-<script>
-const HASH = '$2a$10$7EqJtq98hPqEX7fNZaFWoO5rFqk7hJ9Kx3u1QzY0pW2bq8e9b1yKa'
-MockAPI({
-  key: 'biblioteca-v1',
-  secured: (p) => p.startsWith('/api/'),
-  seed: () => ({
-    usuarios: [
-      { id: 1, username: 'admin', email: 'admin@biblioteca.com', password: 'admin123', activo: true, roles: ['ROLE_ADMIN', 'ROLE_USER'] },
-      { id: 2, username: 'user', email: 'user@biblioteca.com', password: 'user123', activo: true, roles: ['ROLE_USER'] },
-    ],
-    libros: [
-      { id: 1, titulo: 'Cien años de soledad', autor: 'Gabriel García Márquez', anio: 1967, usuarioId: 1 },
-      { id: 2, titulo: 'La ciudad y los perros', autor: 'Mario Vargas Llosa', anio: 1963, usuarioId: 1 },
-      { id: 3, titulo: 'Clean Code', autor: 'Robert C. Martin', anio: 2008, usuarioId: 1 },
-      { id: 4, titulo: 'Los ríos profundos', autor: 'José María Arguedas', anio: 1958, usuarioId: 1 },
-    ],
-    prestamos: [{ id: 1, usuarioId: 2, libroId: 4, fechaPrestamo: '2026-12-10', fechaDevolucion: null, devuelto: false }],
-    seq: { u: 2, l: 4, p: 1 },
-  }),
-  routes: [
-    ['POST', '/auth/login', ({ body, db, token }) => {
-      const u = db.usuarios.find((x) => x.username === body?.username && x.password === body?.password)
-      if (!u) return [401, { error: 'Credenciales inválidas' }]
-      return [200, { token: token({ sub: u.username, uid: u.id, roles: u.roles }), username: u.username }]
-    }],
-    ['POST', '/auth/registro', ({ body, db, token }) => {
-      if (!body?.username || !body?.password) return [400, { error: 'username y password son obligatorios' }]
-      if (db.usuarios.some((x) => x.username === body.username)) return [400, { error: 'El usuario ya existe' }]
-      const u = { id: ++db.seq.u, username: body.username, email: body.email || '', password: body.password, activo: true, roles: ['ROLE_USER'] }
-      db.usuarios.push(u)
-      return [200, { token: token({ sub: u.username, uid: u.id, roles: u.roles }), username: u.username, email: u.email }]
-    }],
-    ['GET', '/', () => [200, 'Servidor funcionando!']],
-    ['GET', '/api/libros', ({ db }) => [200, db.libros]],
-    ['GET', '/api/libros/{id}', ({ db, params }) => { const l = db.libros.find((x) => x.id == params.id); if (!l) throw mockErr(404, 'Libro no encontrado con id ' + params.id); return [200, l] }],
-    ['POST', '/api/libros', ({ db, body, user }) => { if (!body?.titulo) throw mockErr(400, 'El título es obligatorio'); const l = { id: ++db.seq.l, titulo: body.titulo, autor: body.autor || '', anio: +body.anio || 0, usuarioId: body.usuarioId ?? user.uid }; db.libros.push(l); return [201, l] }],
-    ['PUT', '/api/libros/{id}', ({ db, params, body }) => { const l = db.libros.find((x) => x.id == params.id); if (!l) throw mockErr(404, 'Libro no encontrado con id ' + params.id); Object.assign(l, { titulo: body.titulo ?? l.titulo, autor: body.autor ?? l.autor, anio: body.anio ?? l.anio }); return [200, l] }],
-    ['DELETE', '/api/libros/{id}', ({ db, params }) => { if (!db.libros.some((x) => x.id == params.id)) throw mockErr(404, 'Libro no encontrado con id ' + params.id); db.libros = db.libros.filter((x) => x.id != params.id); return [204, null] }],
-    ['POST', '/api/prestamos/registrar', ({ db, query }) => {
-      const u = db.usuarios.find((x) => x.id == query.usuarioId), l = db.libros.find((x) => x.id == query.libroId)
-      if (!u) throw mockErr(404, 'Usuario no encontrado'); if (!l) throw mockErr(404, 'Libro no encontrado')
-      if (db.prestamos.some((p) => p.libroId == l.id && !p.devuelto)) throw mockErr(400, 'El libro ya está prestado')
-      const p = { id: ++db.seq.p, usuarioId: u.id, libroId: l.id, fechaPrestamo: new Date().toISOString().slice(0, 10), fechaDevolucion: null, devuelto: false }
-      db.prestamos.push(p); return [200, out(p)]
-    }],
-    ['POST', '/api/prestamos/devolver/{prestamoId}', ({ db, params, today }) => { const p = db.prestamos.find((x) => x.id == params.prestamoId); if (!p) throw mockErr(404, 'Préstamo no encontrado'); if (p.devuelto) throw mockErr(400, 'El préstamo ya fue devuelto'); p.devuelto = true; p.fechaDevolucion = today(); return [200, out(p)] }],
-    ['GET', '/api/prestamos', ({ db }) => [200, db.prestamos.map(out)]],
-    ['GET', '/api/prestamos/{id}', ({ db, params }) => { const p = db.prestamos.find((x) => x.id == params.id); if (!p) throw mockErr(404, 'Préstamo no encontrado'); return [200, out(p)] }],
-    ['GET', '/api/prestamos/usuario/{usuarioId}', ({ db, params }) => [200, db.prestamos.filter((x) => x.usuarioId == params.usuarioId).map(out)]],
-    ['GET', '/api/usuarios', ({ db }) => [200, db.usuarios.map(uout)], { role: 'ROLE_ADMIN' }],
-    ['GET', '/api/usuarios/email', ({ db, query }) => { const u = db.usuarios.find((x) => x.email === query.email); if (!u) throw mockErr(404, 'Usuario no encontrado'); return [200, uout(u)] }, { role: 'ROLE_ADMIN' }],
-    ['GET', '/api/usuarios/{id}', ({ db, params }) => { const u = db.usuarios.find((x) => x.id == params.id); if (!u) throw mockErr(404, 'Usuario no encontrado'); return [200, uout(u)] }, { role: 'ROLE_ADMIN' }],
-    ['POST', '/api/usuarios', ({ db, body }) => { if (!body?.username || !body?.email) throw mockErr(400, 'username y email son obligatorios'); const u = { id: ++db.seq.u, username: body.username, email: body.email, password: body.password || '123456', activo: body.activo ?? true, roles: body.roles?.length ? body.roles : ['ROLE_USER'] }; db.usuarios.push(u); return [200, uout(u)] }, { role: 'ROLE_ADMIN' }],
-    ['DELETE', '/api/usuarios/{id}', ({ db, params }) => { db.usuarios = db.usuarios.filter((x) => x.id != params.id); return [204, null] }, { role: 'ROLE_ADMIN' }],
-  ].map((r) => (r[1].startsWith('/auth') || r[1] === '/' ? [...r.slice(0, 3), { auth: false }] : r)),
-})
-function out(p) { return { id: p.id, fechaPrestamo: p.fechaPrestamo, fechaDevolucion: p.fechaDevolucion, devuelto: p.devuelto } }
-function uout(u) { return { id: u.id, username: u.username, email: u.email, password: HASH, activo: u.activo, roles: u.roles } }
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Biblioteca Central · Catálogo (demo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d9661f'/%3E%3Cpath d='M10 8h8a3 3 0 0 1 3 3v13H13a3 3 0 0 1-3-3z' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+:root { --font: 'Plus Jakarta Sans', system-ui, sans-serif; --serif: 'Fraunces', Georgia, serif; --acc: #d9661f; --acc-d: #bf5414; --bg: #f6f1ea; --card: #fffdf9; --fg: #1c1917; --mut: #78716c; --line: #ebe3d8; --soft: #f1ebe2; --ui-bg: #fffdf9; --ui-line: #e7ded2 }
+* { box-sizing: border-box }
+body { margin: 0; font-family: var(--font); background: #16130f; color: var(--fg); font-size: 14px; -webkit-font-smoothing: antialiased }
+button { font-family: inherit }
+.top { display: flex; align-items: center; gap: 22px; padding: 12px 26px; background: #1a1714; color: #e7e1d8; position: sticky; top: 0; z-index: 5 }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 19px; color: #fff; white-space: nowrap }
+.brand .lg { width: 34px; height: 34px; border-radius: 9px; background: var(--acc); display: grid; place-items: center; color: #fff }
+.tabs { display: flex; gap: 4px }
+.tabs a { padding: 8px 13px; border-radius: 9px; color: #b9b1a6; text-decoration: none; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap }
+.tabs a:hover { color: #fff } .tabs a.on { background: #34302b; color: #fff }
+.search { margin-left: auto; display: flex; align-items: center; gap: 8px; background: #2a2622; border: 1px solid #39342e; border-radius: 10px; padding: 8px 11px; width: 270px; color: #8f877c }
+.search input { border: 0; background: none; outline: none; font: inherit; color: #fff; flex: 1; min-width: 0 }
+.bell { position: relative; background: none; border: 0; color: #d6cfc5; cursor: pointer; padding: 6px }
+.bell .pip { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b }
+.av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; flex: none }
+.page { display: grid; grid-template-columns: 1fr 330px; min-height: calc(100vh - 58px); background: var(--bg) }
+.content { padding: 26px 30px 90px; min-width: 0 }
+.aside { background: var(--card); border-left: 1px solid var(--line); padding: 22px 20px 90px }
+h1 { font-family: var(--serif); font-size: 32px; margin: 0; letter-spacing: -.01em }
+.sub { color: var(--mut); margin-top: 4px; font-size: 13px }
+.head { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 20px }
+.head .r { margin-left: auto; display: flex; gap: 8px }
+.btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 10px; padding: 10px 15px; font-weight: 600; cursor: pointer; font-size: 13px; text-decoration: none }
+.btn.pri { background: var(--acc); color: #fff; box-shadow: 0 6px 16px rgba(217,102,31,.28) } .btn.pri:hover { background: var(--acc-d) }
+.btn.out { background: var(--card); border: 1px solid var(--line); color: var(--fg) } .btn.out:hover { background: var(--soft) }
+.btn.sm { padding: 7px 11px; font-size: 12.5px } .btn.dark { background: #1c1917; color: #fff }
+.bar2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 20px }
+.pills button { border: 1px solid var(--line); background: var(--card); padding: 7px 15px; border-radius: 99px; font-weight: 600; font-size: 13px; cursor: pointer; color: #44403c; margin-right: 4px }
+.pills button.on { background: #1c1917; color: #fff; border-color: #1c1917 }
+.sort { margin-left: auto; color: var(--mut); font-size: 13px } .sort select { border: 0; background: none; font: inherit; font-weight: 700; color: var(--fg); cursor: pointer }
+.books { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 18px }
+.book { cursor: pointer }
+.cover { position: relative; aspect-ratio: 3 / 4.05; border-radius: 4px 10px 10px 4px; padding: 16px 14px; color: #fff; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 10px 22px -10px rgba(0,0,0,.45), 0 2px 4px rgba(0,0,0,.12); transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s }
+.cover::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(255,255,255,.08)) }
+.book:hover .cover { transform: translateY(-5px) rotate(-.6deg); box-shadow: 0 18px 30px -12px rgba(0,0,0,.5) }
+.cover .au { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; font-weight: 600 }
+.cover .ti { font-family: var(--serif); font-size: 19px; line-height: 1.12; margin-top: 10px }
+.cover .ln { margin-top: auto; width: 26px; height: 2px; border-radius: 2px }
+.badge { position: absolute; right: 9px; bottom: 11px; font-size: 10.5px; font-weight: 700; border-radius: 99px; padding: 3px 9px; background: #fff }
+.b-ok { color: #15803d } .b-lo { color: #b91c1c } .b-rs { color: #a16207 }
+.book .t { font-weight: 700; font-size: 13px; margin-top: 10px } .book .m { color: var(--mut); font-size: 12px; margin-top: 2px }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px }
+.stat { border-radius: 12px; padding: 14px; background: #fdf0e4 } .stat.r { background: #fde8e6 }
+.stat b { font-family: var(--serif); font-size: 26px; color: var(--acc); display: block } .stat.r b { color: #c2410c; color: #dc2626 } .stat span { font-size: 12px; color: #57534e }
+.lst-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px } .lst-h b { font-size: 14px } .lst-h a { color: var(--acc); font-size: 12.5px; font-weight: 600; cursor: pointer }
+.loan { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid var(--line) }
+.loan:last-child { border: 0 } .loan .n { font-weight: 700; font-size: 13px } .loan .s { color: var(--mut); font-size: 12px }
+.loan .st { margin-left: auto; font-size: 11.5px; font-weight: 600; text-align: right; white-space: nowrap }
+.ok { color: #15803d } .late { color: #dc2626 } .warn { color: #ca8a04 } .mut { color: var(--mut) }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px }
+table { width: 100%; border-collapse: collapse }
+th { text-align: left; font-size: 11px; letter-spacing: .06em; color: var(--mut); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); text-transform: uppercase }
+td { padding: 11px 12px; border-bottom: 1px solid var(--line); font-size: 13px }
+tr:last-child td { border: 0 }
+.who { display: flex; align-items: center; gap: 10px; font-weight: 600 }
+.who .av { width: 30px; height: 30px; font-size: 11px }
+.tag { font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 3px 9px; display: inline-block }
+.t-ok { background: #dcfce7; color: #15803d } .t-late { background: #fee2e2; color: #b91c1c } .t-warn { background: #fef3c7; color: #a16207 } .t-mut { background: #f1ebe2; color: #57534e }
+.mini-cover { width: 30px; height: 40px; border-radius: 2px 5px 5px 2px; flex: none }
+.notif { display: flex; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--line) } .notif .ib { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
+.barrow { display: grid; grid-template-columns: 170px 1fr 40px; gap: 12px; align-items: center; margin: 10px 0; font-size: 13px }
+.track { height: 9px; background: var(--soft); border-radius: 99px; overflow: hidden } .track i { display: block; height: 100%; background: var(--acc); border-radius: 99px }
+.detail { display: grid; grid-template-columns: 150px 1fr; gap: 18px; margin-bottom: 10px }
+.detail .cover { aspect-ratio: 3/4.05 } .detail dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px } .detail dt { color: var(--mut) } .detail dd { margin: 0; font-weight: 600 }
+.view { animation: fade .3s ease } @keyframes fade { from { opacity: 0; transform: translateY(4px) } }
+.empty { color: var(--mut); padding: 30px; text-align: center }
+@media (max-width: 1180px) { .tabs a { padding: 8px 9px } .search { width: 180px } }
+@media (max-width: 980px) { .page { grid-template-columns: 1fr } .aside { border-left: 0; border-top: 1px solid var(--line) } .tabs { overflow-x: auto } .search { display: none } .grid2 { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="lg"><i data-i="book" data-s="18"></i></span>Biblioteca Central</div>
+  <nav class="tabs" id="tabs"></nav>
+  <label class="search"><i data-i="search" data-s="16"></i><input id="q" placeholder="Título, autor o ISBN…"></label>
+  <button class="bell" id="bell" title="Notificaciones"><i data-i="bell" data-s="19"></i><span class="pip"></span></button>
+  <span class="av" style="background:#d9661f" title="María Quispe · Bibliotecaria">MQ</span>
+</header>
+<div class="page">
+  <main class="content" id="view"></main>
+  <aside class="aside" id="aside"></aside>
+</div>
 
-const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer', format: 'int64' } }
-const json = (ref) => ({ content: { 'application/json': { schema: ref } } })
-const R = (n) => ({ $ref: '#/components/schemas/' + n })
-const arr = (n) => ({ type: 'array', items: R(n) })
-const sec = [{ bearerAuth: [] }]
-startDemo({
-  openapi: '3.0.1',
-  info: { title: 'API Biblioteca Digital', version: '1.0', description: 'API RESTful con Spring Boot para gestionar libros, préstamos y usuarios con autenticación JWT.\n\n**Cómo probarla:** pulsa **Entrar a la demo** arriba y luego *Try it out* en cualquier endpoint. También puedes iniciar sesión tú mismo en `POST /auth/login` (usuario `admin`, clave `admin123`) y pegar el token en **Authorize**.' },
-  servers: [{ url: 'http://localhost:8080', description: 'Servidor local' }],
-  tags: [{ name: 'auth-controller' }, { name: 'libro-controller' }, { name: 'prestamo-controller' }, { name: 'usuario-controller' }, { name: 'home-controller' }],
-  paths: {
-    '/auth/login': { post: { tags: ['auth-controller'], operationId: 'login', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', additionalProperties: { type: 'string' } }, example: { username: 'admin', password: 'admin123' } } } }, responses: { 200: { description: 'OK', ...json({ type: 'object' }) } } } },
-    '/auth/registro': { post: { tags: ['auth-controller'], operationId: 'register', requestBody: { required: true, content: { 'application/json': { schema: R('Usuario'), example: { username: 'lector1', email: 'lector1@biblioteca.com', password: 'lector123' } } } }, responses: { 200: { description: 'OK', ...json({ type: 'object' }) } } } },
-    '/api/libros': {
-      get: { tags: ['libro-controller'], operationId: 'listar', security: sec, responses: { 200: { description: 'OK', ...json(arr('LibroDto')) } } },
-      post: { tags: ['libro-controller'], operationId: 'crear', security: sec, requestBody: { required: true, content: { 'application/json': { schema: R('LibroDto'), example: { titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', anio: 1943 } } } }, responses: { 201: { description: 'Created', ...json(R('LibroDto')) } } },
-    },
-    '/api/libros/{id}': {
-      get: { tags: ['libro-controller'], operationId: 'obtener', security: sec, parameters: [id], responses: { 200: { description: 'OK', ...json(R('LibroDto')) } } },
-      put: { tags: ['libro-controller'], operationId: 'actualizar', security: sec, parameters: [id], requestBody: { required: true, content: { 'application/json': { schema: R('LibroDto'), example: { titulo: 'Cien años de soledad (edición aniversario)', autor: 'Gabriel García Márquez', anio: 2017 } } } }, responses: { 200: { description: 'OK', ...json(R('LibroDto')) } } },
-      delete: { tags: ['libro-controller'], operationId: 'eliminar', security: sec, parameters: [id], responses: { 204: { description: 'No Content' } } },
-    },
-    '/api/prestamos/registrar': { post: { tags: ['prestamo-controller'], operationId: 'registrarPrestamo', security: sec, parameters: [{ name: 'usuarioId', in: 'query', required: true, schema: { type: 'integer', format: 'int64', example: 2 } }, { name: 'libroId', in: 'query', required: true, schema: { type: 'integer', format: 'int64', example: 3 } }], responses: { 200: { description: 'OK', ...json(R('Prestamo')) } } } },
-    '/api/prestamos/devolver/{prestamoId}': { post: { tags: ['prestamo-controller'], operationId: 'registrarDevolucion', security: sec, parameters: [{ ...id, name: 'prestamoId' }], responses: { 200: { description: 'OK', ...json(R('Prestamo')) } } } },
-    '/api/prestamos': { get: { tags: ['prestamo-controller'], operationId: 'listar_1', security: sec, responses: { 200: { description: 'OK', ...json(arr('Prestamo')) } } } },
-    '/api/prestamos/{id}': { get: { tags: ['prestamo-controller'], operationId: 'obtener_1', security: sec, parameters: [id], responses: { 200: { description: 'OK', ...json(R('Prestamo')) } } } },
-    '/api/prestamos/usuario/{usuarioId}': { get: { tags: ['prestamo-controller'], operationId: 'listarPorUsuario', security: sec, parameters: [{ ...id, name: 'usuarioId' }], responses: { 200: { description: 'OK', ...json(arr('Prestamo')) } } } },
-    '/api/usuarios': {
-      get: { tags: ['usuario-controller'], operationId: 'listar_2', security: sec, description: 'Requiere rol ADMIN', responses: { 200: { description: 'OK', ...json(arr('UsuarioDto')) } } },
-      post: { tags: ['usuario-controller'], operationId: 'registrar', security: sec, description: 'Requiere rol ADMIN', requestBody: { required: true, content: { 'application/json': { schema: R('UsuarioDto'), example: { username: 'bibliotecario', email: 'biblio@biblioteca.com', password: 'biblio123', activo: true, roles: ['ROLE_USER'] } } } }, responses: { 200: { description: 'OK', ...json(R('UsuarioDto')) } } },
-    },
-    '/api/usuarios/{id}': {
-      get: { tags: ['usuario-controller'], operationId: 'obtenerPorId', security: sec, description: 'Requiere rol ADMIN', parameters: [id], responses: { 200: { description: 'OK', ...json(R('UsuarioDto')) } } },
-      delete: { tags: ['usuario-controller'], operationId: 'eliminar_1', security: sec, description: 'Requiere rol ADMIN', parameters: [id], responses: { 204: { description: 'No Content' } } },
-    },
-    '/api/usuarios/email': { get: { tags: ['usuario-controller'], operationId: 'obtenerPorEmail', security: sec, description: 'Requiere rol ADMIN', parameters: [{ name: 'email', in: 'query', required: true, schema: { type: 'string', example: 'user@biblioteca.com' } }], responses: { 200: { description: 'OK', ...json(R('UsuarioDto')) } } } },
-    '/': { get: { tags: ['home-controller'], operationId: 'home', responses: { 200: { description: 'OK', content: { 'text/plain': { schema: { type: 'string' } } } } } } },
+<script src="../_swagger/mock-api.js"></script>
+<script src="../_ui/ui.js"></script>
+<script>
+// ---------- Backend simulado: endpoints de BibliotecaApi (Spring Boot + JWT) ----------
+const today = () => new Date().toISOString().slice(0, 10)
+const addDays = (d, n) => { const t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10) }
+const B = [
+  ['Cien años de soledad', 'G. García Márquez', 1967, 'Literatura', '#9a3412', '#fdba74', 4], ['La ciudad y los perros', 'M. Vargas Llosa', 1963, 'Literatura', '#1e3a8a', '#93c5fd', 2],
+  ['Clean Code', 'Robert C. Martin', 2008, 'Programación', '#166534', '#86efac', 3], ['Los ríos profundos', 'José María Arguedas', 1958, 'Literatura', '#6b21a8', '#d8b4fe', 2],
+  ['Spring en acción', 'Craig Walls', 2022, 'Programación', '#14532d', '#a7f3d0', 3], ['Rayuela', 'Julio Cortázar', 1963, 'Literatura', '#991b1b', '#fca5a5', 1],
+  ['El túnel', 'Ernesto Sabato', 1948, 'Literatura', '#1e293b', '#cbd5e1', 2], ['Patrones de diseño', 'Gamma, Helm y otros', 1994, 'Programación', '#9a3412', '#fed7aa', 2],
+  ['Breve historia del tiempo', 'Stephen Hawking', 1988, 'Ciencias', '#0c4a6e', '#7dd3fc', 2], ['Sapiens', 'Yuval Noah Harari', 2011, 'Historia', '#78350f', '#fcd34d', 3],
+  ['Historia del Perú', 'Jorge Basadre', 1939, 'Historia', '#7f1d1d', '#fecaca', 2], ['El principito', 'A. de Saint-Exupéry', 1943, 'Infantil', '#0e7490', '#a5f3fc', 4],
+  ['Cosmos', 'Carl Sagan', 1980, 'Ciencias', '#312e81', '#c7d2fe', 2], ['Refactoring', 'Martin Fowler', 2018, 'Programación', '#3f3f46', '#e4e4e7', 2],
+  ['Paco Yunque', 'César Vallejo', 1951, 'Infantil', '#b45309', '#fde68a', 3], ['Tradiciones peruanas', 'Ricardo Palma', 1872, 'Historia', '#4d7c0f', '#d9f99d', 2],
+  ['El origen de las especies', 'Charles Darwin', 1859, 'Ciencias', '#365314', '#bef264', 1], ['Matilda', 'Roald Dahl', 1988, 'Infantil', '#be185d', '#fbcfe8', 2],
+]
+const U = [['admin', 'admin@biblioteca.pe', ['ROLE_ADMIN']], ['mquispe', 'maria.quispe@biblioteca.pe', ['ROLE_ADMIN']], ['dparedes', 'diego.paredes@mail.pe', ['ROLE_USER']], ['vsoto', 'valeria.soto@mail.pe', ['ROLE_USER']], ['jhuaman', 'jorge.huaman@mail.pe', ['ROLE_USER']], ['crojas', 'camila.rojas@mail.pe', ['ROLE_USER']], ['alima', 'andres.lima@mail.pe', ['ROLE_USER']], ['lcampos', 'lucia.campos@mail.pe', ['ROLE_USER']], ['rtorres', 'renzo.torres@mail.pe', ['ROLE_USER']]]
+const NAMES = { admin: 'Administrador', mquispe: 'María Quispe', dparedes: 'Diego Paredes', vsoto: 'Valeria Soto', jhuaman: 'Jorge Huamán', crojas: 'Camila Rojas', alima: 'Andrés Lima', lcampos: 'Lucía Campos', rtorres: 'Renzo Torres' }
+function seed() {
+  const t = today()
+  const libros = B.map(([titulo, autor, anio, genero, color, acento, ejemplares], i) => ({ id: i + 1, titulo, autor, anio, genero, color, acento, ejemplares, isbn: '978-' + (6120000000 + i * 7919), usuarioId: 1 }))
+  const usuarios = U.map(([username, email, roles], i) => ({ id: i + 1, username, nombre: NAMES[username], email, password: username === 'admin' ? 'admin123' : '123456', activo: true, roles }))
+  // [libroId, usuarioId, prestado hace N días, plazo días, devuelto hace N días|null]
+  const P = [[2, 3, 3, 21, null], [6, 4, 24, 21, null], [3, 5, 1, 21, null], [7, 7, 14, 14, 0], [1, 8, 5, 21, null], [8, 9, 30, 21, null], [5, 6, 10, 21, null], [10, 3, 40, 21, 22], [9, 5, 18, 21, null], [13, 4, 60, 21, 41], [12, 7, 7, 14, null], [11, 9, 26, 21, null], [14, 8, 2, 21, null], [15, 6, 35, 14, 20], [18, 3, 12, 14, null], [16, 4, 50, 21, 33], [1, 5, 70, 21, 52], [3, 7, 80, 21, 60], [10, 9, 90, 21, 71], [5, 3, 100, 21, 80]]
+  const prestamos = P.map(([l, u, ago, plazo, dev], i) => ({ id: i + 1, libroId: l, usuarioId: u, fechaPrestamo: addDays(t, -ago), fechaVencimiento: addDays(t, -ago + plazo), devuelto: dev !== null, fechaDevolucion: dev !== null ? addDays(t, -dev) : null }))
+  const reservas = [{ id: 1, libroId: 4, usuarioId: 6, fecha: addDays(t, -1), estado: 'LISTA' }, { id: 2, libroId: 6, usuarioId: 8, fecha: addDays(t, -2), estado: 'EN_ESPERA' }, { id: 3, libroId: 17, usuarioId: 5, fecha: addDays(t, -4), estado: 'EN_ESPERA' }]
+  return { libros, usuarios, prestamos, reservas, seq: { l: libros.length, u: usuarios.length, p: prestamos.length, r: reservas.length } }
+}
+const activos = (db, libroId) => db.prestamos.filter((p) => p.libroId == libroId && !p.devuelto).length
+const out = (db) => (p) => ({ ...p, vencido: !p.devuelto && p.fechaVencimiento < today() })
+const uout = (u) => ({ id: u.id, username: u.username, nombre: u.nombre, email: u.email, activo: u.activo, roles: u.roles })
+MockAPI({
+  key: 'biblioteca-ui-v1',
+  secured: (p) => !p.startsWith('/auth/'),
+  unauthorizedMessage: 'Token JWT ausente o inválido',
+  seed,
+  routes: [
+    ['POST', '/auth/login', ({ body, db, token }) => { const u = db.usuarios.find((x) => x.username === body?.username && x.password === body?.password); if (!u) throw mockErr(401, 'Credenciales inválidas'); return [200, { token: token({ sub: u.username, uid: u.id, roles: u.roles }) }] }, { auth: false }],
+    ['GET', '/api/libros', ({ db }) => [200, db.libros.map((l) => ({ ...l, disponibles: Math.max(0, l.ejemplares - activos(db, l.id)), reservado: db.reservas.some((r) => r.libroId === l.id && r.estado !== 'ENTREGADA') }))]],
+    ['POST', '/api/libros', ({ db, body, user }) => { if (!body?.titulo) throw mockErr(400, 'El título es obligatorio'); const pal = [['#7c2d12', '#fdba74'], ['#1e3a8a', '#93c5fd'], ['#14532d', '#86efac'], ['#581c87', '#d8b4fe'], ['#0f172a', '#cbd5e1']][db.seq.l % 5]; const l = { id: ++db.seq.l, titulo: body.titulo, autor: body.autor || 'Autor desconocido', anio: +body.anio || new Date().getFullYear(), genero: body.genero || 'Literatura', color: pal[0], acento: pal[1], ejemplares: Math.max(1, +body.ejemplares || 1), isbn: body.isbn || '978-' + (6120000000 + db.seq.l * 7919), usuarioId: user.uid }; db.libros.push(l); return [201, l] }],
+    ['PUT', '/api/libros/{id}', ({ db, params, body }) => { const l = db.libros.find((x) => x.id == params.id); if (!l) throw mockErr(404, 'Libro no encontrado con id ' + params.id); Object.assign(l, { titulo: body.titulo || l.titulo, autor: body.autor || l.autor, anio: +body.anio || l.anio, genero: body.genero || l.genero, ejemplares: +body.ejemplares || l.ejemplares }); return [200, l] }],
+    ['DELETE', '/api/libros/{id}', ({ db, params }) => { if (activos(db, params.id)) throw mockErr(409, 'No se puede eliminar: el libro tiene préstamos activos'); db.libros = db.libros.filter((x) => x.id != params.id); return [204, null] }],
+    ['POST', '/api/prestamos/registrar', ({ db, query }) => {
+      const l = db.libros.find((x) => x.id == query.libroId), u = db.usuarios.find((x) => x.id == query.usuarioId)
+      if (!l) throw mockErr(404, 'Libro no encontrado'); if (!u) throw mockErr(404, 'Usuario no encontrado')
+      if (activos(db, l.id) >= l.ejemplares) throw mockErr(409, 'No hay ejemplares disponibles de "' + l.titulo + '"')
+      const p = { id: ++db.seq.p, libroId: l.id, usuarioId: u.id, fechaPrestamo: today(), fechaVencimiento: addDays(today(), +query.dias || 14), devuelto: false, fechaDevolucion: null }
+      db.prestamos.push(p); db.reservas.forEach((r) => { if (r.libroId === l.id && r.usuarioId === u.id) r.estado = 'ENTREGADA' }); return [201, out(db)(p)]
+    }],
+    ['POST', '/api/prestamos/devolver/{prestamoId}', ({ db, params }) => { const p = db.prestamos.find((x) => x.id == params.prestamoId); if (!p) throw mockErr(404, 'Préstamo no encontrado'); if (p.devuelto) throw mockErr(400, 'El préstamo ya fue devuelto'); p.devuelto = true; p.fechaDevolucion = today(); return [200, out(db)(p)] }],
+    ['GET', '/api/prestamos', ({ db }) => [200, db.prestamos.map(out(db))]],
+    ['GET', '/api/usuarios', ({ db }) => [200, db.usuarios.map(uout)], { role: 'ROLE_ADMIN' }],
+    ['POST', '/api/usuarios', ({ db, body }) => { if (!body?.username || !body?.email) throw mockErr(400, 'username y email son obligatorios'); if (db.usuarios.some((u) => u.username === body.username)) throw mockErr(409, 'El usuario ya existe'); const u = { id: ++db.seq.u, username: body.username, nombre: body.nombre || body.username, email: body.email, password: '123456', activo: true, roles: ['ROLE_USER'] }; db.usuarios.push(u); return [200, uout(u)] }, { role: 'ROLE_ADMIN' }],
+    ['GET', '/api/reservas', ({ db }) => [200, db.reservas]],
+    ['POST', '/api/reservas', ({ db, body }) => { if (db.reservas.some((r) => r.libroId == body.libroId && r.usuarioId == body.usuarioId && r.estado !== 'ENTREGADA')) throw mockErr(409, 'Ese usuario ya reservó este libro'); const r = { id: ++db.seq.r, libroId: +body.libroId, usuarioId: +body.usuarioId, fecha: today(), estado: 'EN_ESPERA' }; db.reservas.push(r); return [201, r] }],
+    ['DELETE', '/api/reservas/{id}', ({ db, params }) => { db.reservas = db.reservas.filter((r) => r.id != params.id); return [204, null] }],
+  ],
+})
+
+// ---------- Frontend ----------
+const S = { view: 'catalogo', genre: 'Todos', sort: 'prestados', q: '', libros: [], prestamos: [], usuarios: [], reservas: [] }
+const TABS = [['catalogo', 'Catálogo'], ['prestamos', 'Préstamos'], ['usuarios', 'Usuarios'], ['reservas', 'Reservas'], ['notificaciones', 'Notificaciones'], ['reportes', 'Reportes']]
+const AVC = ['#2563eb', '#db2777', '#0d9488', '#7c3aed', '#ea580c', '#0891b2', '#65a30d', '#be123c', '#4f46e5']
+const avatar = (u, s) => '<span class="av" style="background:' + AVC[(u?.id || 0) % AVC.length] + (s ? ';width:' + s + 'px;height:' + s + 'px' : '') + '">' + initials(u?.nombre || '?') + '</span>'
+const L = (id) => S.libros.find((l) => l.id == id) || { titulo: '(eliminado)', autor: '', color: '#78716c' }
+const Us = (id) => S.usuarios.find((u) => u.id == id) || { nombre: 'Usuario #' + id, id }
+const days = (a, b) => Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5)
+const fdate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })
+function loanStatus(p) {
+  if (p.devuelto) return p.fechaDevolucion === today() ? ['Devuelto hoy', 'mut', 't-mut'] : ['Devuelto ' + fdate(p.fechaDevolucion), 'mut', 't-mut']
+  const d = days(p.fechaVencimiento, today())
+  return d < 0 ? ['Vencido · ' + -d + ' día' + (d === -1 ? '' : 's'), 'late', 't-late'] : ['Vence ' + fdate(p.fechaVencimiento), d <= 3 ? 'warn' : 'ok', d <= 3 ? 't-warn' : 't-ok']
+}
+async function load() {
+  const [l, p, u, r] = await Promise.all([api('GET', '/api/libros'), api('GET', '/api/prestamos'), api('GET', '/api/usuarios'), api('GET', '/api/reservas')])
+  S.libros = l; S.prestamos = p; S.usuarios = u; S.reservas = r
+}
+async function refresh(msg) { await load(); render(); if (msg) toast(msg) }
+function go(v) { S.view = v; location.hash = v; render() }
+document.getElementById('tabs').onclick = (e) => { const a = e.target.closest('a[data-v]'); if (a) go(a.dataset.v) }
+function render() {
+  document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => '<a data-v="' + k + '" class="' + (S.view === k ? 'on' : '') + '">' + l + '</a>').join('')
+  const v = document.getElementById('view'); v.className = 'content view'; void v.offsetWidth
+  v.innerHTML = (VIEWS[S.view] || VIEWS.catalogo)()
+  renderAside()
+}
+function cover(l, badge = true) {
+  const st = l.reservado && l.disponibles ? ['Reservado', 'b-rs'] : l.disponibles ? ['Disponible', 'b-ok'] : ['Prestado', 'b-lo']
+  return '<div class="cover" style="background:linear-gradient(160deg,' + l.color + ',' + l.color + 'dd)"><div class="au" style="color:' + l.acento + '">' + esc(l.autor) + '</div><div class="ti">' + esc(l.titulo) + '</div><div class="ln" style="background:' + l.acento + '"></div>' + (badge ? '<span class="badge ' + st[1] + '">' + st[0] + '</span>' : '') + '</div>'
+}
+function renderAside() {
+  const act = S.prestamos.filter((p) => !p.devuelto), venc = act.filter((p) => p.vencido)
+  const rec = [...S.prestamos].sort((a, b) => (b.devuelto ? b.fechaDevolucion : b.fechaPrestamo).localeCompare(a.devuelto ? a.fechaDevolucion : a.fechaPrestamo) || b.id - a.id).slice(0, 6)
+  const res = S.reservas.filter((r) => r.estado === 'LISTA')
+  document.getElementById('aside').innerHTML = '<div class="stats"><div class="stat"><b>' + act.length + '</b><span>Préstamos activos</span></div><div class="stat r"><b>' + venc.length + '</b><span>Vencidos</span></div></div>' +
+    '<div class="lst-h"><b>Préstamos recientes</b><a data-go="prestamos">Ver todos</a></div>' +
+    rec.map((p) => { const u = Us(p.usuarioId), s = loanStatus(p); return '<div class="loan">' + avatar(u) + '<div><div class="n">' + esc(u.nombre) + '</div><div class="s">' + esc(L(p.libroId).titulo) + '</div></div><div class="st ' + s[1] + '">' + s[0] + '</div></div>' }).join('') +
+    (res.length ? '<div class="lst-h" style="margin-top:20px"><b>Reservas listas para recoger</b><a data-go="reservas">Ver</a></div>' + res.map((r) => '<div class="loan">' + avatar(Us(r.usuarioId)) + '<div><div class="n">' + esc(Us(r.usuarioId).nombre) + '</div><div class="s">' + esc(L(r.libroId).titulo) + '</div></div><div class="st warn">Reserva lista</div></div>').join('') : '')
+}
+const GENRES = ['Todos', 'Literatura', 'Programación', 'Historia', 'Ciencias', 'Infantil']
+const VIEWS = {
+  catalogo: () => {
+    const q = S.q.toLowerCase(), loans = {}; S.prestamos.forEach((p) => { loans[p.libroId] = (loans[p.libroId] || 0) + 1 })
+    let list = S.libros.filter((l) => (S.genre === 'Todos' || l.genero === S.genre) && (!q || (l.titulo + ' ' + l.autor + ' ' + l.isbn).toLowerCase().includes(q)))
+    list.sort(S.sort === 'prestados' ? (a, b) => (loans[b.id] || 0) - (loans[a.id] || 0) : S.sort === 'titulo' ? (a, b) => a.titulo.localeCompare(b.titulo) : (a, b) => b.anio - a.anio)
+    const ej = S.libros.reduce((a, l) => a + l.ejemplares, 0), act = S.prestamos.filter((p) => !p.devuelto).length
+    return '<div class="head"><div><h1>Catálogo</h1><div class="sub">' + S.libros.length + ' títulos · ' + ej + ' ejemplares · ' + act + ' préstamos activos</div></div><div class="r"><button class="btn pri" id="newBook">' + ICON('plus', 16) + 'Registrar libro</button></div></div>' +
+      '<div class="bar2"><div class="pills">' + GENRES.map((g) => '<button data-g="' + g + '" class="' + (S.genre === g ? 'on' : '') + '">' + g + '</button>').join('') + '</div><div class="sort">Ordenar: <select id="sort"><option value="prestados"' + (S.sort === 'prestados' ? ' selected' : '') + '>Más prestados</option><option value="titulo"' + (S.sort === 'titulo' ? ' selected' : '') + '>Título (A-Z)</option><option value="anio"' + (S.sort === 'anio' ? ' selected' : '') + '>Más recientes</option></select></div></div>' +
+      (list.length ? '<div class="books">' + list.map((l) => '<div class="book" data-book="' + l.id + '">' + cover(l) + '<div class="t">' + esc(l.titulo) + '</div><div class="m">' + esc(l.autor) + ' · ' + l.disponibles + ' disp.</div></div>').join('') + '</div>' : '<div class="empty">No hay libros que coincidan con tu búsqueda.</div>')
   },
-  components: {
-    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
-    schemas: {
-      LibroDto: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, titulo: { type: 'string' }, autor: { type: 'string' }, anio: { type: 'integer', format: 'int32' }, usuarioId: { type: 'integer', format: 'int64' } } },
-      Prestamo: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, fechaPrestamo: { type: 'string', format: 'date' }, fechaDevolucion: { type: 'string', format: 'date' }, devuelto: { type: 'boolean' } } },
-      UsuarioDto: { type: 'object', properties: { id: { type: 'integer', format: 'int64' }, username: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' }, activo: { type: 'boolean' }, roles: { type: 'array', items: { type: 'string' }, uniqueItems: true } } },
-      Usuario: { type: 'object', properties: { username: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' } } },
-    },
+  prestamos: () => {
+    const list = [...S.prestamos].sort((a, b) => Number(a.devuelto) - Number(b.devuelto) || a.fechaVencimiento.localeCompare(b.fechaVencimiento))
+    return '<div class="head"><div><h1>Préstamos</h1><div class="sub">GET /api/prestamos · ' + list.filter((p) => !p.devuelto).length + ' activos</div></div><div class="r"><button class="btn pri" id="newLoan">' + ICON('plus', 16) + 'Nuevo préstamo</button></div></div><div class="card"><table><thead><tr><th>Libro</th><th>Usuario</th><th>Prestado</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      list.map((p) => { const l = L(p.libroId), u = Us(p.usuarioId), s = loanStatus(p); return '<tr><td><div class="who"><span class="mini-cover" style="background:' + l.color + '"></span>' + esc(l.titulo) + '</div></td><td><div class="who">' + avatar(u) + esc(u.nombre) + '</div></td><td>' + fdate(p.fechaPrestamo) + '</td><td><span class="tag ' + s[2] + '">' + s[0] + '</span></td><td style="text-align:right">' + (p.devuelto ? '' : '<button class="btn out sm" data-ret="' + p.id + '">' + ICON('check', 14) + 'Devolver</button>') + '</td></tr>' }).join('') + '</tbody></table></div>'
   },
-}, 'datos ficticios. Pulsa <b>Entrar a la demo</b> o inicia sesión en <code>POST /auth/login</code> y pega el token en <b>Authorize</b>.', bearerLogin('/auth/login', { username: 'admin', password: 'admin123' }))
-</script></body></html>
+  usuarios: () => '<div class="head"><div><h1>Usuarios</h1><div class="sub">GET /api/usuarios · requiere ROLE_ADMIN</div></div><div class="r"><button class="btn pri" id="newUser">' + ICON('plus', 16) + 'Nuevo usuario</button></div></div><div class="card"><table><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Préstamos activos</th><th>Historial</th></tr></thead><tbody>' +
+    S.usuarios.map((u) => { const mine = S.prestamos.filter((p) => p.usuarioId === u.id); return '<tr><td><div class="who">' + avatar(u) + '<div>' + esc(u.nombre) + '<div class="mut" style="font-weight:500;font-size:12px">@' + esc(u.username) + '</div></div></div></td><td class="mut">' + esc(u.email) + '</td><td><span class="tag ' + (u.roles.includes('ROLE_ADMIN') ? 't-warn' : 't-mut') + '">' + (u.roles.includes('ROLE_ADMIN') ? 'Admin' : 'Lector') + '</span></td><td>' + mine.filter((p) => !p.devuelto).length + (mine.some((p) => p.vencido) ? ' <span class="tag t-late">con vencidos</span>' : '') + '</td><td class="mut">' + mine.length + ' préstamos</td></tr>' }).join('') + '</tbody></table></div>',
+  reservas: () => '<div class="head"><div><h1>Reservas</h1><div class="sub">' + S.reservas.filter((r) => r.estado !== 'ENTREGADA').length + ' pendientes</div></div></div><div class="card"><table><thead><tr><th>Libro</th><th>Usuario</th><th>Fecha</th><th>Estado</th><th></th></tr></thead><tbody>' +
+    (S.reservas.length ? S.reservas.map((r) => { const l = L(r.libroId), u = Us(r.usuarioId), st = { LISTA: ['Lista para recoger', 't-warn'], EN_ESPERA: ['En espera', 't-mut'], ENTREGADA: ['Entregada', 't-ok'] }[r.estado]; return '<tr><td><div class="who"><span class="mini-cover" style="background:' + l.color + '"></span>' + esc(l.titulo) + '</div></td><td><div class="who">' + avatar(u) + esc(u.nombre) + '</div></td><td>' + fdate(r.fecha) + '</td><td><span class="tag ' + st[1] + '">' + st[0] + '</span></td><td style="text-align:right;white-space:nowrap">' + (r.estado !== 'ENTREGADA' ? '<button class="btn out sm" data-deliver="' + r.id + '">Entregar</button> <button class="btn out sm" data-cancel="' + r.id + '">Cancelar</button>' : '') + '</td></tr>' }).join('') : '<tr><td colspan="5" class="empty">Sin reservas</td></tr>') + '</tbody></table></div>',
+  notificaciones: () => {
+    const n = []
+    S.prestamos.filter((p) => p.vencido).forEach((p) => n.push(['alert', '#fee2e2', '#dc2626', 'Préstamo vencido', esc(Us(p.usuarioId).nombre) + ' debe devolver <b>' + esc(L(p.libroId).titulo) + '</b> (venció el ' + fdate(p.fechaVencimiento) + ').', 'Enviar recordatorio', p.id]))
+    S.prestamos.filter((p) => !p.devuelto && !p.vencido && days(p.fechaVencimiento, today()) <= 3).forEach((p) => n.push(['clock', '#fef3c7', '#ca8a04', 'Vence pronto', '<b>' + esc(L(p.libroId).titulo) + '</b> de ' + esc(Us(p.usuarioId).nombre) + ' vence el ' + fdate(p.fechaVencimiento) + '.', 'Enviar recordatorio', p.id]))
+    S.reservas.filter((r) => r.estado === 'LISTA').forEach((r) => n.push(['book', '#fdf0e4', '#d9661f', 'Reserva lista', '<b>' + esc(L(r.libroId).titulo) + '</b> está listo para ' + esc(Us(r.usuarioId).nombre) + '.', 'Avisar al lector', r.id]))
+    return '<div class="head"><div><h1>Notificaciones</h1><div class="sub">' + n.length + ' avisos generados a partir de préstamos y reservas</div></div></div><div class="card">' + (n.length ? n.map(([i, bg, c, t, d, a]) => '<div class="notif"><span class="ib" style="background:' + bg + ';color:' + c + '">' + ICON(i, 18) + '</span><div style="flex:1"><b>' + t + '</b><div class="mut" style="margin-top:2px">' + d + '</div></div><button class="btn out sm" data-notify="1">' + ICON('send', 14) + a + '</button></div>').join('') : '<div class="empty">Todo al día 🎉</div>') + '</div>'
+  },
+  reportes: () => {
+    const cnt = {}; S.prestamos.forEach((p) => { cnt[p.libroId] = (cnt[p.libroId] || 0) + 1 })
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 7), mx = top[0]?.[1] || 1
+    const gen = {}; S.prestamos.forEach((p) => { const g = L(p.libroId).genero; gen[g] = (gen[g] || 0) + 1 }); const gm = Math.max(...Object.values(gen), 1)
+    const tot = S.prestamos.length, dev = S.prestamos.filter((p) => p.devuelto).length, venc = S.prestamos.filter((p) => p.vencido).length
+    return '<div class="head"><div><h1>Reportes</h1><div class="sub">Calculado con GET /api/prestamos y GET /api/libros</div></div></div><div class="stats" style="grid-template-columns:repeat(3,1fr);max-width:640px"><div class="stat"><b>' + tot + '</b><span>Préstamos históricos</span></div><div class="stat" style="background:#e7f6ec"><b style="color:#15803d">' + Math.round((dev / Math.max(1, tot)) * 100) + '%</b><span>Devueltos</span></div><div class="stat r"><b>' + venc + '</b><span>Vencidos hoy</span></div></div><div class="grid2"><div class="card"><b>Libros más prestados</b>' + top.map(([id, c]) => '<div class="barrow"><span>' + esc(L(id).titulo) + '</span><div class="track"><i style="width:' + (c / mx) * 100 + '%"></i></div><b>' + c + '</b></div>').join('') + '</div><div class="card"><b>Préstamos por género</b>' + Object.entries(gen).sort((a, b) => b[1] - a[1]).map(([g, c]) => '<div class="barrow"><span>' + g + '</span><div class="track"><i style="width:' + (c / gm) * 100 + '%;background:#1c1917"></i></div><b>' + c + '</b></div>').join('') + '</div></div>'
+  },
+}
+
+// ---------- Acciones ----------
+const userOpts = () => S.usuarios.filter((u) => !u.roles.includes('ROLE_ADMIN')).map((u) => [u.id, u.nombre + ' (@' + u.username + ')'])
+async function bookDetail(id) {
+  const l = S.libros.find((x) => x.id == id), act = S.prestamos.filter((p) => p.libroId == id && !p.devuelto)
+  const html = '<div class="detail">' + cover(l) + '<div><dl><dt>Autor</dt><dd>' + esc(l.autor) + '</dd><dt>Año</dt><dd>' + l.anio + '</dd><dt>Género</dt><dd>' + l.genero + '</dd><dt>ISBN</dt><dd>' + l.isbn + '</dd><dt>Ejemplares</dt><dd>' + l.disponibles + ' de ' + l.ejemplares + ' disponibles</dd></dl>' + (act.length ? '<div style="margin-top:12px;font-size:12.5px"><b>Prestado a:</b> ' + act.map((p) => esc(Us(p.usuarioId).nombre) + ' <button type="button" class="btn out sm" data-ret="' + p.id + '" style="padding:3px 8px;margin:3px 0">Devolver</button>').join(' ') + '</div>' : '') + '</div></div>'
+  const fields = l.disponibles ? [{ k: 'usuarioId', label: 'Prestar a', type: 'select', options: userOpts() }, { k: 'dias', label: 'Plazo', type: 'select', options: [[14, '14 días'], [21, '21 días'], [7, '7 días']] }] : [{ k: 'usuarioId', label: 'Reservar para', type: 'select', options: userOpts() }]
+  const r = await modal({ title: l.titulo, html, fields, submit: l.disponibles ? 'Registrar préstamo' : 'Reservar', onSubmit: (d) => l.disponibles ? api('POST', '/api/prestamos/registrar?usuarioId=' + d.usuarioId + '&libroId=' + l.id + '&dias=' + d.dias) : api('POST', '/api/reservas', { libroId: l.id, usuarioId: d.usuarioId }) })
+  if (r) refresh(l.disponibles ? 'Préstamo registrado · POST /api/prestamos/registrar' : 'Reserva creada para "' + l.titulo + '"')
+}
+const bookFields = (l = {}) => [{ k: 'titulo', label: 'Título', value: l.titulo || '' }, { k: 'autor', label: 'Autor', value: l.autor || '', half: true }, { k: 'anio', label: 'Año', type: 'number', value: l.anio || '', half: true }, { k: 'genero', label: 'Género', type: 'select', options: GENRES.slice(1), value: l.genero, half: true }, { k: 'ejemplares', label: 'Ejemplares', type: 'number', value: l.ejemplares || 1, half: true }]
+document.body.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-book],[data-g],[data-go],[data-ret],[data-deliver],[data-cancel],[data-notify],button[id]'); if (!t) return
+  if (t.dataset.go) return go(t.dataset.go)
+  if (t.dataset.g) { S.genre = t.dataset.g; return render() }
+  if (t.dataset.book) return bookDetail(t.dataset.book)
+  if (t.dataset.ret) { document.querySelector('.ui-modal-bg')?.remove(); await api('POST', '/api/prestamos/devolver/' + t.dataset.ret); return refresh('Devolución registrada · POST /api/prestamos/devolver/' + t.dataset.ret) }
+  if (t.dataset.cancel) { await api('DELETE', '/api/reservas/' + t.dataset.cancel); return refresh('Reserva cancelada') }
+  if (t.dataset.deliver) { const r = S.reservas.find((x) => x.id == t.dataset.deliver); try { await api('POST', '/api/prestamos/registrar?usuarioId=' + r.usuarioId + '&libroId=' + r.libroId); refresh('Libro entregado y préstamo registrado') } catch (err) { toast(err.message, 'err') } return }
+  if (t.dataset.notify) { t.disabled = true; t.innerHTML = ICON('check', 14) + 'Enviado'; return toast('Notificación enviada por correo') }
+  if (t.id === 'newBook') { const r = await modal({ title: 'Registrar libro', fields: bookFields(), submit: 'Registrar', onSubmit: (d) => api('POST', '/api/libros', d) }); if (r) refresh('Libro registrado · POST /api/libros') }
+  if (t.id === 'newLoan') { const r = await modal({ title: 'Nuevo préstamo', fields: [{ k: 'libroId', label: 'Libro', type: 'select', options: S.libros.filter((l) => l.disponibles).map((l) => [l.id, l.titulo + ' (' + l.disponibles + ' disp.)']) }, { k: 'usuarioId', label: 'Usuario', type: 'select', options: userOpts() }, { k: 'dias', label: 'Plazo', type: 'select', options: [[14, '14 días'], [21, '21 días'], [7, '7 días']] }], submit: 'Registrar préstamo', onSubmit: (d) => api('POST', '/api/prestamos/registrar?usuarioId=' + d.usuarioId + '&libroId=' + d.libroId + '&dias=' + d.dias) }); if (r) refresh('Préstamo registrado') }
+  if (t.id === 'newUser') { const r = await modal({ title: 'Nuevo usuario', fields: [{ k: 'nombre', label: 'Nombre completo' }, { k: 'username', label: 'Usuario', half: true }, { k: 'email', label: 'Correo', type: 'email', half: true }], submit: 'Crear', onSubmit: (d) => api('POST', '/api/usuarios', d) }); if (r) refresh('Usuario creado · POST /api/usuarios') }
+  if (t.id === 'bell') go('notificaciones')
+})
+document.body.addEventListener('change', (e) => { if (e.target.id === 'sort') { S.sort = e.target.value; render() } })
+document.getElementById('q').oninput = (e) => { S.q = e.target.value; if (S.view !== 'catalogo') S.view = 'catalogo'; render() }
+
+;(async () => {
+  hydrateIcons()
+  window.API_TOKEN = (await api('POST', '/auth/login', { username: 'mquispe', password: '123456' })).token
+  await load()
+  S.view = TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'catalogo'
+  render()
+  demoBar({ reset: () => MockAPI.reset() })
+})()
+</script>
+</body>
+</html>

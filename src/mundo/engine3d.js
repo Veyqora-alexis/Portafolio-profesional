@@ -6,7 +6,7 @@ import { createChibi } from './chibi'
 import { HOTSPOTS } from './engine'
 
 const BASE = import.meta.env.BASE_URL || './'
-const ORANGE = '#ff6a2b', CYAN = '#5EEAD4'
+const ORANGE = '#e9c46a', CYAN = '#5EEAD4'
 const RW = 10, RD = 8, RH = 3.4
 const XMIN = -RW / 2 + 0.3, XMAX = RW / 2 - 0.3, ZMIN = -RD / 2 + 0.3, ZMAX = RD / 2 - 0.25
 const SPEED = 1.4, R = 0.28, NEAR = 0.75, SHOW_DIST = 1.6
@@ -312,9 +312,9 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   disposables.push(woodTex, cityTex, vegRug)
 
   /* ── cuarto ── */
-  const wallMat = M('#d6cdc1', { roughness: 0.92 })
-  const wallMat2 = M('#c9bfb2', { roughness: 0.92 })
-  const darkWood = M('#6e3526', { roughness: 0.5 })
+  const wallMat = M('#3f686b', { roughness: 0.92 })
+  const wallMat2 = M('#375d60', { roughness: 0.92 })
+  const darkWood = M('#5b3a24', { roughness: 0.5 })
   const black = M('#16171b', { roughness: 0.4, metalness: 0.3 })
   const metal = M('#9aa0aa', { roughness: 0.3, metalness: 0.9 })
   const floor = add(new THREE.PlaneGeometry(RW, RD), M('#ffffff', { map: woodTex, roughness: 0.38 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false })
@@ -365,15 +365,15 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   add(B(0.03, 0.1, RD), glowLine, RW / 2 - 0.02, 0.05, 0, { cast: false })
   // alfombra redonda de Veyqora
   add(new THREE.PlaneGeometry(3.2, 3.2), M('#fff', { map: vegRug, roughness: 1, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }), 0.6, 0.015, 1.05, { rx: -Math.PI / 2, cast: false })
-  // neón ALEXIS.DEV
+  // neón BRYAN RAMOS
   const neon = canvasTex(1024, 200, (g, W, H) => {
     g.font = '800 120px system-ui, sans-serif'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.shadowColor = ORANGE
     g.shadowBlur = 30
-    g.fillStyle = '#ff7a3d'
-    g.fillText('ALEXIS.DEV', W / 2, H / 2)
+    g.fillStyle = '#f0d48f'
+    g.fillText('BRYAN RAMOS', W / 2, H / 2)
   })
   add(new THREE.PlaneGeometry(2.6, 0.5), new THREE.MeshBasicMaterial({ map: neon, transparent: true }), -2.4, 2.95, -RD / 2 + 0.02, { cast: false })
   // V de Veyqora en 3D con halo morado, grande en la pared izquierda (abre su página web)
@@ -722,7 +722,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     g.rotation.y = -Math.PI / 2
     scene.add(g)
     const o = { parent: g, hot: 'contact' }
-    const mb = M(ORANGE, { roughness: 0.4, metalness: 0.3, emissive: '#7a2a00', emissiveIntensity: 0.25 })
+    const mb = M(ORANGE, { roughness: 0.4, metalness: 0.3, emissive: '#5c4308', emissiveIntensity: 0.25 })
     add(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 14), black, 0, 0.5, 0, o)
     add(B(0.36, 0.26, 0.55), mb, 0, 1.13, 0, o)
     const roof = add(new THREE.CylinderGeometry(0.18, 0.18, 0.55, 24, 1, false, 0, Math.PI), mb, 0, 1.26, 0, { ...o, rx: Math.PI / 2 })
@@ -760,7 +760,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
   {
     const o = { hot: 'music' }
     add(B(0.55, 0.45, 0.55), M('#5a3a26', { roughness: 0.8 }), 4.6, 0.225, 3.12, o)
-    ;['#1DB954', '#ff6a2b', '#e11d48', '#facc15', '#5EEAD4', '#8b5cf6', '#f8fafc'].forEach((c, i) =>
+    ;['#1DB954', '#e9c46a', '#e11d48', '#facc15', '#5EEAD4', '#8b5cf6', '#f8fafc'].forEach((c, i) =>
       add(B(0.42, 0.42, 0.012), M(c, { roughness: 0.6 }), 4.6, 0.5, 2.92 + i * 0.06, { ...o, rx: -0.12 + i * 0.03 }),
     )
   }
@@ -797,7 +797,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     // losa del piso con bordes que brillan
     const T = 0.75
     add(B(RW + 0.2, T, RD + 0.2), M('#2a1c14', { roughness: 0.9 }), 0, -T / 2 - 0.001, 0, { cast: false })
-    const edge = new THREE.MeshBasicMaterial({ color: '#ff8a4c' })
+    const edge = new THREE.MeshBasicMaterial({ color: '#e9c46a' })
     const soft = new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending })
     disposables.push(edge, soft)
     const X2 = RW / 2 + 0.1, Z2 = RD / 2 + 0.1
@@ -811,7 +811,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     add(B(0.035, T, 0.035), edge, -X2, -T / 2, Z2, { cast: false })
     add(B(0.035, T, 0.035), edge, X2, -T / 2, -Z2, { cast: false })
     // borde de luz arriba de las paredes y en las esquinas abiertas
-    const glass = new THREE.MeshBasicMaterial({ color: '#ffb48a', transparent: true, opacity: 0.8 })
+    const glass = new THREE.MeshBasicMaterial({ color: '#f8e8c0', transparent: true, opacity: 0.8 })
     disposables.push(glass)
     add(B(RW + 0.2, 0.03, 0.03), glass, 0, RH, -RD / 2 - 0.2, { cast: false })
     add(B(0.03, 0.03, RD + 0.2), glass, -RW / 2 - 0.2, RH, 0, { cast: false })
@@ -870,7 +870,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
     const cloud = (g, W, H) => {
       g.shadowColor = ORANGE
       g.shadowBlur = 24
-      g.fillStyle = '#ff9a3d'
+      g.fillStyle = '#e9c46a'
       g.beginPath()
       g.arc(100, 140, 50, 0, 7)
       g.arc(150, 115, 60, 0, 7)
@@ -878,7 +878,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       g.fill()
       g.fillRect(60, 140, 160, 50)
       g.shadowBlur = 0
-      g.fillStyle = '#7a2a00'
+      g.fillStyle = '#5c4308'
       g.font = '700 30px ui-monospace, monospace'
       g.textAlign = 'center'
       g.fillText('deploy', 140, 175)
@@ -898,7 +898,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       for (let i = 0; i < 4; i++) g.fillRect(56, 100 + i * 22, 60 + ((i * 37) % 80), 8)
     }
     const items = [
-      [txt('</>', '#ff6a2b'), -8.5, 4.6, -3, 1.6],
+      [txt('</>', '#e9c46a'), -8.5, 4.6, -3, 1.6],
       [db, -9.5, 1.8, 2.5, 1.5],
       [txt('{ }', '#facc15'), 9.8, 2.6, 0.5, 1.5],
       [txt('( ) =>', '#c084fc', 70), -7.5, 0.6, 6.5, 1.6],
@@ -945,7 +945,7 @@ export function createWorld(canvas, { onNear, onOpen, onFirstMove } = {}) {
       g.quadraticCurveTo(W / 2 - 6, H / 2 - 6, W / 2, 8)
       g.fill()
     })
-    const st = [starTex('#5EEAD4'), starTex('#ff6a2b')]
+    const st = [starTex('#5EEAD4'), starTex('#e9c46a')]
     disposables.push(...st)
     const at = {
       home: [-4.75, 2.65, -3.35], projects: [-2.2, 1.85, -3.3], skills: [-4.6, 2.75, -1.6], certs: [-4.5, 1.75, 0.8],

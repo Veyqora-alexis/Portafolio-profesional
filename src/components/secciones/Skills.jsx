@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
-import { crafts, stack } from '../../data'
+import { crafts, stack, projects } from '../../data'
 import { SKILL_ICONS, SKILL_COLORS } from '../ui/icons'
 import { usePinned, useMedia } from '../../hooks/useScroll'
 import ViewSwitch from '../ui/ViewSwitch'
-import Reveal from '../ui/Reveal'
+import Titulo from '../ui/Titulo'
 import Tilt from '../ui/Tilt'
 
 // Posición "desordenada" determinista para cada elemento: salen dispersos y se ordenan
@@ -15,18 +15,29 @@ const scatter = (i, k = 1) => {
   return { x: Math.cos(a) * (90 + (i % 3) * 50) * k, y: Math.sin(a) * (60 + (i % 4) * 30) * k, r: ((i * 47) % 50) - 25 }
 }
 
-// Tabla de dominio: los mismos ítems que los íconos (nombre · barra · %)
+// Proyectos del portafolio donde se usó cada tecnología (evidencia en vez de porcentajes)
+const ALIAS = { 'Java / Spring': ['Java', 'Spring Boot'], 'VS Code': [], Git: [] }
+export const usedIn = (s) => {
+  const keys = (ALIAS[s.name] ?? [s.name]).map((k) => k.toLowerCase())
+  return projects.filter((p) => p.tech.some((t) => keys.includes(t.toLowerCase()))).map((p) => p.short)
+}
+const USE = (s) => (s.daily ? 'A diario' : 'He usado')
+
+// Tabla de dominio: los mismos ítems que los íconos (nombre · nivel de uso · proyectos)
 function SkillTable({ groups }) {
-  const items = groups.flatMap((g) => stack[g].skills)
+  const items = groups.flatMap((g) => stack[g].skills).sort((a, b) => Number(b.daily) - Number(a.daily))
   return (
     <ul className="tbl">
-      {items.map((s, j) => (
-        <li key={s.name} style={{ '--j': j, '--lv': s.level / 100, '--brand': SKILL_COLORS[s.icon] }}>
-          <span className="tbl__n"><i className="tbl__dot" />{s.name}</span>
-          <span className="tbl__bar"><i /></span>
-          <span className="tbl__v">{s.level}</span>
-        </li>
-      ))}
+      {items.map((s, j) => {
+        const pr = usedIn(s)
+        return (
+          <li key={s.name} style={{ '--j': j, '--brand': SKILL_COLORS[s.icon] }}>
+            <span className="tbl__n"><i className="tbl__dot" />{s.name}</span>
+            <span className="tbl__pr" title={pr.join(', ')}>{pr.length ? pr.slice(0, 3).join(' · ') + (pr.length > 3 ? ` +${pr.length - 3}` : '') : ''}</span>
+            <span className={`tbl__v${s.daily ? ' is-daily' : ''}`}>{USE(s)}</span>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -53,10 +64,9 @@ const VIEWS = [{ id: 'tabs', label: 'Pestañas' }, { id: 'cards', label: 'Tarjet
 
 function TopRow({ view, onView }) {
   return (
-    <div className="cr__row">
-      <p className="kick">(Oficios) — 04</p>
-      <ViewSwitch id="skills" views={VIEWS} view={view} onChange={onView} label="Cambiar vista de skills" />
-    </div>
+    <Titulo n="04" k="Skills" side={<ViewSwitch id="skills" views={VIEWS} view={view} onChange={onView} label="Cambiar vista de skills" />}>
+      Las herramientas <em>que uso.</em>
+    </Titulo>
   )
 }
 
@@ -138,8 +148,7 @@ function Cards({ view, onView }) {
     <div className="stk">
       <div className="stk__head">
         <TopRow view={view} onView={onView} />
-        <Reveal className="stk__t">Cada herramienta, <em>en su color.</em></Reveal>
-        <p className="stk__body">Los colores de marca se respetan: así reconoces cada tecnología de un vistazo. Pasa el cursor para avivarla.</p>
+        <p className="stk__body">Sin porcentajes inventados: <b>a diario</b> es lo que uso en mis proyectos actuales y <b>he usado</b> es lo que ya apliqué en al menos un proyecto. Pasa el cursor para ver en cuáles.</p>
       </div>
       {stack.map((g) => (
         <motion.div className="stk__row" key={g.title} initial="off" whileInView="on" viewport={{ once: false, amount: 0.2 }}>
@@ -151,15 +160,14 @@ function Cards({ view, onView }) {
               const Ic = SKILL_ICONS[s.icon]
               const sc = scatter(i)
               return (
-                <Tilt key={s.name} className="scard__tilt" max={12}><motion.div className="scard" style={{ '--brand': SKILL_COLORS[s.icon], '--lv': s.level / 100 }}
+                <Tilt key={s.name} className="scard__tilt" max={12}><motion.div className="scard" title={usedIn(s).length ? 'Usado en: ' + usedIn(s).join(', ') : undefined} style={{ '--brand': SKILL_COLORS[s.icon], '--lv': s.daily ? 1 : 0.5 }}
                   variants={{
                     off: { opacity: 0, x: sc.x, y: sc.y, rotate: sc.r, scale: 0.7, filter: 'blur(6px)' },
                     on: { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1, filter: 'blur(0px)', transition: { type: 'spring', stiffness: 120, damping: 16, mass: 0.9 } },
                   }}>
                   <motion.span className="scard__ic" variants={{ off: { rotate: -90, scale: 0.4 }, on: { rotate: 0, scale: 1, transition: { delay: 0.25, type: 'spring', stiffness: 200, damping: 12 } } }}><Ic /></motion.span>
                   <span className="scard__n">{s.name}</span>
-                  <span className="scard__v">{s.level}%</span>
-                  <span className="scard__bar"><motion.i variants={{ off: { scaleX: 0 }, on: { scaleX: 1, transition: { delay: 0.45, duration: 1.1, ease } } }} /></span>
+                  <span className={`scard__v${s.daily ? ' is-daily' : ''}`}>{USE(s)}</span>
                 </motion.div></Tilt>
               )
             })}
