@@ -12,8 +12,8 @@ const R = 0.26 // radio del personaje
 const SPEED = 3.1 // baldosas por segundo
 const NEAR = 1.0 // distancia para poder abrir un objeto
 const ORANGE = '#ff6a2b'
-const FONT = 'Geist, system-ui, sans-serif'
-const MONO = '"Geist Mono", ui-monospace, monospace'
+const FONT = 'Rethink, system-ui, sans-serif'
+const MONO = 'Rethink, ui-monospace, monospace'
 
 // Paletas del universo (fondo, cubo, paredes y neones)
 const THEMES = {

@@ -6,14 +6,15 @@ import { Header, Bar } from './components/secciones/Header'
 import Hero from './components/secciones/Hero'
 import { Manifesto, Heat } from './components/secciones/Manifesto'
 import Projects from './components/secciones/Projects'
+import Album from './components/secciones/Album'
 import Certs from './components/secciones/Certs'
 import { Origin, Cycle } from './components/secciones/About'
 import Skills from './components/secciones/Skills'
 import Contact from './components/secciones/Contact'
 import Footer from './components/secciones/Footer'
 import Destacado from './components/secciones/Destacado'
-import Album from './components/secciones/Album'
 import { startSmooth } from './lib/smooth'
+import { startPausa } from './lib/pausa'
 
 // /#perfil entra directo al portafolio, sin pasar por la oficina (sirve para mandarlo a un reclutador)
 const inPerfil = () => location.hash === '#perfil'
@@ -45,6 +46,7 @@ export default function App() {
 
   // Desplazamiento suave (Lenis + ScrollTrigger), una sola instancia para todo el sitio
   useEffect(() => startSmooth(), [])
+  useEffect(() => startPausa(), [])
   useEffect(() => {
     document.body.style.overflow = world && !leaving ? 'hidden' : ''
   }, [world, leaving])

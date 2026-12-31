@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { nav, profile } from '../../data'
-import { Spark, ArrowUR } from '../ui/icons'
+import { ArrowUR } from '../ui/icons'
 import { go } from './Header'
 import useClock from '../../hooks/useClock'
 import Reveal from '../ui/Reveal'
@@ -15,15 +15,15 @@ export default function Footer() {
     word.current.style.setProperty('--wy', `${e.clientY - r.top}px`)
   }
   return (
-    <footer className="ft" data-tone="dark">
+    <footer className="ft" data-tone="dark" data-wa="0">
       <div className="ft__cta">
-        <Reveal className="ft__t">¿Sigues leyendo?<br /><em>Entonces hablemos.</em></Reveal>
+        <Reveal className="ft__t">Gracias por llegar<br />hasta aquí</Reveal>
         <a href="#contacto" className="ft__btn" onClick={(e) => { e.preventDefault(); go('contacto') }}>
           <span>Escríbeme <ArrowUR /></span>
         </a>
       </div>
       <div className="ft__grid">
-        <div><span className="lbl">Hora local</span><b>Lima — {time}</b></div>
+        <div><span className="lbl">Hora local</span><b>{time} en Lima</b></div>
         <div><span className="lbl">Correo</span><a href={`mailto:${profile.email}`}>{profile.email}</a></div>
         <div><span className="lbl">Índice</span>
           <ul>{nav.map((n) => <li key={n.id}><a href={`#${n.id}`} onClick={(e) => { e.preventDefault(); go(n.id) }}>{n.label}</a></li>)}</ul>
@@ -38,7 +38,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="ft__word" ref={word} onPointerMove={move} aria-hidden="true">
-        <span>Bryan Ramos</span><Spark className="ft__s" />
+        <span>Bryan Ramos</span>
       </div>
       <div className="ft__base">
         <span>© {new Date().getFullYear()} {profile.name}</span>

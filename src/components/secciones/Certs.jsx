@@ -12,7 +12,7 @@ function Badge({ c }) {
   return (
     <svg className="cert__svg" viewBox="0 0 200 230" aria-label={`Insignia ${c.name}`} role="img">
       <defs>
-        <linearGradient id="cert-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffd24d" /><stop offset="1" stopColor="#f0a500" /></linearGradient>
+        <linearGradient id="cert-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff7556" /><stop offset="1" stopColor="#d8391f" /></linearGradient>
       </defs>
       <path d="M100 6 186 56v118l-86 50-86-50V56Z" fill="var(--char)" stroke="url(#cert-g)" strokeWidth="3" />
       <path d="M100 22 172 64v102l-72 42-72-42V64Z" fill="none" stroke="rgb(var(--tx) / .14)" strokeWidth="1" />
@@ -36,8 +36,8 @@ function Card({ c }) {
   const leave = () => { ref.current?.style.setProperty('--tx', 0); ref.current?.style.setProperty('--ty', 0) }
   return (
     <motion.article ref={ref} className={`cert${c.compact ? ' cert--s' : ''}`} onPointerMove={move} onPointerLeave={leave}
-      initial={{ opacity: 0, y: 60, rotateX: 12 }} whileInView={{ opacity: 1, y: 0, rotateX: 0 }} viewport={{ once: false, amount: 0.35 }} transition={{ duration: 1.1, ease }}>
-      <motion.div className="cert__badge" initial={{ scale: 0.6, rotate: -14, opacity: 0 }} whileInView={{ scale: 1, rotate: 0, opacity: 1 }} viewport={{ once: false }} transition={{ type: 'spring', stiffness: 110, damping: 13, delay: 0.25 }}>
+      initial={{ opacity: 0, y: 60, rotateX: 12 }} whileInView={{ opacity: 1, y: 0, rotateX: 0 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: 1.1, ease }}>
+      <motion.div className="cert__badge" initial={{ scale: 0.6, rotate: -14, opacity: 0 }} whileInView={{ scale: 1, rotate: 0, opacity: 1 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 110, damping: 13, delay: 0.25 }}>
         <Badge c={c} /><span className="cert__shine" aria-hidden="true" />
       </motion.div>
       <div className="cert__body">
@@ -47,7 +47,7 @@ function Card({ c }) {
         <p className="cert__desc">{c.desc}</p>
         <ul className="cert__tags">
           {c.skills.map((t, i) => (
-            <motion.li key={t} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }} transition={{ duration: 0.6, ease, delay: 0.45 + i * 0.06 }}>{t}</motion.li>
+            <motion.li key={t} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, ease, delay: 0.45 + i * 0.06 }}>{t}</motion.li>
           ))}
         </ul>
         <div className="cert__acts">
@@ -64,8 +64,8 @@ function Card({ c }) {
 export default function Certs() {
   return (
     <section id="certificaciones" className="cs claro" data-tone="light">
-      <Titulo n="04" k="Skills" sub="Certificaciones" lead="Formación certificada que respalda lo que construyo, verificable en un clic.">
-        Validado <em>por la industria.</em>
+      <Titulo k="Skills" sub="Certificaciones" lead="Cada uno se abre en PDF para que lo revises.">
+        Certificados de Cisco
       </Titulo>
       <div className="cs__list">{certifications.map((c) => <Card key={c.name} c={c} />)}</div>
     </section>

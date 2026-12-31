@@ -159,10 +159,10 @@ function rockyPlaceholder() {
   paw(110, 500, 0.6, 'rgba(255,255,255,.25)')
   paw(500, 130, 0.5, 'rgba(255,255,255,.25)')
   g.fillStyle = '#fff'
-  g.font = '800 64px Geist, system-ui, sans-serif'
+  g.font = '800 64px Rethink, system-ui, sans-serif'
   g.textAlign = 'center'
   g.fillText('ROCKY', 300, 520)
-  g.font = '500 20px "Geist Mono", monospace'
+  g.font = '500 20px Rethink, monospace'
   g.fillStyle = 'rgba(255,255,255,.7)'
   g.fillText('foto próximamente', 300, 556)
   return c.toDataURL('image/jpeg', 0.9)
@@ -625,7 +625,7 @@ export default function Mundo({ onEnter, onClear, leaving }) {
         )}
         <LogrosButton got={got} reset={reset} onGo={(id) => world.current?.goTo(id)} />
         <button className="mw-skip" onClick={onClear}>
-          Saltar al portafolio →
+          Saltar<span className="mw-skip-l"> al portafolio</span> →
         </button>
       </header>
 

@@ -1,38 +1,41 @@
 import { scrollToTarget } from '../../lib/smooth'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { nav, profile } from '../../data'
 
 // En el menú no va "Contacto": el botón "Hablemos" ya lleva a esa sección
 const menu = nav.filter((n) => n.id !== 'contacto')
-import { Spark, FaWhatsapp } from '../ui/icons'
+import { FaWhatsapp } from '../ui/icons'
 import Seal from '../ui/Seal'
 import useClock from '../../hooks/useClock'
 
 export const go = (id) => scrollToTarget(document.getElementById(id))
 
 // Tono de la sección bajo un punto vertical (para invertir colores sobre carmesí / hueso)
-function useToneAt(y) {
-  const [tone, setTone] = useState('dark')
+function useToneAt(y, key = 'tone', base = 'dark') {
+  const [tone, setTone] = useState(base)
   useEffect(() => {
-    let raf = 0
-    const read = () => {
-      raf = 0
-      const y0 = typeof y === 'function' ? y() : y
-      let t = 'dark'
-      document.querySelectorAll('section[data-tone], footer[data-tone]').forEach((s) => {
-        const r = s.getBoundingClientRect()
-        if (r.top <= y0 && r.bottom > y0) t = s.dataset.tone
-      })
-      setTone(t)
+    // Una franja de 1 px a esa altura: el navegador avisa cuando cambia la sección, sin medir en cada scroll
+    let io = null, w = 0, h = 0
+    const all = [...document.querySelectorAll('section[data-tone], footer[data-tone]')]
+    const build = () => {
+      if (innerWidth === w && innerHeight === h) return
+      w = innerWidth; h = innerHeight
+      io?.disconnect()
+      const y0 = Math.round(typeof y === 'function' ? y() : y), on = new Set()
+      io = new IntersectionObserver((es) => {
+        es.forEach((e) => { if (e.isIntersecting) on.add(e.target); else on.delete(e.target) })
+        setTone(all.filter((s) => on.has(s)).pop()?.dataset[key] || base)
+      }, { rootMargin: `${-y0}px 0px ${-(h - y0 - 1)}px 0px` })
+      all.forEach((s) => io.observe(s))
     }
-    const on = () => { if (!raf) raf = requestAnimationFrame(read) }
-    read()
-    addEventListener('scroll', on, { passive: true })
-    addEventListener('resize', on)
-    return () => { removeEventListener('scroll', on); removeEventListener('resize', on) }
-  }, [y])
+    build()
+    addEventListener('resize', build)
+    return () => { io?.disconnect(); removeEventListener('resize', build) }
+  }, [y, key, base])
   return tone
 }
+
+const waY = () => innerHeight - 90
 
 const Roll = ({ children }) => (
   <span className="roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
@@ -40,6 +43,8 @@ const Roll = ({ children }) => (
 
 export function Header({ onWorld }) {
   const tone = useToneAt(36)
+  // El botón de WhatsApp se aparta donde taparía el nombre (portada) o las flechas (carrete)
+  const wa = useToneAt(waY, 'wa', '1')
   const [open, setOpen] = useState(false)
   useEffect(() => { document.documentElement.classList.toggle('menu-open', open); document.body.style.overflow = open ? 'hidden' : '' }, [open])
   // Esc cierra el menú del celular
@@ -61,7 +66,7 @@ export function Header({ onWorld }) {
         <nav className="ih__nav" aria-label="Principal">
           {menu.map((n, i) => (
             <a key={n.id} href={`#${n.id}`} className="ih__a" onClick={(e) => { e.preventDefault(); jump(n.id) }}>
-              <span className="ih__n">0{i + 1}</span><Roll>{n.label}</Roll>
+              <Roll>{n.label}</Roll>
             </a>
           ))}
         </nav>
@@ -69,11 +74,11 @@ export function Header({ onWorld }) {
           <span className="ih__badge"><i />Disponible</span>
           {onWorld && (
             <button type="button" className="ih__world" onClick={onWorld} aria-label="Volver a la oficina 3D">
-              <Spark size={10} /> <span>Oficina 3D</span>
+              <span>Oficina 3D</span>
             </button>
           )}
           <a href="#contacto" className="ih__cta" onClick={(e) => { e.preventDefault(); jump('contacto') }}>
-            <span>Hablemos <Spark size={10} /></span>
+            <span>Hablemos</span>
           </a>
           <button type="button" className="ih__menu" aria-expanded={open} aria-controls="menu-movil" onClick={() => setOpen((v) => !v)}>
             {open ? 'Cerrar' : 'Menú'} <i>+</i>
@@ -82,22 +87,22 @@ export function Header({ onWorld }) {
       </header>
 
       {/* En celular el contacto queda siempre a la vista */}
-      <a className="wa" href={profile.whatsapp} target="_blank" rel="noopener noreferrer" data-hide={open ? '1' : '0'}><FaWhatsapp aria-hidden="true" /><span className="sr">Hablemos por WhatsApp</span></a>
+      <a className="wa" href={profile.whatsapp} target="_blank" rel="noopener noreferrer" data-hide={open || wa === '0' ? '1' : '0'}><FaWhatsapp aria-hidden="true" /><span className="sr">Hablemos por WhatsApp</span></a>
 
       <div className="mm" id="menu-movil" data-open={open ? '1' : '0'} aria-hidden={!open}>
         <div className="mm__in">
           <nav>
             {menu.map((n, i) => (
               <a key={n.id} href={`#${n.id}`} className="mm__a" style={{ '--i': i }} onClick={(e) => { e.preventDefault(); jump(n.id) }} tabIndex={open ? 0 : -1}>
-                <span className="mm__n">0{i + 1}</span><span className="mm__t">{n.label}</span>
+                <span className="mm__t">{n.label}</span>
               </a>
             ))}
             <a href="#contacto" className="mm__a" style={{ '--i': menu.length }} onClick={(e) => { e.preventDefault(); jump('contacto') }} tabIndex={open ? 0 : -1}>
-              <span className="mm__n">✦</span><span className="mm__t">Hablemos</span>
+              <span className="mm__n">·</span><span className="mm__t">Hablemos</span>
             </a>
             {onWorld && (
               <a href="#mundo" className="mm__a" style={{ '--i': menu.length + 1 }} onClick={(e) => { e.preventDefault(); setOpen(false); onWorld() }} tabIndex={open ? 0 : -1}>
-                <span className="mm__n">✦</span><span className="mm__t">Oficina 3D</span>
+                <span className="mm__n">·</span><span className="mm__t">Oficina 3D</span>
               </a>
             )}
           </nav>
@@ -117,31 +122,25 @@ const barY = () => innerHeight - 26
 export function Bar() {
   const tone = useToneAt(barY)
   const time = useClock()
-  const [p, setP] = useState(0)
-  const [rot, setRot] = useState(0)
+  const num = useRef(null)
   useEffect(() => {
-    let raf = 0
+    let raf = 0, last = -1
     const read = () => {
       raf = 0
-      const h = document.documentElement.scrollHeight - innerHeight
-      setP(Math.round((scrollY / Math.max(1, h)) * 100))
-      setRot(scrollY * 0.25)
+      const y = scrollY, h = document.documentElement.scrollHeight - innerHeight
+      const p = Math.round((y / Math.max(1, h)) * 100)
+      if (p !== last) { last = p; num.current.textContent = String(p) }
     }
     const on = () => { if (!raf) raf = requestAnimationFrame(read) }
     read()
     addEventListener('scroll', on, { passive: true })
     return () => removeEventListener('scroll', on)
   }, [])
-  const words = ['Diseño', 'Código', 'Datos', 'Despliegue']
   return (
-    <div className="bar" data-tone={tone}>
+    <div className="bar" data-tone={tone} role="region" aria-label="Hora y correo">
       <span className="bar__time">Lima <b>{time}</b></span>
-      <div className="bar__words" aria-hidden="true">
-        {words.map((w, i) => (
-          <span key={w} className="bar__w">{w}{i < words.length - 1 && <i className="bar__x" style={{ '--rot': `${rot}deg` }}>✕</i>}</span>
-        ))}
-      </div>
-      <span className="bar__prog">{String(p).padStart(3, '0')}<i>%</i></span>
+      <a className="bar__mail" href={`mailto:${profile.email}`}>{profile.email}</a>
+      <span className="bar__prog"><span ref={num}>0</span><i>%</i></span>
     </div>
   )
 }

@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { profile } from '../../data'
-import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, ArrowUR, Spark } from '../ui/icons'
+import { FaGithub, FaInstagram, FaFacebook, FaWhatsapp, FaEnvelope, ArrowUR } from '../ui/icons'
 
 import Reveal from '../ui/Reveal'
 
 const ease = [0.19, 1, 0.22, 1]
 const Plane = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
 
-const WORDS = ['Encendámosla.', 'Construyámosla.', 'Hablemos.', 'Empecemos.']
 const TOPICS = ['Web completa', 'API REST', 'Análisis de datos', 'Freelance', 'Trabajo full-time', 'Otro']
 const SOCIAL = [
-  { Ic: FaGithub, k: 'GitHub', v: '@Veyqora-alexis', href: profile.github, c: '#181717' },
+  { Ic: FaGithub, k: 'GitHub', v: '@Veyqora-alexis', href: profile.github, c: '#F4F4F2' },
   { Ic: FaInstagram, k: 'Instagram', v: '@alexis_borjas_11', href: profile.instagram, c: '#E4405F', ig: true },
   { Ic: FaFacebook, k: 'Facebook', v: 'Perfil', href: profile.facebook, c: '#1877F2' },
   { Ic: FaWhatsapp, k: 'WhatsApp', v: 'Escríbeme directo', href: profile.whatsapp, c: '#25D366' },
@@ -22,20 +21,6 @@ function useLima() {
   const [t, setT] = useState(() => fmt.format(new Date()))
   useEffect(() => { const id = setInterval(() => setT(fmt.format(new Date())), 1000); return () => clearInterval(id) }, [])
   return t
-}
-
-function Rotator() {
-  const [i, setI] = useState(0)
-  useEffect(() => { const id = setInterval(() => setI((v) => (v + 1) % WORDS.length), 2800); return () => clearInterval(id) }, [])
-  return (
-    <span className="rot">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.em key={i} initial={{ y: '100%' }} animate={{ y: '0%' }} exit={{ y: '-100%' }} transition={{ duration: 0.9, ease }}>
-          {WORDS[i]}
-        </motion.em>
-      </AnimatePresence>
-    </span>
-  )
 }
 
 export default function Contact() {
@@ -65,15 +50,15 @@ export default function Contact() {
   }
 
   return (
-    <section id="contacto" className="ct claro" data-tone="light">
+    <section id="contacto" className="ct" data-tone="dark">
       <div className="ct__glow" aria-hidden="true" />
       <div className="ct__head">
-        <p className="ti__k"><b>06</b><span>Contacto</span></p>
-        <span className="ct__live"><i className={online ? 'on' : ''} />Respondo en &lt; 24 h</span>
+        <p className="ti__k"><b>Contacto</b></p>
+        <span className="ct__live"><i className={online ? 'on' : ''} />Respondo en menos de 24 horas</span>
       </div>
       <h2 className="ct__t">
-        <Reveal as="span" className="ct__l">¿Tienes una idea?</Reveal>
-        <Rotator />
+        <span className="ct__l">¿Tienes una idea?</span>
+        <span className="ct__l">Cuéntamela</span>
       </h2>
 
       <div className="ct__grid">
@@ -94,7 +79,7 @@ export default function Contact() {
                 </span>
               ))}
             </div>
-            <p className="now__note">{online ? 'Estoy conectado — es buen momento para escribir.' : 'Estoy desconectado — te respondo apenas amanezca.'}</p>
+            <p className="now__note">{online ? 'Estoy conectado, es buen momento para escribir.' : 'Ahora no estoy en línea. Te respondo apenas amanezca.'}</p>
             <dl className="now__dl">
               <div><dt>Modalidad</dt><dd>Freelance · Remoto</dd></div>
               <div><dt>Jornada</dt><dd>Full · Part-time</dd></div>
@@ -158,7 +143,7 @@ export default function Contact() {
       </div>
 
       <div className="ticker" aria-hidden="true">
-        <div>{[0, 1].map((k) => <span key={k}>{['Disponible', 'Freelance', 'Remoto', 'Full-time', 'Part-time'].map((w) => <span key={w}>{w}<Spark size={18} /></span>)}</span>)}</div>
+        <div>{[0, 1].map((k) => <span key={k}>{['Disponible', 'Freelance', 'Remoto', 'Full-time', 'Part-time'].map((w) => <span key={w}>{w}</span>)}</span>)}</div>
       </div>
     </section>
   )

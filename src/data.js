@@ -92,7 +92,7 @@ export const projects = [
   },
   {
     id: 2,
-    title: 'Andes Aventura — App Android',
+    title: 'Andes Aventura, app Android',
     short: 'Andes Aventura',
     category: 'MÓVIL',
     tech: ['Kotlin', 'Android', 'Firebase', 'Google Maps'],
@@ -113,7 +113,7 @@ export const projects = [
   {
     id: 14,
     heavy: true, // three.js: en el carrete solo se carga quieta al centro, nunca precargada
-    title: 'Veyqora — Sitio web',
+    title: 'Veyqora, sitio web',
     short: 'Veyqora',
     category: 'FRONTEND',
     tech: ['Astro', 'three.js', 'JavaScript', 'CSS'],
@@ -180,7 +180,7 @@ export const projects = [
   },
   {
     id: 6,
-    title: 'Análisis de Datos — Online Retail',
+    title: 'Análisis de Datos: Online Retail',
     short: 'Online Retail',
     category: 'DATA SCIENCE',
     tech: ['Python', 'Pandas', 'NumPy', 'Matplotlib', 'Jupyter'],
@@ -238,7 +238,7 @@ export const projects = [
   },
   {
     id: 10,
-    title: 'Gestión App — PYMES',
+    title: 'Gestión para PYMES',
     short: 'PYMES',
     category: 'BACKEND-API',
     tech: ['Java', 'Adapter', 'Proxy', 'Observer', 'Strategy'],
@@ -304,10 +304,10 @@ export const timeline = [
 ]
 
 export const practice = [
-  { n: '01', t: 'Impacto real', d: 'Cada proyecto empieza por el problema que resuelve, no por la herramienta de moda.' },
-  { n: '02', t: 'Front + back', d: 'Interfaces cuidadas sobre un backend sólido: el producto completo, listo para producción.' },
-  { n: '03', t: 'Rendimiento', d: 'Medir antes de optimizar. Cargas rápidas, APIs eficientes y código mantenible.' },
-  { n: '04', t: 'Escalabilidad', d: 'Arquitectura y patrones de diseño pensados para crecer sin reescribir.' },
+  { n: '1', t: 'Entender el problema', d: 'Antes de elegir tecnología reviso qué hay que resolver y quién lo va a usar.' },
+  { n: '2', t: 'Construir las dos partes', d: 'Hago la pantalla que se usa y la API con su base de datos.' },
+  { n: '3', t: 'Medir y mejorar', d: 'Mido antes de optimizar, y corrijo lo que de verdad está lento.' },
+  { n: '4', t: 'Dejarlo listo para crecer', d: 'Separo el código en módulos, para agregar cosas sin rehacer lo que ya funciona.' },
 ]
 
 // Barras principales (pestañas)
@@ -347,12 +347,8 @@ export const nav = [
   { id: 'contacto', label: 'Contacto' },
 ]
 
-// ── Iskra: datos de apoyo ──
-export const heat = [
-  { n: 10, sup: '+', l: 'Proyectos publicados', line: 'APIs, front-ends y análisis de datos en GitHub.' },
-  { n: 4, sup: 'años', l: 'Escribiendo código', line: 'Desde HTML suelto hasta sistemas full stack.' },
-  { n: stack.reduce((a, g) => a + g.skills.length, 0), sup: '', l: 'Tecnologías en uso', line: 'Del navegador a la base de datos y el despliegue.' },
-]
+// Años escribiendo código (se lee en la sección En cifras; los proyectos y tecnologías se cuentan solos)
+export const ANOS_CODIGO = 4
 
 // Oficios (skills fijados al hacer scroll). stack = índices de `stack`
 export const crafts = [
@@ -361,4 +357,6 @@ export const crafts = [
   { word: 'Tooling', idx: 2, stack: [3], line: 'Git, Postman, Swagger, Docker y Jupyter para entregar, documentar y medir.' },
 ]
 
+
+// Etiquetas que se ven en la pantalla de la oficina 3D
 export const manifestoTags = ['React', 'Java', 'Spring Boot', 'Node.js', 'Python', 'SQL', 'APIs REST']

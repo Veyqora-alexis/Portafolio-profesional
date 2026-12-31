@@ -1,6 +1,6 @@
 import { Children, cloneElement, isValidElement, useEffect, useRef, useState } from 'react'
 
-// Título que se arma letra por letra en 3D cada vez que entra en pantalla.
+// Título que se arma letra por letra en 3D la primera vez que entra en pantalla.
 // Respeta <em>, <br/> y cualquier envoltorio: solo parte el texto.
 export default function Reveal({ as: Tag = 'h2', className = '', children, step = 18, ...rest }) {
   const ref = useRef(null)
@@ -8,8 +8,7 @@ export default function Reveal({ as: Tag = 'h2', className = '', children, step 
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    // se arma cada vez que entra (bajando o subiendo) y se reinicia al salir de pantalla
-    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { rootMargin: '0px 0px -8% 0px' })
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect() } }, { rootMargin: '0px 0px -8% 0px' })
     io.observe(el)
     return () => io.disconnect()
   }, [])

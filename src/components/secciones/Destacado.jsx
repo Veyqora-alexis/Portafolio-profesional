@@ -12,11 +12,13 @@ export default function Destacado() {
   useEffect(() => {
     const el = ref.current, d = dev.current
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.style.setProperty('--ry', '-22deg'); return }
-    let raf = 0
+    let raf = 0, last = -1
     const tick = () => {
       raf = 0
       const r = el.getBoundingClientRect()
       const t = Math.min(1, Math.max(0, (innerHeight * 0.85 - r.top) / (innerHeight * 0.75)))
+      if (t === last) return
+      last = t
       const k = t * t * (3 - 2 * t)
       d.style.setProperty('--ry', `${(-205 + k * 183).toFixed(2)}deg`)
       d.style.setProperty('--rz', `${(-16 + k * 24).toFixed(2)}deg`)
@@ -31,8 +33,8 @@ export default function Destacado() {
 
   return (
     <section id="proyectos" className="ds claro" data-tone="light">
-      <Titulo n="02" k="Proyectos" lead="Primero uno en detalle. Más abajo están todos, y cada uno se puede probar aquí mismo.">
-        Lo que ya <em>construí.</em>
+      <Titulo k="Proyectos" lead="Empiezo con uno en detalle. Más abajo están todos y se abren aquí mismo.">
+        Lo que ya construí
       </Titulo>
       <div className="ds__box" ref={ref}>
         <div className="ds__txt">

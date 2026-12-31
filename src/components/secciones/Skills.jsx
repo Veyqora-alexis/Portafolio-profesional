@@ -52,7 +52,7 @@ function Glyphs({ groups, on }) {
         const sc = scatter(i, 1.4)
         return (
           <span key={s.name} className="glyph" style={{ '--brand': SKILL_COLORS[s.icon], '--i': i, '--dx': `${sc.x}px`, '--dy': `${sc.y}px`, '--dr': `${sc.r}deg` }} title={s.name}>
-            <Ic /><small>{s.name}</small>
+            <Ic aria-hidden="true" role="presentation" /><small>{s.name}</small>
           </span>
         )
       })}
@@ -64,21 +64,21 @@ const VIEWS = [{ id: 'tabs', label: 'Pestañas' }, { id: 'cards', label: 'Tarjet
 
 function TopRow({ view, onView }) {
   return (
-    <Titulo n="04" k="Skills" side={<ViewSwitch id="skills" views={VIEWS} view={view} onChange={onView} label="Cambiar vista de skills" />}>
-      Las herramientas <em>que uso.</em>
+    <Titulo k="Skills" side={<ViewSwitch id="skills" views={VIEWS} view={view} onChange={onView} label="Cambiar vista de skills" />}>
+      Las herramientas que uso
     </Titulo>
   )
 }
 
 // Fila de pestañas: el subrayado naranja muestra el avance de cada oficio
-function Tabs({ a, fill, onPick }) {
+function Tabs({ a, bar, onPick }) {
   return (
-    <div className="cr__tabs" role="tablist">
+    <div className="cr__tabs" role="tablist" ref={bar}>
       {crafts.map((c, i) => (
         <button key={c.word} type="button" role="tab" aria-selected={i === a} className="cr__tab" data-on={i === a ? '1' : '0'} onClick={() => onPick(i)}>
           <span className="cr__tn">0{i + 1}</span>
           <span className="cr__tw">{c.word}</span>
-          <i className="cr__tl"><b style={{ '--f': fill ? fill(i) : i === a ? 1 : 0 }} /></i>
+          <i className="cr__tl"><b style={{ '--f': bar ? `clamp(0, calc(var(--p, 0) * ${crafts.length} - ${i}), 1)` : i === a ? 1 : 0 }} /></i>
         </button>
       ))}
     </div>
@@ -107,8 +107,8 @@ function Body({ a }) {
 
 function Pinned({ view, onView }) {
   const ref = useRef(null)
-  const p = usePinned(ref, 300)
-  const a = Math.min(crafts.length - 1, Math.floor(p * crafts.length * 0.999))
+  const bar = useRef(null)
+  const a = usePinned(ref, crafts.length, bar)
   const pick = (i) => {
     const el = ref.current
     if (!el) return
@@ -121,7 +121,7 @@ function Pinned({ view, onView }) {
       <div className="cr__stage">
         <div className="cr__top">
           <TopRow view={view} onView={onView} />
-          <Tabs a={a} onPick={pick} fill={(i) => Math.min(1, Math.max(0, p * crafts.length - i))} />
+          <Tabs a={a} onPick={pick} bar={bar} />
         </div>
         <Body a={a} />
       </div>

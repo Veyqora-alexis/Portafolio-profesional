@@ -5,7 +5,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { projects } from '../../data'
 import { FaGithub, techColor, ArrowUR } from '../ui/icons'
-import { useMedia } from '../../hooks/useScroll'
+import { useMedia, useNear } from '../../hooks/useScroll'
 import { scrollToTarget } from '../../lib/smooth'
 import Reveal from '../ui/Reveal'
 import Tilt from '../ui/Tilt'
@@ -51,6 +51,21 @@ function Head({ c }) {
   )
 }
 
+// Pestañas de carpeta: el color de la ficha cambia con cada proyecto (verde, crema, gris)
+const FICHA = ['is-crema', 'is-verde', 'is-gris']
+function Tabs({ c, onPick }) {
+  const box = useRef(null)
+  useEffect(() => {
+    const el = box.current, t = el.children[c]
+    el.scrollTo({ left: t.offsetLeft - (el.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' })
+  }, [c])
+  return (
+    <nav className="st__tabs" ref={box} aria-label="Elegir proyecto">
+      {LIST.map((p, i) => <button type="button" key={p.id} className={i === c ? `is-on ${FICHA[i % 3]}` : ''} aria-current={i === c ? 'true' : undefined} onClick={() => onPick(i)}>{p.short || p.title}</button>)}
+    </nav>
+  )
+}
+
 function Buttons({ p, onDemo, onCase }) {
   const url = demoUrl(p)
   return (
@@ -65,18 +80,18 @@ function Buttons({ p, onDemo, onCase }) {
 }
 
 // Pantalla del carrete: captura fija y, si está al centro (o es la siguiente), el sitio real encima
-const Screen = memo(function Screen({ p, i, live, loaded, onLoaded }) {
+const Screen = memo(function Screen({ p, i, img, live, loaded, onLoaded }) {
   return (
     <div className="st__scr" data-i={i}>
       <div className={`st__glass${framable(p) ? '' : ' is-pan'}`}>
-        <img className="st__img" src={reelShot(p)} alt="" decoding="async" draggable="false" width="1280" height="720" />
+        <img className="st__img" src={img ? reelShot(p) : undefined} alt="" decoding="async" draggable="false" width="1280" height="720" />
         {live && framable(p) && (
           <iframe className={`st__frame${loaded ? ' is-in' : ''}`} src={demoUrl(p)} title={`Demo en vivo de ${p.title}`} width={FW} height={FH}
             sandbox={sandbox(p)} loading="eager" tabIndex={-1} aria-hidden="true" onLoad={() => onLoaded(i)} />
         )}
         <i className="st__dim" />
       </div>
-      <img className="st__refl" src={reflShot(p)} alt="" aria-hidden="true" decoding="async" draggable="false" />
+      <img className="st__refl" src={img ? reflShot(p) : undefined} alt="" aria-hidden="true" decoding="async" draggable="false" />
     </div>
   )
 })
@@ -142,12 +157,18 @@ function Reel({ phone, onDemo, onCase }) {
     return () => io.disconnect()
   }, [])
 
+  // Las capturas se descargan al acercarse, y se decodifican de antemano para que no lo hagan en pleno movimiento
+  // (en celular solo las primeras: menos memoria)
+  const img = useNear(outer, 250)
+  useEffect(() => {
+    if (!img) return
+    [...pin.current.querySelectorAll('.st__scr img')].slice(0, phone ? 6 : undefined).forEach((im) => im.decode?.().catch(() => {}))
+  }, [img, phone])
+
   useLayoutEffect(() => {
     let ro = null
     const ctx = gsap.context(() => {
       const screens = gsap.utils.toArray('.st__scr', pin.current)
-      // Decodifica las capturas de antemano para que no se decodifiquen en pleno movimiento
-      pin.current.querySelectorAll('.st__scr img').forEach((im) => im.decode?.().catch(() => {}))
       // El ancho se mide en una pieza fija (no en una pantalla, que puede estar oculta con display none)
       const probe = pin.current.querySelector('.st__probe')
       let cur = 0, w = probe.offsetWidth, last = 0
@@ -176,7 +197,8 @@ function Reel({ phone, onDemo, onCase }) {
       render(0)
       const tw = gsap.to(s, {
         p: N - 1, ease: 'none', onUpdate: () => { moved.current = performance.now(); pin.current?.classList.add('is-moving'); render(s.p) },
-        scrollTrigger: { trigger: pin.current, start: 'top top', end: () => '+=' + (N - 1) * innerHeight * (phone ? 0.55 : 0.7), pin: true, anticipatePin: 1, scrub: phone ? 0.3 : true, invalidateOnRefresh: true, onRefresh: () => render(s.p) },
+        // El anclaje lo hace el navegador (position: sticky en .st__pin): sin saltos al entrar ni al salir
+        scrollTrigger: { trigger: outer.current, start: 'top top', end: 'bottom bottom', scrub: phone ? 0.3 : true, invalidateOnRefresh: true, onRefresh: () => render(s.p) },
       })
       trig.current = tw.scrollTrigger
 
@@ -220,7 +242,7 @@ function Reel({ phone, onDemo, onCase }) {
 
   const p = LIST[c]
   return (
-    <div className="st__outer" ref={outer}>
+    <div className="st__outer" ref={outer} style={{ '--largo': (N - 1) * (phone ? 0.55 : 0.7) }}>
       <div className="st__pin" ref={pin}>
         <svg className="st__arc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 C 16 34 30 0 50 0 C 70 0 84 34 100 100 Z" /></svg>
         <div className="st__stage">
@@ -230,9 +252,10 @@ function Reel({ phone, onDemo, onCase }) {
           <div className="st__rise">
             <div className="st__reel" aria-hidden="true">
               <i className="st__probe" />
-              {LIST.map((x, i) => <Screen key={x.id} p={x} i={i} live={live.has(i)} loaded={!!loaded[i]} onLoaded={onLoaded} />)}
+              {LIST.map((x, i) => <Screen key={x.id} p={x} i={i} img={img} live={live.has(i)} loaded={!!loaded[i]} onLoaded={onLoaded} />)}
             </div>
-            <div className="st__info">
+            <Tabs c={c} onPick={goTo} />
+            <div className={`st__info ${FICHA[c % 3]}`}>
               <div className="st__meta" aria-live="polite">
                 {LIST.map((x, i) => (
                   <div key={x.id} className="st__txt" data-on={i === c ? '1' : '0'} aria-hidden={i !== c}>
@@ -332,7 +355,7 @@ export default function Projects() {
     return () => removeEventListener('proyecto:abrir', on)
   }, [])
   return (
-    <section id="estudio" className="st" data-tone="dark">
+    <section id="estudio" className="st" data-tone="dark" data-wa="0">
       {reduced
         ? <StaticList onDemo={setDemo} onCase={setOpen} />
         : <Reel key={phone ? 'm' : 'd'} phone={phone} onDemo={setDemo} onCase={setOpen} />}
@@ -386,7 +409,7 @@ function Detail({ project: p, list, onPick, onClose }) {
       <motion.div key={p.id} className="detail__box" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease, delay: 0.2 }}>
         <Tilt className="detail__tilt" max={8}><ProjectPoster p={p} /></Tilt>
         <div className="detail__info">
-          <span className="kick">N.º {pad(p.id)} — {cat(p.category)}</span>
+          <span className="kick">{cat(p.category)}</span>
           <Reveal key={p.id} className="detail__t" step={14}>{p.title}</Reveal>
           <p className="detail__lead">{p.description}</p>
           {p.client && <p className="detail__client"><i />{p.client}</p>}

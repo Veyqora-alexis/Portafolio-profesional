@@ -1,15 +1,8 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
-import { heat, manifestoTags, profile } from '../../data'
-import { useReveal, useMedia } from '../../hooks/useScroll'
-import { Spark } from '../ui/icons'
+import { useMemo, useRef, useState } from 'react'
+import Burbujas from './Burbujas'
+import { projects } from '../../data'
+import { useReveal } from '../../hooks/useScroll'
 import Titulo from '../ui/Titulo'
-
-// El núcleo 3D se carga aparte (three.js) para no frenar la primera carga
-const loadOrb = () => import('../ui/Orb')
-const Orb = lazy(loadOrb)
-const ping = (v) => dispatchEvent(new CustomEvent('core:ping', { detail: v }))
-const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } })()
 
 // pseudo-aleatorio estable para dispersar las palabras
 const rnd = (i, s) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x) }
@@ -26,101 +19,91 @@ function Words({ list, base }) {
   })
 }
 
+// Lo que hago, en tres carpetas. Cada una guarda un proyecto real y abre su caso
+const CARPETAS = [
+  { t: 'Páginas y apps', d: 'Sitios y aplicaciones rápidas, que también se ven bien en el celular.', con: 'React, TypeScript, Astro', id: 14, tono: 'verde' },
+  { t: 'APIs y sistemas', d: 'La lógica, los usuarios y la base de datos que hacen funcionar un negocio.', con: 'Java, Spring Boot, Node.js, MySQL', id: 5, tono: 'crema' },
+  { t: 'Datos', d: 'Análisis que muestran qué se vende, dónde y cuándo.', con: 'Python, Pandas, SQL', id: 6, tono: 'rojo' },
+]
+const abrir = (id) => dispatchEvent(new CustomEvent('proyecto:abrir', { detail: { id, type: 'case' } }))
+
 export function Manifesto() {
   const ref = useRef(null)
   useReveal(ref, 0.15)
-  const lite = useMedia('(max-width: 959px), (pointer: coarse)')
-  // El núcleo 3D (three.js + WebGL) solo se carga cuando ya se salió del mini mundo y la sección
-  // está cerca: así no compite con el mundo en la primera carga (en iPhone trababa al abrir el link).
-  const [orbOn, setOrbOn] = useState(false)
-  const [orbReady, setOrbReady] = useState(false)
-  useEffect(() => {
-    if (!hasGL) return
-    const html = document.documentElement
-    let io = null
-    const arm = () => {
-      if (io || !html.classList.contains('is-open')) return
-      // Descarga el núcleo 3D en cuanto el navegador queda libre, y lo monta con bastante anticipación
-      if ('requestIdleCallback' in window) requestIdleCallback(() => loadOrb(), { timeout: 1500 }); else setTimeout(loadOrb, 600)
-      io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOrbOn(true); io.disconnect() } }, { rootMargin: '150% 0px' })
-      io.observe(ref.current)
-    }
-    const mo = new MutationObserver(arm)
-    mo.observe(html, { attributes: true, attributeFilter: ['class'] })
-    arm()
-    return () => { mo.disconnect(); io?.disconnect() }
-  }, [])
   return (
     <section id="manifiesto" className="mf" ref={ref} data-tone="dark">
-      <p className="ti__k"><b>01</b><span>Qué hago</span></p>
-      <h2 className="mf__t" aria-label="Hago software que se nota.">
-        <span className="mf__l mf__l--1" aria-hidden="true"><Words list={L1} base={0} /></span>
-        <span className="mf__l mf__l--2" aria-hidden="true"><Words list={L2} base={1} /></span>
-        <span className="mf__l mf__l--3" aria-hidden="true"><Words list={L3} base={2} /></span>
-      </h2>
-      <div className="mf__foot">
-        <div className="mf__orb" aria-hidden="true">
-          {/* Anillos de espera (CSS) mientras carga el núcleo 3D: nunca queda un hueco vacío */}
-          {hasGL && (
-            <span className="mf__rings" data-on={orbReady ? '0' : '1'}>
-              <i /><i /><i /><b />
-            </span>
-          )}
-          {hasGL ? (orbOn && <Suspense fallback={null}><Orb host={ref} lite={lite} onReady={() => setOrbReady(true)} /></Suspense>) : <span className="mf__orb-fb" />}
-        </div>
-        <p className="mf__body" onPointerEnter={() => ping(0.55)}>Soy Bryan Ramos, <span className="mf__alias">Alexis en GitHub</span>, desarrollador full stack en Lima. Trabajo con React en el frontend y APIs en Java con Spring Boot y Node.js sobre MySQL, escribiendo código que otro desarrollador pueda entender y mantener. Tengo más de 10 proyectos publicados y la certificación Cisco DevNet Associate. {profile.seeking}</p>
-        <ul className="mf__tags">
-          {manifestoTags.map((t) => <li key={t} onPointerEnter={() => ping(1)}><Spark className="mf__s" />{t}</li>)}
-        </ul>
+      <div className="mf__izq">
+        <p className="ti__k"><b>Qué hago</b></p>
+        <h2 className="mf__t" aria-label="Hago software que se nota.">
+          <span className="mf__l mf__l--1" aria-hidden="true"><Words list={L1} base={0} /></span>
+          <span className="mf__l mf__l--2" aria-hidden="true"><Words list={L2} base={1} /></span>
+          <span className="mf__l mf__l--3" aria-hidden="true"><Words list={L3} base={2} /></span>
+        </h2>
+        <p className="mf__body">Soy Bryan Ramos, desarrollador full stack en Lima. Hago la parte que se ve y la que no: la pantalla, la API y la base de datos.</p>
+        <p className="mf__body mf__busco">Busco empleo presencial, híbrido o remoto. También tomo proyectos freelance con Veyqora, el estudio que fundé.</p>
       </div>
+      <ul className="mf__carpetas">
+        {CARPETAS.map((c) => {
+          const p = projects.find((x) => x.id === c.id)
+          return (
+            <li key={c.id} className={`ca ca--${c.tono}`}>
+              <img className="ca__hoja" src={`proyectos/reel/p${c.id}.webp`} alt="" width="1280" height="720" loading="lazy" decoding="async" />
+              <div className="ca__frente">
+                <h3 className="ca__t">{c.t}</h3>
+                <p className="ca__d">{c.d}</p>
+                <p className="ca__con" translate="no">{c.con}</p>
+                <button type="button" className="ca__ver" onClick={() => abrir(c.id)}>Ver {p.short}</button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
 
-const Flame = ({ className }) => (
-  <svg className={className} viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
-    <path fill="var(--ember)" d="M0 160V96c40-10 70-56 110-40s50 64 90 52 60-90 104-88 52 70 96 68 64-58 104-60 40 54 82 52 70-96 116-92 48 84 92 80 56-50 98-50 56 62 100 58 62-108 110-104 50 94 96 90 58-54 100-54 46 50 90 48 60-80 102-76V160Z">
-      <animate attributeName="d" dur="5s" repeatCount="indefinite" values="
-      M0 160V96c40-10 70-56 110-40s50 64 90 52 60-90 104-88 52 70 96 68 64-58 104-60 40 54 82 52 70-96 116-92 48 84 92 80 56-50 98-50 56 62 100 58 62-108 110-104 50 94 96 90 58-54 100-54 46 50 90 48 60-80 102-76V160Z;
-      M0 160V104c40-20 72-40 112-30s46 50 88 40 64-74 106-76 50 60 94 62 66-70 106-70 42 64 82 62 68-80 114-80 50 70 94 72 56-60 98-60 54 72 98 66 64-92 112-94 48 80 94 80 60-64 100-64 48 60 92 56 58-70 100-64V160Z;
-      M0 160V96c40-10 70-56 110-40s50 64 90 52 60-90 104-88 52 70 96 68 64-58 104-60 40 54 82 52 70-96 116-92 48 84 92 80 56-50 98-50 56 62 100 58 62-108 110-104 50 94 96 90 58-54 100-54 46 50 90 48 60-80 102-76V160Z" />
-    </path>
-  </svg>
-)
-
-function Count({ to }) {
-  return (
-    <motion.span style={{ display: 'inline-block', transformPerspective: 600, originY: 1 }} initial={{ opacity: 0, rotateX: 90, y: '0.2em' }} whileInView={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }} viewport={{ once: false, amount: 0.6 }}
-      onViewportLeave={(e) => { const el = e?.target; if (el) { delete el.dataset.done; el.textContent = '00' } }}
-      onViewportEnter={(e) => {
-        const el = e?.target; if (!el || el.dataset.done) return; el.dataset.done = '1'
-        const t0 = performance.now()
-        const step = (t) => { if (!el.dataset.done) return; const k = Math.min(1, (t - t0) / 1400); el.textContent = String(Math.round((1 - Math.pow(1 - k, 3)) * to)).padStart(2, '0'); if (k < 1) requestAnimationFrame(step) }
-        requestAnimationFrame(step)
-      }}>00</motion.span>
-  )
+// Estadísticas: todo se cuenta desde `projects` de data.js, no hay números escritos a mano
+const TIPOS = { 'BACKEND-API': 'Backend', FRONTEND: 'Front-end', 'FULL STACK': 'Full stack', 'MÓVIL': 'Móvil', 'DATA SCIENCE': 'Datos', DEVOPS: 'DevOps' }
+const POR_TIPO = [{ k: null, nombre: 'Todos', n: projects.length }, ...Object.entries(TIPOS)
+  .map(([k, nombre]) => ({ k, nombre, n: projects.filter((p) => p.category === k).length }))
+  .filter((f) => f.n).sort((a, b) => b.n - a.n)]
+// Patrones de diseño y similares no son tecnologías: no entran en el conteo
+const FUERA = ['Adapter', 'Proxy', 'Observer', 'Strategy', 'Canvas 2D']
+const contar = (lista) => {
+  const m = new Map()
+  lista.forEach((p) => p.tech.forEach((t) => { if (!FUERA.includes(t)) m.set(t, [...(m.get(t) || []), p]) }))
+  return [...m].map(([t, ps]) => ({ t, ps, n: ps.length }))
 }
+const TODAS = contar(projects)
+const GLOBAL = new Map(TODAS.map((x) => [x.t, x.n]))
+const orden = (l) => l.sort((a, b) => b.n - a.n || GLOBAL.get(b.t) - GLOBAL.get(a.t)).slice(0, 10)
+const LIDER = orden([...TODAS])[0]
+const COLOR = { 'BACKEND-API': 'back', FRONTEND: 'front', 'FULL STACK': 'full', 'MÓVIL': 'movil', 'DATA SCIENCE': 'datos', DEVOPS: 'devops' }
+const color = (p) => `var(--t-${COLOR[p.category]})`
+const ORDEN = POR_TIPO.map((t) => t.k)
+const porColor = (ps) => [...ps].sort((a, b) => ORDEN.indexOf(a.category) - ORDEN.indexOf(b.category))
+// Cada burbuja lleva el color del tipo donde más se usa
+const colorDe = (d) => color(porColor(d.ps).reduce((m, p, _, l) => (l.filter((x) => x.category === p.category).length > l.filter((x) => x.category === m.category).length ? p : m)))
 
 export function Heat() {
+  const [tipo, setTipo] = useState(null)
+  const [sel, setSel] = useState(LIDER.t)
+  const datos = useMemo(() => orden(contar(tipo ? projects.filter((p) => p.category === tipo) : projects)).filter((d) => tipo || d.n > 1), [tipo])
+  const act = datos.find((d) => d.t === sel) || datos[0]
   return (
     <section className="heat" data-tone="ember">
-      <Flame className="heat__flame heat__flame--top" />
-      <Titulo n="01" k="Qué hago" sub="En cifras" lead="Cada proyecto suma una herramienta nueva y una lección que se queda.">
-        Números pequeños, <em>honestos</em> y en aumento.
+      <Titulo k="En cifras" lead="Mientras más grande la burbuja, en más proyectos la usé. Arrástralas.">
+        {LIDER.t} está en {LIDER.n} de mis {projects.length} proyectos
       </Titulo>
-      <ol className="heat__rows">
-        {heat.map((h, i) => (
-          <motion.li className="heat__r" key={h.l} style={{ '--i': i }}
-            initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 0.9, ease: [0.19, 1, 0.22, 1], delay: i * 0.08 }}>
-            <span className="heat__idx">({String(i + 1).padStart(2, '0')})</span>
-            <span className="heat__n"><Count to={h.n} />{h.sup && <sup>{h.sup}</sup>}</span>
-            <span className="heat__meta">
-              <span className="heat__l">{h.l}</span>
-              <span className="heat__line">{h.line}</span>
-            </span>
-          </motion.li>
-        ))}
-      </ol>
+      <div className="es">
+        <div className="es__tipos" role="group" aria-label="Filtrar por tipo de proyecto">
+          {POR_TIPO.map((f) => (
+            <button type="button" key={f.nombre} aria-pressed={tipo === f.k} style={{ '--c': f.k ? `var(--t-${COLOR[f.k]})` : '#f6f2ec' }} onClick={() => setTipo(f.k)}>{f.nombre} <b>{f.n}</b></button>
+          ))}
+        </div>
+        <p className="es__det" aria-live="polite"><b>{act.t}:</b> {porColor(act.ps).map((p) => <button type="button" key={p.id} onClick={() => abrir(p.id)}>{p.short}</button>)}</p>
+      </div>
+      <Burbujas datos={datos} sel={act.t} alElegir={setSel} colorDe={colorDe} />
     </section>
   )
 }

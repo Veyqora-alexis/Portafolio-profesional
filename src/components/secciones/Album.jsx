@@ -1,5 +1,6 @@
+import { useRef } from 'react'
+import { useNear } from '../../hooks/useScroll'
 import Titulo from '../ui/Titulo'
-import { profile } from '../../data'
 
 // Las fotos salen solas de la carpeta src/album (ver LEEME.txt): el nombre del archivo es la fecha y el texto
 const files = import.meta.glob('../../album/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG}', { eager: true, query: '?url', import: 'default' })
@@ -9,28 +10,35 @@ const PHOTOS = Object.entries(files).map(([path, src]) => {
   return m ? { src, day: `${m[1]}-${m[2]}-${m[3]}`, date: `'${m[1].slice(2)} ${m[2]} ${m[3]}`, text: m[4] } : { src, day: '', date: '', text: name }
 }).sort((a, b) => b.day.localeCompare(a.day) || (a.text || '').localeCompare(b.text || ''))
 
-const OWN = [{ src: profile.photo, text: 'Y este soy yo' }]
-// Los huecos solo se ven mientras se edita (npm run dev); en la web publicada salen únicamente fotos reales
-const EMPTY = import.meta.env.DEV ? Math.max(0, 6 - PHOTOS.length - OWN.length) : 0
-const TILT = [-1.6, 1.4, -0.8, 1.8, -1.3, 0.9]
+// Ancho de cada foto en la fila (de 12 columnas) y qué parte se ve al recortarla
+const ANCHO = [5, 4, 3, 6, 3, 3]
+const FOCO = { 'Yo, sin pantalla delante': '45% 30%', 'Al espejo, con mi chompa a rayas': '75% 12%', 'Gradas de piedra en Huancavelica': '42% 60%', 'Cielo estrellado entre cerros': '60% 80%' }
+
+// Lo que se ve en la foto, para quien usa lector de pantalla
+const ALT = {
+  'Atardecer huancavelicano': 'Ciudad entre cerros con las primeras luces y el cielo naranja',
+  'Noche de fiesta en la plaza': 'Gente con sombrero de paja frente a un escenario en una plaza',
+  'Yo, sin pantalla delante': 'Retrato en blanco y negro con casaca oscura',
+  'Cielo estrellado entre cerros': 'Cielo morado con estrellas sobre un pueblo iluminado',
+  'Gradas de piedra en Huancavelica': 'Escalera de piedra con pasto, rodeada de árboles',
+  'Al espejo, con mi chompa a rayas': 'Selfie frente al espejo con el celular en la mano',
+}
 
 export default function Album() {
-  const list = [...PHOTOS, ...OWN, ...Array.from({ length: EMPTY }, () => null)]
+  // Las fotos se descargan un poco antes de llegar: no frenan la primera carga y ya están listas al verlas
+  const ref = useRef(null)
+  const near = useNear(ref, 700)
   return (
-    <section id="album" className="al" data-tone="dark">
-      <Titulo n="05" k="Álbum" lead="No todo es trabajo. Fotos de lo que hago cuando cierro el editor.">
-        Fuera del <em>código.</em>
+    <section id="album" className="al" ref={ref} data-tone="dark">
+      <Titulo k="Álbum" lead="Lo que veo cuando apago la computadora, casi siempre con cerros al fondo.">
+        Fuera del código
       </Titulo>
       <ul className="al__grid">
-        {list.map((f, i) => (
-          <li key={f ? f.src : `v${i}`} style={{ '--r': `${TILT[i % TILT.length]}deg` }}>
+        {PHOTOS.map((f, i) => (
+          <li key={f.src} style={{ '--w': ANCHO[i % ANCHO.length] }}>
             <figure className="al__f">
-              <span className="al__tape" aria-hidden="true" />
-              <div className="al__print">
-                {f ? <img src={f.src} alt={f.text || 'Foto del álbum'} fetchPriority="low" decoding="sync" /> : <span className="al__empty">Aquí va una foto tuya</span>}
-                {f?.date && <time dateTime={f.day}>{f.date}</time>}
-              </div>
-              {f?.text && <figcaption>{f.text}</figcaption>}
+              <img src={near ? f.src : undefined} alt={ALT[f.text] || f.text} style={{ objectPosition: FOCO[f.text] }} fetchpriority="low" decoding="async" />
+              <figcaption>{f.text}{f.day && <time dateTime={f.day}>{f.day.slice(0, 4)}</time>}</figcaption>
             </figure>
           </li>
         ))}
